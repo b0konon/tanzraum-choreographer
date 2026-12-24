@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+*.log
+*.tanzraum
+*.mp3
+*.webm
+*.m4a
+*.wav
+*.ogg
+*.flac
+*.mp4
+*.mov

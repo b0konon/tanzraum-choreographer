@@ -1,0 +1,187 @@
+"use strict";
+
+// Providers exchange { data, track } with an optional original audio File.
+// Local IDs and revision counters never travel with an exported project.
+function createLibrary(name) {
+  const db = new window["Dexie"](name);
+  db.version(1).stores({
+    projects: "++id,updated",
+    tracks: "",
+    preferences: "",
+  });
+  const { projects, tracks, preferences } = db;
+  const write = (fn) => db.transaction("rw", projects, tracks, preferences, fn);
+  const list = () => projects.orderBy("updated").reverse().toArray();
+
+  async function read(id) {
+    const row = await projects.get(id);
+    if (!row) throw Error("The project no longer exists.");
+    return { ...row, track: (await tracks.get(id)) || null };
+  }
+  async function create({ data, track = null }) {
+    const row = {
+      data,
+      revision: 1,
+      updated: Date.now(),
+      music: track?.name || "",
+    };
+    const id = await projects.add(row);
+    if (track) await tracks.put(track, id);
+    await preferences.put(id, "active");
+    return { ...row, id, track };
+  }
+  return {
+    close: () => db.close(),
+    list,
+    initialize: (initial) =>
+      write(async () => {
+        const active = await preferences.get("active");
+        if (active) return read(active);
+        return create({ data: initial });
+      }),
+    open: (id) =>
+      write(async () => {
+        const row = await read(id);
+        await preferences.put(id, "active");
+        return row;
+      }),
+    create: (project) => write(() => create(project)),
+    duplicate: (id) =>
+      write(async () => {
+        const project = await read(id);
+        project.data.title = project.data.title.slice(0, 40) + " copy";
+        return create(project);
+      }),
+    remove: (id, currentId) =>
+      write(async () => {
+        const remaining = (await list()).filter((row) => row.id !== id);
+        if (!remaining.length) throw Error("Keep at least one project.");
+        await projects.delete(id);
+        await tracks.delete(id);
+        const next = currentId === id ? remaining[0].id : currentId;
+        await preferences.put(next, "active");
+        return read(next);
+      }),
+    save: (id, revision, { data, track }, trackChanged) =>
+      write(async () => {
+        const row = await projects.get(id);
+        if (row?.revision !== revision)
+          throw Error(
+            "This project changed in another tab. Export a copy before reloading.",
+          );
+        if (trackChanged) {
+          if (track) await tracks.put(track, id);
+          else await tracks.delete(id);
+        }
+        await projects.put({
+          id,
+          revision: revision + 1,
+          data,
+          updated: Date.now(),
+          music: track?.name || "",
+        });
+        return revision + 1;
+      }),
+  };
+}
+const library = createLibrary("tanzraum-library");
+
+function validateRoutine(p) {
+  const named = (o) => typeof o.name === "string" && o.name.trim();
+  if (
+    typeof p.title !== "string" ||
+    !p.title.trim() ||
+    !Array.isArray(p.dancers) ||
+    !p.dancers.length ||
+    !Array.isArray(p.forms) ||
+    !p.forms.length ||
+    !p.dancers.every(
+      (d) =>
+        named(d) &&
+        typeof d.color === "string" &&
+        /^#[0-9a-f]{6}$/i.test(d.color),
+    ) ||
+    !p.forms.every(
+      (f) =>
+        named(f) &&
+        typeof f.note === "string" &&
+        Number.isFinite(f.duration) &&
+        f.duration >= 0.1 &&
+        f.duration <= 3600 &&
+        Number.isFinite(f.travel) &&
+        f.travel >= 0 &&
+        f.travel <= f.duration &&
+        Array.isArray(f.points) &&
+        f.points.length === p.dancers.length &&
+        f.points.every(
+          (pt) =>
+            Array.isArray(pt) &&
+            pt.length === 2 &&
+            pt.every((v) => Number.isFinite(v) && v >= 0 && v <= 100),
+        ),
+    )
+  )
+    throw Error("Invalid choreography.");
+  return p;
+}
+
+const projectFiles = (() => {
+  const zip = window["fflate"];
+  const encode = (value) => zip.strToU8(JSON.stringify(value));
+  const decode = (bytes) => JSON.parse(zip.strFromU8(bytes));
+  return {
+    async save({ data, track }) {
+      const music = track
+        ? { name: track.name, type: track.type, size: track.size }
+        : null;
+      const entries = {
+        "manifest.json": encode({ format: "tanzraum", version: 1, music }),
+        "choreography.json": encode(data),
+      };
+      if (track)
+        entries["audio/original"] = new Uint8Array(await track.arrayBuffer());
+      // Media is already compressed. Store it directly to avoid recompressing on tablets.
+      const bytes = zip.zipSync(entries, { level: 0 });
+      const filename = data.title.replace(/[\\/:*?"<>|]/g, "_") + ".tanzraum";
+      return new File([bytes], filename, { type: "application/zip" });
+    },
+    async open(file) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes[0] !== 80 || bytes[1] !== 75)
+        return { data: validateRoutine(decode(bytes)), track: null };
+      const allowed = new Set([
+        "manifest.json",
+        "choreography.json",
+        "audio/original",
+      ]);
+      const entries = zip.unzipSync(bytes, {
+        filter: (entry) => {
+          if (!allowed.delete(entry.name)) return false;
+          if (
+            entry.compression !== 0 ||
+            entry.size !== entry.originalSize ||
+            entry.size > bytes.length
+          )
+            throw Error("Invalid archive entry.");
+          return true;
+        },
+      });
+      const manifest = decode(entries["manifest.json"]);
+      if (manifest.format !== "tanzraum" || manifest.version !== 1)
+        throw Error("Unsupported archive.");
+      const data = validateRoutine(decode(entries["choreography.json"]));
+      const music = manifest.music;
+      if (!music) return { data, track: null };
+      const original = entries["audio/original"];
+      if (
+        !original ||
+        original.length !== music.size ||
+        typeof music.name !== "string" ||
+        typeof music.type !== "string"
+      )
+        throw Error("Invalid audio.");
+      const track = new File([original], music.name, { type: music.type });
+      return { data, track };
+    },
+  };
+})();
