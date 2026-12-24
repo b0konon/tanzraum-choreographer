@@ -1,0 +1,212 @@
+import { create } from "zustand";
+import { sample, type Routine, type Loaded } from "./model";
+import { library, validateRoutine } from "./storage";
+
+export type Panel =
+  | "project"
+  | "newProject"
+  | "rename"
+  | "export"
+  | "music"
+  | "quality"
+  | "dimensions"
+  | "suggest"
+  | "cast"
+  | "edit"
+  | "add"
+  | number
+  | null;
+type Snapshot = { data: Routine; index: number };
+type State = Snapshot & {
+  past: Snapshot[];
+  future: Snapshot[];
+  track: File | null;
+  status: string;
+  panel: Panel;
+  paths: boolean;
+  highlight: number[];
+  time: number;
+  playing: boolean;
+  loop: boolean;
+  speed: number;
+  duration: number;
+  peaks: number[];
+  busy: boolean;
+};
+export const useEditor = create<State>(() => ({
+  data: sample(),
+  index: 0,
+  past: [],
+  future: [],
+  track: null,
+  status: "Opening…",
+  panel: null,
+  paths: false,
+  highlight: [],
+  time: 0,
+  playing: false,
+  loop: false,
+  speed: 1,
+  duration: 0,
+  peaks: [],
+  busy: true,
+}));
+export const { setState: set, getState: get } = useEditor;
+export const start = (i: number, data = get().data) =>
+  data.forms.slice(0, i).reduce((a, f) => a + f.duration, 0);
+export const end = () =>
+  Math.max(start(get().data.forms.length), get().duration);
+export const clamp = (n: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, n));
+export const clock = (t: number) =>
+  [Math.floor(t / 60), Math.floor(t % 60)]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+export function seek(t: number) {
+  const { data } = get(),
+    time = clamp(t, 0, end());
+  let index = 0,
+    edge = data.forms[0].duration;
+  while (index < data.forms.length - 1 && time >= edge - 1e-8)
+    edge += data.forms[++index].duration;
+  set({ time, index });
+}
+export function select(i: number) {
+  set({ playing: false });
+  seek(start(clamp(i, 0, get().data.forms.length - 1)));
+}
+export function open(panel: Panel) {
+  set({ panel, playing: false });
+}
+let active: Loaded | undefined,
+  pending = Promise.resolve(),
+  failed = false;
+export const activeId = () => active?.id;
+function save() {
+  const target = active,
+    { data, track } = get();
+  set({ status: "Saving…" });
+  pending = pending.then(async () => {
+    try {
+      if (!target) throw Error("Local storage unavailable");
+      target.revision = await library.save(
+        target.id,
+        target.revision,
+        { data, track },
+        target.track !== track,
+      );
+      target.track = track;
+      failed = false;
+      if (data === get().data && track === get().track)
+        set({ status: "Saved locally" });
+    } catch (error) {
+      set({ status: "Export to save" });
+      if (!failed)
+        alert(
+          (error instanceof Error ? error.message : "Save failed") +
+            ". Export a backup before leaving.",
+        );
+      failed = true;
+    }
+  });
+}
+function snapshot() {
+  const { data, index } = get();
+  return { data, index };
+}
+function apply(state: Snapshot, past: Snapshot[], future: Snapshot[]) {
+  set({
+    ...state,
+    past,
+    future,
+    playing: false,
+    panel: null,
+    time: start(state.index, state.data),
+    highlight: [],
+  });
+  save();
+}
+export function edit(
+  change: (draft: Routine, i: number) => void,
+  index = get().index,
+) {
+  const old = snapshot(),
+    data = structuredClone(old.data);
+  change(data, old.index);
+  apply(
+    { data, index: clamp(index, 0, data.forms.length - 1) },
+    [...get().past.slice(-79), old],
+    [],
+  );
+}
+export function historyStep(redo = false) {
+  const { past, future } = get(),
+    source = redo ? future : past;
+  if (source.length)
+    apply(
+      source[source.length - 1],
+      redo ? [...past, snapshot()] : past.slice(0, -1),
+      redo ? future.slice(0, -1) : [...future, snapshot()],
+    );
+}
+export function changeTrack(track: File | null) {
+  set({
+    track,
+    panel: null,
+    playing: false,
+    index: 0,
+    time: 0,
+    duration: 0,
+    peaks: [],
+  });
+  save();
+}
+export async function switchProject(operation: () => Promise<Loaded>) {
+  if (get().busy) return;
+  set({ busy: true });
+  try {
+    await pending;
+    if (failed)
+      throw Error("Export your unsaved edits before reloading the library.");
+    activate(await operation());
+  } catch (error) {
+    alert(error instanceof Error ? error.message : "Cannot open project");
+  } finally {
+    set({ busy: false });
+  }
+}
+function activate(row: Loaded) {
+  active = row;
+  set({
+    data: row.data,
+    track: row.track,
+    index: 0,
+    time: 0,
+    past: [],
+    future: [],
+    highlight: [],
+    panel: null,
+    playing: false,
+    status: "Saved locally",
+  });
+}
+export async function init() {
+  let initial = sample();
+  try {
+    const legacy = localStorage.getItem("tanzraum-v1");
+    if (legacy) initial = validateRoutine(JSON.parse(legacy));
+  } catch {}
+  try {
+    activate(await library.initialize(initial));
+  } catch {
+    failed = true;
+    set({ data: initial, status: "Export to save" });
+    alert("Local storage unavailable. Export before leaving.");
+  } finally {
+    set({ busy: false });
+  }
+}
+export async function listProjects() {
+  await pending;
+  return library.list();
+}

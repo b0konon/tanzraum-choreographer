@@ -1,0 +1,600 @@
+import { useState, useMemo } from "react";
+import {
+  edit,
+  open,
+  seek,
+  set,
+  start,
+  switchProject,
+  useEditor,
+  changeTrack,
+} from "./editor";
+import {
+  defaultStage,
+  inspectMove,
+  recommend,
+  stageSettings,
+} from "./formations";
+import { colors, line, type Point, type Stage } from "./model";
+import { Modal, Name, nameOf, num, close } from "./Modal";
+import { Button, Icon, Mini, meters } from "./shared";
+import { Projects, Export } from "./Projects";
+import { library } from "./storage";
+
+type Report = ReturnType<typeof inspectMove>["issues"][];
+function Dimensions({
+  stage,
+  limits = false,
+}: {
+  stage: Stage;
+  limits?: boolean;
+}) {
+  return (
+    <div className="limits">
+      {(
+        [
+          ["width", "Stage width (m)"],
+          ["depth", "Stage depth (m)"],
+          ["speed", "Max speed (m/s)"],
+          ["spacing", "Min gap (m)"],
+        ] as const
+      )
+        .slice(0, limits ? 4 : 2)
+        .map(([key, title]) => (
+          <label key={key}>
+            {title}
+            <input
+              type="number"
+              step=".01"
+              min=".1"
+              max="1000"
+              required
+              name={key}
+              id={limits ? "stage-" + key : key + "Meters"}
+              defaultValue={stage[key]}
+            />
+          </label>
+        ))}
+    </div>
+  );
+}
+const size = (fields: FormData, stage: Stage) => ({
+  ...stage,
+  width: num(fields, "width"),
+  depth: num(fields, "depth"),
+});
+const needed = (distance: number, stage: Stage) =>
+  Math.ceil((distance / stage.speed) * 10) / 10;
+function Quality({ findings }: { findings: Report }) {
+  const data = useEditor((s) => s.data),
+    stage = stageSettings(data);
+  const [expanded, expand] = useState(false);
+  return (
+    <Modal
+      title="Check routine"
+      wide
+      label={expanded ? "Save & recheck" : "Done"}
+      submit={(fields) => {
+        if (!expanded) return close();
+        edit((d) => {
+          d.stage = {
+            ...size(fields, stage),
+            speed: num(fields, "speed"),
+            spacing: num(fields, "spacing"),
+          };
+        });
+        expand(false);
+        open("quality");
+      }}
+    >
+      <details
+        id="settings"
+        open={expanded}
+        onToggle={(e) => expand(e.currentTarget.open)}
+      >
+        <summary>
+          {stage.width} × {stage.depth} m · {stage.speed} m/s · {stage.spacing}{" "}
+          m gap <Icon name="settings-2" />
+        </summary>
+        <Dimensions stage={stage} limits />
+      </details>
+      <div className="hint">
+        Estimates use straight paths, constant speed and center-to-center gaps.
+        Tap a warning to inspect it on stage.
+      </div>
+      <div className="report">
+        {!findings.some((group) => group.length) && (
+          <p>No issues found at these limits.</p>
+        )}
+        {findings.map((group, i) => {
+          if (!group.length) return null;
+          const f = data.forms[i];
+          return (
+            <div className="issueGroup" key={i}>
+              <strong>
+                {i + 1} · {f.name}
+                {group.some((w) => w.kind !== "spacing")
+                  ? " → " + data.forms[i + 1].name
+                  : ""}
+              </strong>
+              {group.map(({ kind, distance, t, i: a, j: b }, k) => {
+                const offset =
+                  kind === "spacing" || !f.travel
+                    ? 0
+                    : f.duration - f.travel + t * f.travel;
+                return (
+                  <Button
+                    key={k}
+                    className="finding"
+                    data-form={i}
+                    data-issue={k}
+                    onClick={() => {
+                      close();
+                      set({
+                        paths: kind !== "spacing",
+                        highlight: b === undefined ? [a] : [a, b],
+                      });
+                      seek(start(i) + offset);
+                    }}
+                  >
+                    <span>
+                      <b>
+                        {data.dancers[a].name}
+                        {b !== undefined
+                          ? " & " + data.dancers[b].name
+                          : ""} ·{" "}
+                        {kind === "speed"
+                          ? f.travel
+                            ? (distance / f.travel).toFixed(2) + " m/s"
+                            : "No travel time"
+                          : kind === "spacing"
+                            ? "Tight spacing"
+                            : "Possible collision"}
+                      </b>
+                      <em>
+                        {meters(distance)}{" "}
+                        {kind === "speed"
+                          ? `in ${f.travel} s. Allow at least ${needed(distance, stage)} s.`
+                          : kind === "spacing"
+                            ? "apart in this formation."
+                            : `apart ${(t * f.travel).toFixed(2)} s into travel.`}
+                      </em>
+                    </span>
+                    <Icon name="chevron-right" />
+                  </Button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+function Suggest() {
+  const data = useEditor((s) => s.data),
+    index = useEditor((s) => s.index),
+    f = data.forms[index],
+    stage = stageSettings(data);
+  const [value, travelTime] = useState(
+      String(f.travel || Math.min(3, f.duration)),
+    ),
+    [name, choose] = useState(""),
+    [play, replay] = useState(0);
+  const travel = Number(value);
+  const choices = useMemo(
+    () =>
+      recommend({ ...f, travel }, stageSettings(data)).filter(
+        (c) => c.max > 1e-6,
+      ),
+    [data, f, travel],
+  );
+  const pick = choices.find((c) => c.name === name) ?? choices[0];
+  return (
+    <Modal
+      title="Suggest next formation"
+      wide
+      label="Insert after current"
+      submit={() =>
+        edit((d, i) => {
+          d.forms[i].travel = travel;
+          d.forms.splice(i + 1, 0, {
+            name: pick.name,
+            points: pick.points,
+            travel,
+            duration: f.duration,
+            note: "",
+          });
+        }, index + 1)
+      }
+    >
+      <div className="suggestHead">
+        <div id="preview">
+          <Mini
+            key={play}
+            data={data}
+            points={pick.points}
+            from={play ? f.points : undefined}
+            duration={travel}
+          />
+        </div>
+        <div>
+          <strong id="pickName">{pick.name}</strong>
+          <p id="distance">
+            Longest trip {meters(pick.max)} · Needs {needed(pick.max, stage)} s
+            at {stage.speed} m/s
+          </p>
+          <label>
+            Travel from {f.name} (s)
+            <input
+              type="number"
+              id="moveTime"
+              min=".1"
+              step=".1"
+              max={f.duration}
+              required
+              value={value}
+              onChange={(e) => {
+                travelTime(e.target.value);
+                replay(0);
+              }}
+            />
+          </label>
+          <Button
+            id="replay"
+            symbol="play"
+            disabled={travel <= 0 || travel > f.duration}
+            onClick={() => replay(play + 1)}
+          >
+            Preview
+          </Button>
+        </div>
+      </div>
+      <div className="hint">
+        Fewer warnings and shorter trips from this formation rank first.
+        Inserting a formation shifts later cues by {f.duration} s.
+      </div>
+      <div id="choices">
+        {choices.map((c, i) => (
+          <Button
+            key={c.name}
+            className="shape"
+            data-pick={i}
+            aria-pressed={pick === c}
+            onClick={() => {
+              choose(c.name);
+              replay(play + 1);
+            }}
+          >
+            <Mini data={data} points={c.points} />
+            <b>{c.name}</b>
+            <em className={c.warnings ? "warn" : ""}>
+              {c.warnings
+                ? c.warnings + " warning" + (c.warnings === 1 ? "" : "s")
+                : meters(c.max) + " max"}
+            </em>
+          </Button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+function EditFormation({ add }: { add: boolean }) {
+  const data = useEditor((s) => s.data),
+    index = useEditor((s) => s.index),
+    f = data.forms[index];
+  function move(delta: number) {
+    edit((d, i) => {
+      const [current] = d.forms.splice(i, 1);
+      d.forms.splice(i + delta, 0, current);
+    }, index + delta);
+  }
+  return (
+    <Modal
+      title={add ? "Add formation" : "Edit formation"}
+      label={add ? "Add after current" : "Save changes"}
+      submit={(fields) => {
+        const duration = num(fields, "duration"),
+          travel = num(fields, "travel");
+        if (travel > duration)
+          return alert("Travel cannot exceed the total time.");
+        edit(
+          (d, i) => {
+            d.forms.splice(i + Number(add), add ? 0 : 1, {
+              name: nameOf(fields),
+              note: String(fields.get("cue")),
+              points: structuredClone(f.points),
+              duration,
+              travel,
+            });
+          },
+          index + Number(add),
+        );
+      }}
+    >
+      <Name value={add ? "Formation " + (data.forms.length + 1) : f.name} />
+      <div className="row">
+        <label>
+          Total seconds
+          <input
+            type="number"
+            id="duration"
+            name="duration"
+            defaultValue={f.duration}
+            min=".1"
+            max="3600"
+            step=".1"
+            required
+          />
+        </label>
+        <label>
+          Travel seconds
+          <input
+            type="number"
+            id="travel"
+            name="travel"
+            defaultValue={f.travel}
+            min="0"
+            step=".1"
+            required
+          />
+        </label>
+      </div>
+      <small>
+        Travel to the next formation takes place at the end of this time. The
+        last formation stays in place.
+      </small>
+      <label>
+        Rehearsal note
+        <textarea
+          id="cue"
+          name="cue"
+          rows={3}
+          defaultValue={add ? "" : f.note}
+        />
+      </label>
+      {!add && (
+        <>
+          <div className="row">
+            <Button
+              id="earlier"
+              symbol="arrow-up"
+              disabled={!index}
+              onClick={() => move(-1)}
+            >
+              Earlier
+            </Button>
+            <Button
+              id="later"
+              symbol="arrow-down"
+              disabled={index === data.forms.length - 1}
+              onClick={() => move(1)}
+            >
+              Later
+            </Button>
+          </div>
+          <Button
+            id="remove"
+            symbol="trash-2"
+            className="danger"
+            disabled={data.forms.length === 1}
+            onClick={() =>
+              edit((d, i) => {
+                d.forms.splice(i, 1);
+              })
+            }
+          >
+            Delete formation
+          </Button>
+        </>
+      )}
+    </Modal>
+  );
+}
+export function Dialogs({ findings }: { findings: Report }) {
+  const panel = useEditor((s) => s.panel);
+  const data = useEditor((s) => s.data),
+    stage = stageSettings(data);
+  if (panel === null) return null;
+  switch (panel) {
+    case "project":
+      return <Projects />;
+    case "export":
+      return <Export />;
+    case "quality":
+      return <Quality findings={findings} />;
+    case "suggest":
+      return <Suggest />;
+    case "edit":
+    case "add":
+      return <EditFormation add={panel === "add"} />;
+    case "newProject":
+      return (
+        <Modal
+          title="New project"
+          label="Create project"
+          submit={(fields) => {
+            const n = num(fields, "size"),
+              points: Point[] = [];
+            for (let i = 0; i < n; i += 8)
+              points.push(
+                ...line(
+                  Math.min(8, n - i),
+                  50 +
+                    (i / 8 - (Math.ceil(n / 8) - 1) / 2) *
+                      Math.min(25, 92 / Math.ceil(n / 8)),
+                ),
+              );
+            switchProject(() =>
+              library.create({
+                data: {
+                  title: nameOf(fields),
+                  stage: size(fields, defaultStage),
+                  dancers: points.map((_, i) => ({
+                    name: String(i + 1),
+                    color: colors[i % 8],
+                  })),
+                  forms: [
+                    {
+                      name: "Opening",
+                      duration: 8,
+                      travel: 3,
+                      note: "",
+                      points,
+                    },
+                  ],
+                },
+              }),
+            );
+          }}
+        >
+          <Name label="Project title" value="Untitled" />
+          <label>
+            Dancers
+            <input
+              id="size"
+              name="size"
+              type="number"
+              required
+              min="1"
+              max="60"
+              defaultValue="8"
+            />
+          </label>
+          <Dimensions stage={defaultStage} />
+        </Modal>
+      );
+    case "rename":
+      return (
+        <Modal
+          title="Rename project"
+          label="Save"
+          submit={(fields) =>
+            edit((d) => {
+              d.title = nameOf(fields);
+            })
+          }
+        >
+          <Name label="Project title" value={data.title} />
+        </Modal>
+      );
+    case "dimensions":
+      return (
+        <Modal
+          title="Stage dimensions"
+          label="Save stage"
+          submit={(fields) =>
+            edit((d) => {
+              d.stage = size(fields, stage);
+            })
+          }
+        >
+          <Dimensions stage={stage} />
+          <div className="hint">
+            Width runs along the audience edge. Depth runs from the audience to
+            backstage. Changing the size scales all formations proportionally
+            and recalculates warnings.
+          </div>
+        </Modal>
+      );
+    case "music":
+      return (
+        <Modal title="Music">
+          <Button
+            id="changeTrack"
+            symbol="music-2"
+            onClick={() => {
+              close();
+              document.getElementById("audioFile")?.click();
+            }}
+          >
+            Replace track
+          </Button>
+          <Button
+            id="remove"
+            symbol="trash-2"
+            onClick={() => changeTrack(null)}
+          >
+            Remove track
+          </Button>
+          <small>
+            Music is saved locally with this project. Include it in an export to
+            transfer it to another device.
+          </small>
+        </Modal>
+      );
+    case "cast":
+      return (
+        <Modal title="Dancers">
+          <Button
+            id="newDancer"
+            symbol="plus"
+            onClick={() => open(data.dancers.length)}
+          >
+            Add dancer
+          </Button>
+          {data.dancers.map((d, i) => (
+            <Button
+              key={i}
+              id={"d" + i}
+              symbol="pencil"
+              onClick={() => open(i)}
+            >
+              {d.name}
+            </Button>
+          ))}
+        </Modal>
+      );
+    default: {
+      const i = panel,
+        dancer = data.dancers[i];
+      return (
+        <Modal
+          title={dancer ? "Edit dancer" : "Add dancer"}
+          submit={(fields) =>
+            edit((d) => {
+              d.dancers[i] = {
+                name: nameOf(fields),
+                color: String(fields.get("color")),
+              };
+              if (!dancer)
+                d.forms.forEach((f) =>
+                  f.points.push([
+                    5 + (i % 8) * 12,
+                    95 - (Math.floor(i / 8) % 5) * 19,
+                  ]),
+                );
+            })
+          }
+        >
+          <Name value={dancer?.name || ""} />
+          <label>
+            Marker color
+            <input
+              id="color"
+              name="color"
+              type="color"
+              defaultValue={dancer?.color || colors[i % colors.length]}
+            />
+          </label>
+          {dancer && (
+            <Button
+              id="remove"
+              symbol="trash-2"
+              className="danger"
+              disabled={data.dancers.length === 1}
+              onClick={() =>
+                edit((d) => {
+                  d.dancers.splice(i, 1);
+                  d.forms.forEach((f) => f.points.splice(i, 1));
+                })
+              }
+            >
+              Remove from routine
+            </Button>
+          )}
+        </Modal>
+      );
+    }
+  }
+}

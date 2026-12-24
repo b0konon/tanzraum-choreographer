@@ -1,24 +1,22 @@
 // Scope cache names to this deployment, including GitHub Pages subdirectories.
 const prefix = "tanzraum:" + self.registration.scope + ":";
-const version = prefix + "2";
-const shell = [
-  "./",
-  "index.html",
-  "style.css",
-  "theme.js",
-  "studio.js",
-  "storage.js",
-  "manifest.webmanifest",
-  "assets/icons.js",
-  "assets/inter.woff2",
-  "assets/dexie.min.js",
-  "assets/fflate.js",
-  "assets/icon-180.png",
-  "assets/icon-192.png",
-  "assets/icon-512.png",
-];
+const version = prefix + "__VERSION__";
+const shell = __SHELL__;
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(version).then((cache) => cache.addAll(shell)));
+  event.waitUntil(
+    caches
+      .open(version)
+      .then((cache) =>
+        cache.addAll(
+          shell.map(
+            (file) =>
+              new Request(new URL(file, self.registration.scope), {
+                cache: "reload",
+              }),
+          ),
+        ),
+      ),
+  );
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(

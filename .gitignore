@@ -13,3 +13,4 @@ dist/
 *.flac
 *.mp4
 *.mov
+.tools/

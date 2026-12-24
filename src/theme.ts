@@ -1,5 +1,5 @@
-const deviceTheme = matchMedia("(prefers-color-scheme: dark)");
-let preferredTheme;
+export const deviceTheme = matchMedia("(prefers-color-scheme: dark)");
+export let preferredTheme: string | null = null;
 try {
   preferredTheme = localStorage.getItem("tanzraum-theme");
 } catch {}

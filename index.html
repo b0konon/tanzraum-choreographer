@@ -1,51 +1,17 @@
 <!doctype html>
 <html lang="en">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tanzraum • Choreography studio</title>
-<script src="theme.js"></script>
-<link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<header>
-<div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#7050eb" stroke-width="6" stroke-linecap="round"><path d="M4 13L15 6M5 26L30 10M20 30L31 23"/></svg><strong>Tanzraum</strong></div>
-<button id="project"><span></span><i data-i="chevron-down"></i></button><span id="saved" role="status">Opening…</span>
-<div class="space"></div><button id="theme" title="Dark mode" aria-label="Dark mode"></button><button id="undo" title="Undo" data-i="undo-2"></button><button id="redo" title="Redo" data-i="redo-2"></button>
-<button class="primary" id="export" title="Export or share project"><i data-i="download"></i><span>Export</span></button>
-</header>
-<main>
-<aside>
-<div class="heading">Formations <small id="count"></small><div class="space"></div><button id="add" title="Add formation" data-i="plus"></button></div>
-<div id="list"></div>
-<div class="addbox"><button id="duplicate"><i data-i="copy"></i>Duplicate formation</button></div>
-</aside>
-<section>
-<div class="tools">
-<button id="edit" title="Edit formation timing and notes"><span></span><i data-i="pencil"></i></button>
-<div class="space"></div>
-<button id="cast"><i data-i="users-round"></i><span></span></button>
-<div class="line"></div>
-<button id="grid" class="active" title="Toggle grid" data-i="grid-3x3"></button>
-<button id="paths" title="Show paths to next formation" data-i="route"></button>
-<button id="focusMode" title="Expand stage" data-i="maximize"></button>
-</div>
-<div id="stage">
-<div class="label back">Backstage</div>
-<div id="floor"><svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div id="people"></div></div>
-<div class="label front">Audience</div>
-</div>
-<button id="notes"><i data-i="sticky-note"></i><span></span></button>
-</section>
-</main>
-<footer>
-<div class="transport">
-<button id="music"><i data-i="music-2"></i><span>Import music</span></button>
-<div class="controls"><button id="loop" title="Loop current formation" data-i="repeat-2"></button><button id="prev" title="Previous formation" data-i="skip-back"></button><button id="play" title="Play" data-i="play"></button><button id="next" title="Next formation" data-i="skip-forward"></button><button id="speed" title="Playback speed">1×</button></div>
-<div class="time"><b id="now"></b> / <span id="total"></span></div>
-</div>
-<div id="timeline"><div id="ticks"></div><canvas id="wave" hidden></canvas><div id="blocks"></div><div id="needle"></div></div>
-</footer>
-<dialog id="modal"><form id="form"><div class="heading"><span id="heading"></span><div class="space"></div><button type="button" id="close" title="Close" data-i="x"></button></div><div id="fields"></div><button id="submit" class="primary">Done</button></form></dialog>
-<input id="audioFile" type="file" accept="audio/*,audio/webm,video/webm,.webm" hidden><input id="projectFile" type="file" hidden>
-<script src="assets/icons.js"></script><script src="assets/dexie.min.js"></script><script src="assets/fflate.js"></script><script src="storage.js"></script><script src="studio.js"></script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Tanzraum • Choreography studio</title>
+    <link rel="apple-touch-icon" href="/assets/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

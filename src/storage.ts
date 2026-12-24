@@ -1,24 +1,37 @@
-"use strict";
+import Dexie from "dexie";
+import * as zip from "fflate";
+import type { Routine, Row, Project } from "./model";
 
 // Providers exchange { data, track } with an optional original audio File.
 // Local IDs and revision counters never travel with an exported project.
-function createLibrary(name) {
-  const db = new window["Dexie"](name);
+export function createLibrary(name: string) {
+  const db = new Dexie(name);
   db.version(1).stores({
     projects: "++id,updated",
     tracks: "",
     preferences: "",
   });
-  const { projects, tracks, preferences } = db;
-  const write = (fn) => db.transaction("rw", projects, tracks, preferences, fn);
+  const projects = db.table<Row, number, Omit<Row, "id"> & { id?: number }>(
+    "projects",
+  );
+  const tracks = db.table<File, number>("tracks");
+  const preferences = db.table<number, string>("preferences");
+  const write = <T>(fn: () => Promise<T>) =>
+    db.transaction("rw", projects, tracks, preferences, fn);
   const list = () => projects.orderBy("updated").reverse().toArray();
 
-  async function read(id) {
+  async function read(id: number) {
     const row = await projects.get(id);
     if (!row) throw Error("The project no longer exists.");
-    return { ...row, track: (await tracks.get(id)) || null };
+    const media: Blob | undefined = await tracks.get(id);
+    const track = !media
+      ? null
+      : media instanceof File
+        ? media
+        : new File([media], row.music, { type: media.type });
+    return { ...row, track };
   }
-  async function create({ data, track = null }) {
+  async function create({ data, track = null }: Project) {
     const row = {
       data,
       revision: 1,
@@ -33,26 +46,26 @@ function createLibrary(name) {
   return {
     close: () => db.close(),
     list,
-    initialize: (initial) =>
+    initialize: (initial: Routine) =>
       write(async () => {
         const active = await preferences.get("active");
         if (active) return read(active);
         return create({ data: initial });
       }),
-    open: (id) =>
+    open: (id: number) =>
       write(async () => {
         const row = await read(id);
         await preferences.put(id, "active");
         return row;
       }),
-    create: (project) => write(() => create(project)),
-    duplicate: (id) =>
+    create: (project: Project) => write(() => create(project)),
+    duplicate: (id: number) =>
       write(async () => {
         const project = await read(id);
         project.data.title = project.data.title.slice(0, 40) + " copy";
         return create(project);
       }),
-    remove: (id, currentId) =>
+    remove: (id: number, currentId: number) =>
       write(async () => {
         const remaining = (await list()).filter((row) => row.id !== id);
         if (!remaining.length) throw Error("Keep at least one project.");
@@ -62,10 +75,15 @@ function createLibrary(name) {
         await preferences.put(next, "active");
         return read(next);
       }),
-    save: (id, revision, { data, track }, trackChanged) =>
+    save: (
+      id: number,
+      revision: number,
+      { data, track }: Project,
+      trackChanged: boolean,
+    ) =>
       write(async () => {
         const row = await projects.get(id);
-        if (row?.revision !== revision)
+        if (!row || row.revision !== revision)
           throw Error(
             "This project changed in another tab. Export a copy before reloading.",
           );
@@ -84,10 +102,11 @@ function createLibrary(name) {
       }),
   };
 }
-const library = createLibrary("tanzraum-library");
+export const library = createLibrary("tanzraum-library");
 
-function validateRoutine(p) {
-  const named = (o) => typeof o.name === "string" && o.name.trim();
+export function validateRoutine(p: Routine) {
+  const named = (o: { name: string }) =>
+    typeof o.name === "string" && o.name.trim();
   if (
     typeof p.title !== "string" ||
     !p.title.trim() ||
@@ -125,16 +144,15 @@ function validateRoutine(p) {
   return p;
 }
 
-const projectFiles = (() => {
-  const zip = window["fflate"];
-  const encode = (value) => zip.strToU8(JSON.stringify(value));
-  const decode = (bytes) => JSON.parse(zip.strFromU8(bytes));
+export const projectFiles = (() => {
+  const encode = (value: unknown) => zip.strToU8(JSON.stringify(value));
+  const decode = (bytes: Uint8Array) => JSON.parse(zip.strFromU8(bytes));
   return {
-    async save({ data, track }) {
+    async save({ data, track }: Project) {
       const music = track
         ? { name: track.name, type: track.type, size: track.size }
         : null;
-      const entries = {
+      const entries: Record<string, Uint8Array> = {
         "manifest.json": encode({ format: "tanzraum", version: 1, music }),
         "choreography.json": encode(data),
       };
@@ -143,9 +161,11 @@ const projectFiles = (() => {
       // Media is already compressed. Store it directly to avoid recompressing on tablets.
       const bytes = zip.zipSync(entries, { level: 0 });
       const filename = data.title.replace(/[\\/:*?"<>|]/g, "_") + ".tanzraum";
-      return new File([bytes], filename, { type: "application/zip" });
+      return new File([new Uint8Array(bytes)], filename, {
+        type: "application/zip",
+      });
     },
-    async open(file) {
+    async open(file: Blob) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes[0] !== 80 || bytes[1] !== 75)
         return { data: validateRoutine(decode(bytes)), track: null };
@@ -180,7 +200,9 @@ const projectFiles = (() => {
         typeof music.type !== "string"
       )
         throw Error("Invalid audio.");
-      const track = new File([original], music.name, { type: music.type });
+      const track = new File([new Uint8Array(original)], music.name, {
+        type: music.type,
+      });
       return { data, track };
     },
   };

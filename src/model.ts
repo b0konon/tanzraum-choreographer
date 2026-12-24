@@ -1,0 +1,114 @@
+export type Point = [number, number];
+export interface Stage {
+  width: number;
+  depth: number;
+  speed: number;
+  spacing: number;
+}
+export interface Formation {
+  name: string;
+  note: string;
+  points: Point[];
+  duration: number;
+  travel: number;
+}
+export interface Routine {
+  title: string;
+  stage?: Stage;
+  dancers: { name: string; color: string }[];
+  forms: Formation[];
+}
+export interface Project {
+  data: Routine;
+  track?: File | null;
+}
+export interface Row {
+  id: number;
+  data: Routine;
+  revision: number;
+  updated: number;
+  music: string;
+}
+export type Loaded = Row & { track: File | null };
+export const colors = [
+  "#875beb",
+  "#f16b94",
+  "#159e99",
+  "#f19840",
+  "#5685ee",
+  "#db589f",
+  "#538d68",
+  "#ce6155",
+];
+export const line = (n: number, y: number): Point[] =>
+  Array.from({ length: n }, (_, i) => [
+    n === 1 ? 50 : 9 + (i * 82) / (n - 1),
+    y,
+  ]);
+export function sample(): Routine {
+  const layouts: Point[][] = [
+    [
+      [12, 13],
+      [88, 13],
+      [23, 36],
+      [77, 36],
+      [34, 59],
+      [66, 59],
+      [45, 82],
+      [55, 82],
+    ],
+    [...line(4, 26), ...line(4, 74)],
+    Array.from({ length: 8 }, (_, i) => [
+      50 + 32 * Math.cos((i * Math.PI) / 4),
+      50 + 41 * Math.sin((i * Math.PI) / 4),
+    ]),
+    line(8, 50),
+    [
+      [50, 6],
+      [33, 28],
+      [67, 28],
+      [16, 50],
+      [84, 50],
+      [33, 72],
+      [67, 72],
+      [50, 94],
+    ],
+    [
+      [45, 14],
+      [55, 14],
+      [34, 37],
+      [66, 37],
+      [23, 60],
+      [77, 60],
+      [12, 83],
+      [88, 83],
+    ],
+  ];
+  return {
+    title: "Midnight Motion",
+    dancers: ["Mia", "Leo", "Zoe", "Finn", "Ava", "Noah", "Ella", "Kai"].map(
+      (name, i) => ({ name, color: colors[Math.floor(i / 2)] }),
+    ),
+    forms: [
+      "Opening V",
+      "Two Rows",
+      "Circle",
+      "Straight Line",
+      "Diamond",
+      "Final Pose",
+    ].map((name, i) => ({
+      name,
+      points: layouts[i],
+      duration: 8,
+      travel: i === 5 ? 0 : 3,
+      note: [
+        "Face the audience. Hold for the first four counts.",
+        "Front row turns, back row waits.",
+        "Turn inward together.",
+        "Step forward on one.",
+        "Reach toward the center.",
+        "Hold until the music ends.",
+      ][i],
+    })),
+  };
+}
