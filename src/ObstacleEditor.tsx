@@ -29,7 +29,14 @@ import {
   type Field,
 } from "./obstacleEditing";
 import { ObstacleLayer } from "./ObstacleLayer";
-import { lostOwnCapture } from "./pointers";
+import {
+  capture,
+  guardDrag,
+  lostOwnCapture,
+  pressOf,
+  replaces,
+  type Press,
+} from "./pointers";
 import { Button, Icon, type SymbolName } from "./shared";
 import { BackdropImage } from "./StageBackdrop";
 import "./obstacle-editor.css";
@@ -286,7 +293,7 @@ function Details({
 }
 
 type Drag = {
-  pointer: number;
+  pointer: Press;
   x: number;
   y: number;
   moved: boolean;
@@ -428,14 +435,14 @@ export function ObstacleDialog({
   }
 
   function grab(e: PointerEvent<HTMLElement>, o: Obstacle, corner?: Corner) {
-    if (drag || !e.isPrimary || e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.button !== 0 || (drag && !replaces(e, drag.pointer))) return;
+    capture(e.currentTarget, e.pointerId);
     choose(o.id);
-    const { pointerId: pointer, clientX: x, clientY: y } = e;
-    gesture({ pointer, x, y, moved: false, corner, from: o, next: o });
+    const { clientX: x, clientY: y } = e;
+    gesture({ pointer: pressOf(e), x, y, moved: false, corner, from: o, next: o });
   }
   function track(e: PointerEvent) {
-    if (!drag || e.pointerId !== drag.pointer) return;
+    if (!drag || e.pointerId !== drag.pointer.id) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y,
       moved = drag.moved || Math.hypot(dx, dy) > 4;
@@ -452,13 +459,13 @@ export function ObstacleDialog({
     });
   }
   function drop(e: PointerEvent) {
-    if (!drag || e.pointerId !== drag.pointer) return;
+    if (!drag || e.pointerId !== drag.pointer.id) return;
     if (drag.moved) update(drag.next);
     gesture(null);
   }
   // Another finger coming and going leaves the drag alone.
   function cancel(e: PointerEvent) {
-    if (drag?.pointer === e.pointerId) gesture(null);
+    if (drag?.pointer.id === e.pointerId) gesture(null);
   }
   const pointers = {
     onPointerMove: track,
@@ -595,6 +602,7 @@ export function ObstacleDialog({
                 {obstacles.map((o) => (
                   <button
                     key={o.id}
+                    ref={guardDrag}
                     type="button"
                     className={"obstacleTarget " + o.shape}
                     data-target={o.id}
@@ -620,6 +628,7 @@ export function ObstacleDialog({
                   corners.map((corner) => (
                     <i
                       key={`${corner.x}${corner.y}`}
+                      ref={guardDrag}
                       className={
                         "obstacleGrip" +
                         (corner.x === corner.y ? " falling" : "")

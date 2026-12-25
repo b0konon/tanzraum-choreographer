@@ -20,6 +20,7 @@ import {
 import { isCubic, pathPoint } from "./paths";
 import { staysOff } from "./selection";
 import { stagePoints } from "./wings";
+import { capture, guardDrag, pressOf, replaces, type Press } from "./pointers";
 import { TimingBar, useTiming } from "./TimingTools";
 import { seconds } from "./timingEditing";
 import { Button, meters } from "./shared";
@@ -32,8 +33,7 @@ type Dancers = Routine["dancers"];
 type Draft = {
   form: Formation;
   control: PathControl | null;
-  pointer?: {
-    id: number;
+  pointer?: Press & {
     which: Which;
     start: Point;
     grab: Point;
@@ -366,7 +366,8 @@ export function usePathTools({
       ];
     };
     const grab = (e: PointerEvent<HTMLButtonElement>) => {
-      if (draft?.pointer || e.button !== 0 || !e.isPrimary) return;
+      if (e.button !== 0) return;
+      if (draft?.pointer && !replaces(e, draft.pointer)) return;
       // Touch targets can overlap on a short path. Take the nearest handle,
       // not the one that happens to be on top.
       const reach = (which: number) => {
@@ -380,12 +381,12 @@ export function usePathTools({
       const which: Which =
         double && reach(over ? 0 : 1) < reach(over) ? (over ? 0 : 1) : over;
       const [x, y] = at(e);
-      document.getElementById(id(which))!.setPointerCapture(e.pointerId);
+      capture(document.getElementById(id(which))!, e.pointerId);
       setDraft({
         form,
         control,
         pointer: {
-          id: e.pointerId,
+          ...pressOf(e),
           which,
           start: [e.clientX, e.clientY],
           grab: [x - spots[which][0], y - spots[which][1]],
@@ -455,6 +456,7 @@ export function usePathTools({
               top: y + "%",
             } as CSSProperties
           }
+          ref={guardDrag}
           onPointerDown={grab}
           onPointerMove={(e) => {
             const moved = follow(e);

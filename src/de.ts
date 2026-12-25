@@ -1445,4 +1445,22 @@ export const de = {
   "New section": "Neuer Abschnitt",
   "Edit bookmark": "Lesezeichen bearbeiten",
   "New bookmark": "Neues Lesezeichen",
+  "App version {0}": "App-Version {0}",
+  "App version {0} · {1}": "App-Version {0} · {1}",
+  "A new version is ready": "Eine neue Version ist bereit",
+  Update: "Aktualisieren",
+  "Not now": "Nicht jetzt",
+  "Saving and updating…": "Wird gespeichert und aktualisiert …",
+  "Not updated. Wait for the export to finish.":
+    "Nicht aktualisiert. Warte, bis der Export fertig ist.",
+  "Not updated. Try again in a moment.":
+    "Nicht aktualisiert. Versuche es gleich noch einmal.",
+  "Not updated, because your changes couldn’t be saved. Save a copy or export them first.":
+    "Nicht aktualisiert, weil deine Änderungen nicht gespeichert werden konnten. Speichere zuerst eine Kopie oder exportiere sie.",
+  "Couldn’t update. Close every Tanzraum window, then open it again.":
+    "Aktualisierung fehlgeschlagen. Schließe alle Tanzraum-Fenster und öffne die App erneut.",
+  "Tanzraum was updated in another tab. Update here too.":
+    "Tanzraum wurde in einem anderen Tab aktualisiert. Aktualisiere auch hier.",
+  "Tanzraum was updated in another tab. Close this window and tap Update, then try again.":
+    "Tanzraum wurde in einem anderen Tab aktualisiert. Schließe dieses Fenster, tippe auf „Aktualisieren“ und versuche es dann noch einmal.",
 };

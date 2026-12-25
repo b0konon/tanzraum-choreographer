@@ -32,6 +32,14 @@ import {
   toggleFormationLoop,
   toggleRange,
 } from "./rehearsal";
+import {
+  capture,
+  guardDrag,
+  lostOwnCapture,
+  pressOf,
+  replaces,
+  type Press,
+} from "./pointers";
 import { RehearsalCount } from "./RehearsalCount";
 import { RehearsalCues } from "./RehearsalCues";
 import { RehearsalStage } from "./RehearsalStage";
@@ -319,7 +327,11 @@ export function SeekBar() {
     b = useEditor((s) => s.loopB),
     active = useEditor((s) => s.rangeLoop),
     total = useEditor(end);
+  const press = useRef<Press>(null);
   const at = (t: number) => `${(100 * t) / total}%`;
+  const release = (e: PointerEvent) => {
+    if (press.current?.id === e.pointerId) press.current = null;
+  };
   function scrub(e: PointerEvent<HTMLElement>) {
     const { left, width } = e.currentTarget.getBoundingClientRect();
     set({ playing: false });
@@ -340,6 +352,7 @@ export function SeekBar() {
       <b>{fineClock(time)}</b>
       <div
         id="rehearseSeek"
+        ref={guardDrag}
         role="slider"
         tabIndex={0}
         aria-label={tr("Playhead")}
@@ -356,12 +369,19 @@ export function SeekBar() {
         // Selected text would otherwise be dragged away instead.
         onDragStart={(e) => e.preventDefault()}
         onPointerDown={(e) => {
-          if (e.button || !e.isPrimary) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
+          if (e.button || (press.current && !replaces(e, press.current)))
+            return;
+          press.current = pressOf(e);
+          capture(e.currentTarget, e.pointerId);
           scrub(e);
         }}
         onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e);
+          if (press.current?.id === e.pointerId) scrub(e);
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onLostPointerCapture={(e) => {
+          if (lostOwnCapture(e)) release(e);
         }}
       >
         <div className="blocks">

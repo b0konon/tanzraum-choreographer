@@ -6,7 +6,14 @@ import {
   type PointerEvent,
   type KeyboardEvent as KeyPress,
 } from "react";
-import { lostOwnCapture } from "./pointers";
+import {
+  capture,
+  guardTouches,
+  lostOwnCapture,
+  pressOf,
+  replaces,
+  type Press,
+} from "./pointers";
 import { Button, Icon, type SymbolName } from "./shared";
 import { edit, open, select, set, clamp, useEditor } from "./editor";
 import {
@@ -32,8 +39,7 @@ import { GroupPicker } from "./GroupTools";
 import { RipplePicker } from "./RippleTools";
 import "./group-tools.css";
 
-type Gesture = {
-  id: number;
+type Gesture = Press & {
   marker: number | null;
   origin: Point;
   current?: Point;
@@ -41,6 +47,8 @@ type Gesture = {
   startY: number;
   add: boolean;
 };
+// Elsewhere on the floor a touch still scrolls and zooms the page.
+const guardFloor = guardTouches(".person, #floor.selecting");
 const toggle = (ids: number[], i: number) =>
   ids.includes(i) ? ids.filter((k) => k !== i) : [...ids, i];
 const position = (e: PointerEvent<HTMLDivElement>): Point => {
@@ -651,7 +659,11 @@ export function useSelection(
     );
   }
   function begin(e: PointerEvent<HTMLDivElement>) {
-    if (previewing || drag || e.button !== 0 || !e.isPrimary) return;
+    if (previewing || e.button !== 0) return;
+    if (drag) {
+      if (!replaces(e, drag)) return;
+      gesture(null);
+    }
     const target = (e.target as Element).closest<HTMLElement>(".person");
     const marker = target ? Number(target.dataset.index) : null;
     const add = e.shiftKey || e.metaKey || e.ctrlKey;
@@ -659,9 +671,9 @@ export function useSelection(
     if ((active || add) && !duringTravel) select(index);
     else set({ playing: false });
     if (add && !active) choose([]);
-    e.currentTarget.setPointerCapture(e.pointerId);
+    capture(e.currentTarget, e.pointerId);
     gesture({
-      id: e.pointerId,
+      ...pressOf(e),
       marker,
       origin: position(e),
       startX: e.clientX,
@@ -899,6 +911,7 @@ export function useSelection(
     keyboard: (i: number) =>
       !previewing && (active ? choose(toggle(selected, i)) : open(i)),
     events: {
+      ref: guardFloor,
       onPointerDown: begin,
       onPointerMove: move,
       onPointerUp: finish,

@@ -1,3 +1,4 @@
+import { holdUpdates, outdatedFailure, useUpdates } from "./updates";
 import { language, tr } from "./i18n";
 import { end, get, seek, set } from "./editor";
 import type { PlanItem, RehearsalPlan } from "./model";
@@ -185,11 +186,17 @@ export const draftPlan = ({ items, ...plan }: PlanDraft) => ({
 /** Creates the PDF of the current routine's plan. Its code loads on first use. */
 export async function createPlanPdf(plan: RehearsalPlan) {
   const { data } = get(),
-    { planPdf } = await import("./planPdf");
-  return planPdf(data, plan);
+    release = holdUpdates();
+  try {
+    const { planPdf } = await import("./planPdf");
+    return await planPdf(data, plan);
+  } finally {
+    release();
+  }
 }
 
 export function pdfFailure(error: unknown) {
+  if (useUpdates.getState().outdated) return outdatedFailure();
   // Browser errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error" && error.message
     ? error.message

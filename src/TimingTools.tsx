@@ -10,6 +10,7 @@ import { edit, get, seek, set, useEditor } from "./editor";
 import type { Formation, MoveTiming } from "./model";
 import { setTiming } from "./timing";
 import { adjustTiming, seconds, timingStep } from "./timingEditing";
+import { capture, guardDrag, pressOf, replaces, type Press } from "./pointers";
 import { Button } from "./shared";
 import "./timing.css";
 
@@ -20,7 +21,7 @@ type Draft = {
   form: Formation;
   who: number;
   timing: MoveTiming | null;
-  pointer?: { id: number; edge: Edge; x: number; from: number; moved: boolean };
+  pointer?: Press & { edge: Edge; x: number; from: number; moved: boolean };
 };
 
 export function TimingBar({
@@ -53,6 +54,7 @@ export function TimingBar({
   );
   const handle = (edge: Edge) => (
     <button
+      ref={guardDrag}
       type="button"
       role="slider"
       id={edge ? "timingEnd" : "timingStart"}
@@ -185,15 +187,16 @@ export function useTiming({
     const current = (timing ?? [0, 1])[edge] * travel;
     return {
       onPointerDown: (e) => {
-        if (draft?.pointer || e.button !== 0 || !e.isPrimary) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
+        if (e.button !== 0) return;
+        if (draft?.pointer && !replaces(e, draft.pointer)) return;
+        capture(e.currentTarget, e.pointerId);
         set({ playing: false });
         setDraft({
           form,
           who,
           timing: saved,
           pointer: {
-            id: e.pointerId,
+            ...pressOf(e),
             edge,
             x: e.clientX,
             from: (saved ?? [0, 1])[edge] * travel,

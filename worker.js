@@ -28,6 +28,10 @@ self.addEventListener("activate", (event) => {
     })(),
   );
 });
+// The page asks for this once its edits are saved and the user agreed.
+self.addEventListener("message", (event) => {
+  if (event.data === "skipWaiting") event.waitUntil(self.skipWaiting());
+});
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (

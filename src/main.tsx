@@ -3,6 +3,8 @@ import { language, subscribeLanguage, updateDocumentLanguage } from "./i18n";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { SaveRecovery } from "./SaveRecovery";
+import { UpdateNotice } from "./UpdateNotice";
+import { startUpdates } from "./updates";
 import { init, warnBeforeUnload } from "./editor";
 import "./style.css";
 
@@ -12,6 +14,7 @@ function Studio() {
   useLayoutEffect(() => updateDocumentLanguage(locale), [locale]);
   return (
     <>
+      <UpdateNotice />
       <SaveRecovery />
       <App />
     </>
@@ -19,8 +22,8 @@ function Studio() {
 }
 createRoot(document.getElementById("root")!).render(<Studio />);
 void init();
+if (new URLSearchParams(location.search).has("touchlog"))
+  void import("./touchLog").then((log) => log.showTouchLog());
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker
-    .register(import.meta.env.BASE_URL + "sw.js")
-    .catch((error) => console.warn("Offline launch unavailable", error));
+  void startUpdates(import.meta.env.BASE_URL + "sw.js");
 }

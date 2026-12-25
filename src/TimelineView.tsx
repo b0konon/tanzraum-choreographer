@@ -30,7 +30,14 @@ import { CountLayer } from "./CountLayer";
 import { CueLayer } from "./CueLayer";
 import { MarkerLayer } from "./MarkerLayer";
 import type { Formation, Routine } from "./model";
-import { lostOwnCapture } from "./pointers";
+import {
+  capture,
+  guardDrag,
+  lostOwnCapture,
+  pressOf,
+  replaces,
+  type Press,
+} from "./pointers";
 import { Button, type SymbolName } from "./shared";
 import {
   clampView,
@@ -705,7 +712,7 @@ type Gesture = {
   view: Viewport;
   from: { x: number; distance: number };
 };
-type Contact = { x: number; y: number };
+type Contact = Press & { x: number; y: number };
 
 export function usePointers(timeline: Timeline) {
   const { current, move, dragging, drafting, pick, adjust, commit, cancel } =
@@ -762,12 +769,24 @@ export function usePointers(timeline: Timeline) {
     frame.current = requestAnimationFrame(pull);
   }
   function onPointerDown(e: PointerEvent) {
-    const touch = e.pointerType === "touch";
-    if (e.button || contacts.current.size > 1) return;
+    const touch = e.pointerType !== "mouse";
+    if (e.button) return;
+    const held = [...contacts.current.values()];
+    if (held.some((old) => replaces(e, old))) {
+      // Their release never came, or they are the palm under a pencil.
+      contacts.current.clear();
+      gesture.current = null;
+      cancel();
+    } else if (held.length > 1 || held.some((old) => old.type === "pen"))
+      return;
     // Finish a change made with the keyboard before starting another.
     if (!contacts.current.size) commit();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    contacts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    capture(e.currentTarget, e.pointerId);
+    contacts.current.set(e.pointerId, {
+      ...pressOf(e),
+      x: e.clientX,
+      y: e.clientY,
+    });
     dragging.current = true;
     const view = current(),
       from = measure(),
@@ -959,6 +978,7 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, [current, move]);
+  useEffect(() => guardDrag(ref.current), []);
 
   return (
     <>

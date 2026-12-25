@@ -1,6 +1,7 @@
 import { tr } from "./i18n";
 import { createExport, type ExportOptions } from "./exportFiles";
 import type { Routine } from "./model";
+import { holdUpdates } from "./updates";
 
 export type ExportJob = { data: Routine; options: ExportOptions };
 export type ExportResult = { file: File } | { error: string };
@@ -17,8 +18,10 @@ export function startExport(
   onProgress: (completed: number, total: number) => void,
 ) {
   const controller = new AbortController(),
-    { signal } = controller;
+    { signal } = controller,
+    release = holdUpdates();
   const finish = (result: ExportResult) => {
+    release();
     if (!signal.aborted) onFinish(result);
   };
   const create = () =>
@@ -45,6 +48,7 @@ export function startExport(
   if (options.format === "video") void create();
   else wait = setTimeout(create, delay);
   return () => {
+    release();
     clearTimeout(wait);
     controller.abort();
   };

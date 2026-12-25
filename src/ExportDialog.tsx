@@ -25,6 +25,7 @@ import type { Routine } from "./model";
 import { Modal, close } from "./Modal";
 import { personalCues } from "./personalCues";
 import { Button, Icon, type SymbolName } from "./shared";
+import { outdatedFailure, useUpdates } from "./updates";
 import { useScreenWakeLock } from "./useRehearsalSession";
 import {
   MusicChoice,
@@ -424,6 +425,7 @@ export function Export() {
     );
   }, [job]);
 
+  const outdated = useUpdates((s) => s.outdated);
   const phase: BatchPhase = file
     ? "done"
     : failed
@@ -492,16 +494,18 @@ export function Export() {
       <div className="exportResult" aria-busy={!!job && !done}>
         {file && <strong>{file.name}</strong>}
         <p id="exportStatus" role="status" className={failed ? "danger" : ""}>
-          {batched
-            ? batchStatus(phase, count, file?.size, error)
-            : filming
-              ? videoStatus(
-                  phase,
-                  { supported, music: choice.music && !!track, total },
-                  file?.size,
-                  error,
-                )
-              : exportStatus(choice, file && file.size, failed, !!job)}
+          {failed && outdated
+            ? outdatedFailure()
+            : batched
+              ? batchStatus(phase, count, file?.size, error)
+              : filming
+                ? videoStatus(
+                    phase,
+                    { supported, music: choice.music && !!track, total },
+                    file?.size,
+                    error,
+                  )
+                : exportStatus(choice, file && file.size, failed, !!job)}
         </p>
         {batched && phase === "running" && (
           <BatchProgress

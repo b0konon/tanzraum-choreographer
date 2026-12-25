@@ -384,6 +384,11 @@ export async function init() {
     set({ busy: false });
   }
 }
+/** Waits for every edit made so far. False if any of them isn't stored. */
+export async function flushEdits() {
+  for (let last; last !== pending; ) await (last = pending);
+  return !get().unsaved;
+}
 export async function listProjects() {
   await pending;
   return library.list();

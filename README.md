@@ -20,6 +20,12 @@ Tippe auf den Projekttitel und wähle unter **Sprache** die gewünschte Sprache.
 
 For offline use, host the contents of the built `dist` directory over HTTPS, for example on GitHub Pages. Open the site in Safari, use Share → Add to Home Screen, then open Tanzraum from its icon while still online. After the first successful cache installation, it can open offline. Test by closing and reopening in airplane mode before rehearsal. Keep using the same installed app for your projects.
 
+### Updates
+
+Tanzraum looks for a new version when it starts and when you return to it. Once one is downloaded, **A new version is ready** appears at the top. **Update** saves your work and reloads. It won't reload while an export is running or if your changes can't be saved. The X hides the notice until the next version, and **Update** stays available under **Projects**.
+
+The same dialog shows which version is running, for example “App version a0ee8cf · Dec 25, 2026”. Select the text to copy it. If Tanzraum is open in several tabs, update each of them. Tabs you haven't updated keep saving, but some exports may not work there until you do.
+
 For a quick online test on a trusted private Wi-Fi network, run `npm run preview -- --host YOUR_LAN_IP` on the computer, replacing YOUR_LAN_IP with the computer's private Wi-Fi address. Open http://YOUR_LAN_IP:4173/tanzraum-choreographer/ in Safari. The server exposes this folder to the network. Stop it with Ctrl+C after the demo. Plain HTTP over the LAN does not enable offline installation or system sharing.
 
 ## Rehearsal walkthrough
@@ -440,7 +446,7 @@ Personal PDFs (ZIP) and videos wait for **Create ZIP** or **Create video**, and 
 
 React renders the editor. Zustand manages edits, history and playback state. Dexie stores the existing version 1 IndexedDB database and fflate handles archives. The version 1 file format is a stored ZIP containing manifest.json, choreography.json and optionally audio/original. The manifest records the original file name, type and size. Local IDs and autosave revisions stay on the device.
 
-Vite generates the offline worker and its cache identifier from the production build. Close all open app windows to activate an updated worker. The development server does not install a worker. If you previously ran the static prototype on the same origin, unregister its old worker in browser developer tools and reload without clearing IndexedDB.
+Vite generates the offline worker and its cache identifier from the production build. An updated worker waits until someone taps **Update** or every app window is closed. The build id is the commit's short SHA, with a plus sign if the working tree had uncommitted changes to the app, and the date is the commit's date, so building a commit again gives the same files. The development server does not install a worker. If you previously ran the static prototype on the same origin, unregister its old worker in browser developer tools and reload without clearing IndexedDB.
 
 ## GitHub Pages
 

@@ -14,11 +14,30 @@ import { sample } from "./model";
 import { Button, Mini } from "./shared";
 import { Modal } from "./Modal";
 import { Versions, VersionsButton } from "./Versions";
+import { buildLabel } from "./build";
+import { UpdateButton, updateMessage } from "./UpdateNotice";
+import { useUpdates } from "./updates";
 export { Export } from "./ExportDialog";
 export function deleteWarning(title: string) {
   return tr(
     "Permanently delete “{0}”, its local music and all its saved versions? This can’t be undone.",
     title,
+  );
+}
+/** Says which build is running. An update stays on offer here once dismissed. */
+export function AppVersion() {
+  const { waiting, outdated, updating, problem } = useUpdates(),
+    offered = waiting || outdated;
+  return (
+    <div className="appVersion">
+      <span id="appVersion">{buildLabel()}</span>
+      {offered && (
+        <>
+          <span role="status">{updateMessage(outdated, updating, problem)}</span>
+          <UpdateButton id="updateProjects" />
+        </>
+      )}
+    </div>
   );
 }
 export function Projects() {
@@ -179,6 +198,7 @@ export function Projects() {
       >
         {tr("Add sample project")}
       </Button>
+      <AppVersion />
     </Modal>
   );
 }
