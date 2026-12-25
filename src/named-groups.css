@@ -8,6 +8,30 @@
     display: none;
   }
 }
+/* Keep the toolbar from growing by a row, which would shrink the stage. */
+@media (max-width: 411px) {
+  .selectionBar:has(#groups) {
+    column-gap: 2px;
+  }
+}
+@media (max-width: 374px) {
+  #groups {
+    order: 2;
+  }
+}
+@media (min-width: 541px) and (max-width: 720px) {
+  /* The count alone still reads as "3 selected" to screen readers. */
+  .selectionBar strong > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 541px) and (max-width: 720px) and (max-height: 510px) {
+  .selectionBar:has(#cycle) :is(#groups, .groupActions > button:has(> svg)) {
+    min-width: 34px;
+    padding-inline: 2px;
+  }
+}
 /* The list scrolls. The buttons around it stay in reach. */
 #groupDialog {
   box-sizing: border-box;

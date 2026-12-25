@@ -166,7 +166,24 @@ Select one or more dancers and tap **Facing**. Pick one of eight arrows as seen 
 
 Duplicating a formation copies its directions. New dancers and older projects start with no facing set. Directions are included in local saves and exported files.
 
-Each move or toolbar action changes the current formation only and takes one undo step. Selection itself is temporary.
+Each move or toolbar action changes the current formation only and takes one undo step. Selection itself is temporary, so save dancers you often pick together as a group.
+
+### Named groups
+
+Keep a selection such as “Front row” or “Lift partners” and bring it back in any formation. Choose **Select**, then **Groups** (two people) beside the count.
+
+- **Save:** select the dancers, open **Groups** and tap **Save selection as a group**. The group remembers the order you tapped them, which **Cycle** and **Ripple** use. Names can have up to 80 characters, and two groups can't share a name, even with different capitals. A dancer can be in several groups.
+- **Recall:** tap a group to replace the current selection with its members. This only selects them. Nothing in the routine changes.
+- **Rename or change members:** tap the pencil. To replace the members, select the new ones on the stage first, then choose **Use current selection** and **Save changes**.
+- **Delete:** tap the pencil, then **Delete**. The dancers and their positions stay.
+
+Groups belong to the project and work in all its formations. The list shows how many members are locked or in a wing in the current one. They are selected too, but position tools leave them where they are, as with any other selection.
+
+Removing a dancer from the routine also takes them out of every group. A group left without members is removed. Undo brings both back. Each save or deletion takes one undo step, and **Undo** in the list reverses the one you just made.
+
+Groups are included in local saves, duplicated projects and exported files. A project started from a crew begins without groups. Older projects open as before.
+
+With a keyboard, Escape goes back from the form to the list, then closes it.
 
 ## Wings
 

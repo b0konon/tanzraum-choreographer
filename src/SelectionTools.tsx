@@ -583,7 +583,10 @@ export function useSelection(
     />
   ) : active ? (
     <div className="selectionBar" role="group" aria-label="Selection tools">
-      <strong aria-live="polite">{visible.length} selected</strong>
+      <strong aria-live="polite">
+        {visible.length}
+        <span> selected</span>
+      </strong>
       <GroupPicker
         form={form}
         ids={selected}
