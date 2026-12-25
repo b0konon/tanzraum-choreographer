@@ -15,7 +15,7 @@ import {
   recommend,
   stageSettings,
 } from "./formations";
-import { colors, line, type Point, type Stage } from "./model";
+import { colors, line, removeDancer, type Point, type Stage } from "./model";
 import { Modal, Name, nameOf, num, close } from "./Modal";
 import { Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
@@ -301,9 +301,9 @@ function EditFormation({ add }: { add: boolean }) {
         edit(
           (d, i) => {
             d.forms.splice(i + Number(add), add ? 0 : 1, {
+              ...(add ? { points: structuredClone(f.points) } : d.forms[i]),
               name: nameOf(fields),
               note: String(fields.get("cue")),
-              points: structuredClone(f.points),
               duration,
               travel,
             });
@@ -558,12 +558,14 @@ export function Dialogs({ findings }: { findings: Report }) {
                 color: String(fields.get("color")),
               };
               if (!dancer)
-                d.forms.forEach((f) =>
+                d.forms.forEach((f) => {
                   f.points.push([
                     5 + (i % 8) * 12,
                     95 - (Math.floor(i / 8) % 5) * 19,
-                  ]),
-                );
+                  ]);
+                  f.locked?.push(false);
+                  f.facing?.push(null);
+                });
             })
           }
         >
@@ -583,12 +585,7 @@ export function Dialogs({ findings }: { findings: Report }) {
               symbol="trash-2"
               className="danger"
               disabled={data.dancers.length === 1}
-              onClick={() =>
-                edit((d) => {
-                  d.dancers.splice(i, 1);
-                  d.forms.forEach((f) => f.points.splice(i, 1));
-                })
-              }
+              onClick={() => edit((d) => removeDancer(d, i))}
             >
               Remove from routine
             </Button>

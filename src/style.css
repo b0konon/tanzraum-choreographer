@@ -284,7 +284,7 @@ section {
 }
 .tools {
   position: relative;
-  height: 68px;
+  min-height: 68px;
   gap: 5px;
   flex: none;
 }
@@ -602,9 +602,11 @@ input[type="color"] {
   display: none;
 }
 @media (max-height: 740px) {
-  header,
-  .tools {
+  header {
     height: 54px;
+  }
+  .tools {
+    min-height: 54px;
   }
   .transport {
     height: 60px;
@@ -696,7 +698,7 @@ input[type="color"] {
     display: none;
   }
   .tools {
-    height: 52px;
+    min-height: 52px;
     gap: 0;
   }
   #edit {
@@ -752,7 +754,9 @@ input[type="color"] {
   .label {
     display: none;
   }
-  .tools,
+  .tools {
+    min-height: 48px;
+  }
   .transport {
     height: 48px;
   }
@@ -1101,4 +1105,252 @@ dialog.wide {
   to {
     outline: 4px solid transparent;
   }
+}
+#selectDancers {
+  font-size: 13px;
+  border: 1px solid var(--edge);
+}
+#floor.selecting {
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-touch-callout: none;
+}
+.marquee {
+  pointer-events: none;
+  position: absolute;
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 4px;
+}
+.person[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  z-index: 2;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.person[aria-pressed="true"] span {
+  color: var(--accent);
+  font-weight: 700;
+}
+.person[aria-pressed="false"] {
+  opacity: 0.68;
+}
+.selectionBar,
+.groupActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.selectionBar {
+  width: 100%;
+  font-size: 13px;
+}
+.selectionBar strong {
+  white-space: nowrap;
+  color: var(--accent);
+  padding-right: 6px;
+}
+.groupActions {
+  flex: 1;
+  flex-wrap: wrap;
+}
+.groupActions button {
+  flex: none;
+  background: var(--soft);
+  color: var(--accent);
+}
+.selectHint {
+  color: var(--muted);
+  padding-inline: 6px;
+}
+@media (max-width: 960px) {
+  #selectDancers span,
+  .groupActions button span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  #cast span {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .selectionBar,
+  .groupActions {
+    gap: 2px;
+    font-size: 12px;
+  }
+  .selectionBar button {
+    padding-inline: 4px;
+  }
+  .selectionBar .primary {
+    padding-inline: 8px;
+  }
+  .selectionBar strong {
+    padding-right: 0;
+  }
+}
+/* Phones: count, All, Clear, Facing and Done share the first row; the rest
+   wrap below. Nothing scrolls sideways. */
+@media (max-width: 540px) {
+  .selectionBar {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+  }
+  .selectionBar strong {
+    margin-right: auto;
+  }
+  .selectionBar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .groupActions {
+    display: contents;
+  }
+  .selectionBar::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  .groupActions > :nth-child(n + 4),
+  .selectHint {
+    order: 2;
+  }
+  .tools:has(.selectionBar) {
+    min-height: 92px;
+  }
+  .selectHint {
+    font-size: 11px;
+  }
+  #edit span {
+    font-size: 13px;
+  }
+}
+#snap {
+  flex: none;
+  font-size: 13px;
+  padding: 0 6px;
+  gap: 5px;
+}
+.transformBar,
+.transformControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+}
+.transformControls input {
+  min-width: 50px;
+  flex: 1;
+  accent-color: var(--accent);
+  padding: 0;
+  margin: 0;
+  min-height: 40px;
+}
+.transformControls output {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.transformControls button {
+  background: var(--soft);
+  color: var(--accent);
+}
+.transformControls [aria-pressed="true"] {
+  background: var(--primary);
+  color: white;
+}
+.outsideStage {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  font-size: 12px;
+  background: var(--surface);
+  border: 1px solid currentColor;
+  color: var(--danger);
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+@media (max-width: 1200px) {
+  .groupActions button span {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .transformBar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 3px;
+  }
+  .transformControls {
+    order: 3;
+    flex: 0 0 100%;
+    gap: 3px;
+  }
+  .tools:has(.transformBar) {
+    height: 90px;
+  }
+  #snap span {
+    display: none;
+  }
+}
+.person:has(.positionLock) {
+  cursor: pointer;
+}
+.person .positionLock {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  padding: 1px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #24253b;
+  pointer-events: none;
+}
+.person .facing {
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.person .facing::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 11px;
+  background: #24253b;
+  clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
+}
+dialog.facingPicker {
+  width: fit-content;
+  text-align: center;
+  font-size: 14px;
+}
+.compass {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  gap: 6px;
+  margin: 14px 0 6px;
+}
+.compass button {
+  min-height: 48px;
+}
+.compass button[aria-pressed="true"] {
+  color: white;
+  background: var(--primary);
+}
+.facingPicker > button {
+  margin-top: 14px;
+  width: 100%;
 }

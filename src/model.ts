@@ -5,10 +5,15 @@ export interface Stage {
   speed: number;
   spacing: number;
 }
+// Clockwise degrees from the top of the floor. The audience is at 180°.
+export const directions = [0, 45, 90, 135, 180, 225, 270, 315] as const;
+export type Facing = (typeof directions)[number] | null;
 export interface Formation {
+  facing?: Facing[]; // Roster order. Null leaves a dancer's direction unspecified.
   name: string;
   note: string;
   points: Point[];
+  locked?: boolean[]; // Same roster order as points. Absent means all unlocked.
   duration: number;
   travel: number;
 }
@@ -18,6 +23,15 @@ export interface Routine {
   dancers: { name: string; color: string }[];
   forms: Formation[];
 }
+export function removeDancer(data: Routine, i: number) {
+  data.dancers.splice(i, 1);
+  for (const form of data.forms) {
+    form.points.splice(i, 1);
+    form.locked?.splice(i, 1);
+    form.facing?.splice(i, 1);
+  }
+}
+
 export interface Project {
   data: Routine;
   track?: File | null;

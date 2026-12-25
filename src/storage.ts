@@ -1,6 +1,6 @@
 import Dexie from "dexie";
 import * as zip from "fflate";
-import type { Routine, Row, Project } from "./model";
+import { directions, type Routine, type Row, type Project } from "./model";
 
 // Providers exchange { data, track } with an optional original audio File.
 // Local IDs and revision counters never travel with an exported project.
@@ -132,6 +132,14 @@ export function validateRoutine(p: Routine) {
         f.travel <= f.duration &&
         Array.isArray(f.points) &&
         f.points.length === p.dancers.length &&
+        (f.locked === undefined ||
+          (Array.isArray(f.locked) &&
+            f.locked.length === f.points.length &&
+            f.locked.every((value) => typeof value === "boolean"))) &&
+        (f.facing === undefined ||
+          (Array.isArray(f.facing) &&
+            f.facing.length === f.points.length &&
+            f.facing.every((v) => v === null || directions.includes(v)))) &&
         f.points.every(
           (pt) =>
             Array.isArray(pt) &&

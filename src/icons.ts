@@ -1,4 +1,26 @@
 export const icons = {
+  ghost:
+    '<path d="M9 10h.01" />\n  <path d="M15 10h.01" />\n  <path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z" />',
+  magnet:
+    '<path d="m12 15 4 4" />\n  <path d="M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029 6.029a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.365-6.367A1 1 0 0 0 8.716 4.282z" />\n  <path d="m5 8 4 4" />',
+  "rotate-cw":
+    '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />\n  <path d="M21 3v5h-5" />',
+  "flip-vertical-2":
+    '<path d="M12 14v2" />\n  <path d="M12 20v2" />\n  <path d="M12 2v2" />\n  <path d="M12 8v2" />\n  <path d="M20.288 16.703A1 1 0 0 0 22 16V8a1 1 0 0 0-1.712-.703l-3.99 3.991a1 1 0 0 0-.001 1.424z" />\n  <path d="M3.712 16.703A1 1 0 0 1 2 16V8a1 1 0 0 1 1.712-.703l3.99 3.991a1 1 0 0 1 .001 1.424z" />',
+  "flip-horizontal-2":
+    '<path d="M10 12H8" />\n  <path d="M16 12h-2" />\n  <path d="M22 12h-2" />\n  <path d="M4 12H2" />\n  <path d="M7.298 20.288A1 1 0 0 0 8 22h8a1 1 0 0 0 .703-1.712l-3.991-3.99a1 1 0 0 0-1.424-.001z" />\n  <path d="M7.298 3.712A1 1 0 0 1 8 2h8a1 1 0 0 1 .703 1.712l-3.991 3.99a1 1 0 0 1-1.424.001z" />',
+  "align-vertical-space-between":
+    '<rect width="14" height="6" x="5" y="15" rx="2" />\n  <rect width="10" height="6" x="7" y="3" rx="2" />\n  <path d="M2 21h20" />\n  <path d="M2 3h20" />',
+  "align-horizontal-space-between":
+    '<rect width="6" height="14" x="3" y="5" rx="2" />\n  <rect width="6" height="10" x="15" y="7" rx="2" />\n  <path d="M3 2v20" />\n  <path d="M21 2v20" />',
+  "align-vertical-justify-center":
+    '<rect width="14" height="6" x="5" y="16" rx="2" />\n  <rect width="10" height="6" x="7" y="2" rx="2" />\n  <path d="M2 12h20" />',
+  "align-horizontal-justify-center":
+    '<rect width="6" height="14" x="2" y="5" rx="2" />\n  <rect width="6" height="10" x="16" y="7" rx="2" />\n  <path d="M12 2v20" />',
+  "arrow-left-right":
+    '<path d="M8 3 4 7l4 4" />\n  <path d="M4 7h16" />\n  <path d="m16 21 4-4-4-4" />\n  <path d="M20 17H4" />',
+  "square-dashed-mouse-pointer":
+    '<path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z" />\n  <path d="M5 3a2 2 0 0 0-2 2" />\n  <path d="M19 3a2 2 0 0 1 2 2" />\n  <path d="M5 21a2 2 0 0 1-2-2" />\n  <path d="M9 3h1" />\n  <path d="M9 21h2" />\n  <path d="M14 3h1" />\n  <path d="M3 9v1" />\n  <path d="M21 9v2" />\n  <path d="M3 14v1" />',
   "chevron-down": '<path d="m6 9 6 6 6-6" />',
   "chevron-left": '<path d="m15 18-6-6 6-6" />',
   "chevron-right": '<path d="m9 18 6-6-6-6" />',

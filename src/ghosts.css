@@ -1,0 +1,158 @@
+.ghostControl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.ghostControl select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  /* Smaller text makes iOS Safari zoom when the picker opens. */
+  font-size: 16px;
+  touch-action: manipulation;
+}
+.ghostControl:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+@media (hover: hover) {
+  .ghostControl:not(.active):hover {
+    background: var(--hover);
+  }
+}
+.ghostLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Match .person so ghosts show the space a dancer takes up. */
+.ghost {
+  --line: color-mix(in srgb, var(--dancer) 65%, var(--ink));
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(26px, min(7cqw, 11cqh), 54px);
+  min-height: 0;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dancer) 14%, transparent);
+  color: var(--name);
+  font-size: clamp(9px, 4cqw, 16px);
+  font-weight: 600;
+}
+.ghost.previous {
+  border-style: dashed;
+  background: none;
+}
+/* The badges sit on opposite corners, so they stay visible when a dancer
+   holds their position and the live marker covers the ghost. */
+.ghost::after,
+.ghostLegend i::after {
+  display: grid;
+  place-items: center;
+  width: 1.17em;
+  height: 1.17em;
+  border: 1px solid var(--ink);
+  border-radius: 0.3em;
+  font: 700 12px/1 system-ui, sans-serif;
+}
+.ghost::after {
+  position: absolute;
+  top: -0.6em;
+  font-size: clamp(8px, 2.8cqw, 12px);
+}
+.ghost.previous::after,
+.ghostLegend.previous i::after {
+  content: "‹";
+  background: var(--surface);
+  color: var(--ink);
+}
+.ghost.previous::after {
+  left: -0.6em;
+}
+.ghost.next::after,
+.ghostLegend.next i::after {
+  content: "›";
+  background: var(--ink);
+  color: var(--surface);
+}
+.ghost.next::after {
+  right: -0.6em;
+}
+#stageArea {
+  position: relative;
+}
+.ghostLegend {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  /* Leave the center free for the Backstage label. */
+  max-width: calc(50% - 62px);
+  color: var(--note);
+  font-size: 12px;
+  line-height: 14px;
+  pointer-events: none;
+}
+.ghostLegend.previous {
+  left: 0;
+}
+.ghostLegend.next {
+  right: 0;
+}
+.ghostLegend i {
+  flex: none;
+}
+.ghostLegend > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .ghost {
+    width: min(9cqw, 42px);
+  }
+  .ghostSide {
+    display: none;
+  }
+  .ghostLegend {
+    font-size: 11px;
+  }
+}
+@media (max-width: 620px) {
+  .ghostControl > span {
+    display: none;
+  }
+}
+@media (max-height: 510px) {
+  .ghostLegend {
+    bottom: calc(100% + 1px);
+  }
+}
+@media (max-height: 510px) and (min-width: 761px) {
+  .ghost {
+    width: 27px;
+  }
+}
+/* Make room for the extra control beside the rehearsal note. */
+@media (max-width: 350px) {
+  #dimensions svg {
+    display: none;
+  }
+  .stageInfo #notes {
+    min-width: 40px;
+  }
+}

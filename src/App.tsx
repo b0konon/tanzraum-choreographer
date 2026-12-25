@@ -5,7 +5,6 @@ import {
   useMemo,
   Fragment,
   type CSSProperties,
-  type PointerEvent,
 } from "react";
 import {
   get,
@@ -22,7 +21,9 @@ import {
 import { Button, Icon, Mini, meters } from "./shared";
 import { deviceTheme, preferredTheme } from "./theme";
 import { inspectMove, stageSettings, metric } from "./formations";
-import type { Point } from "./model";
+import { facingLabels, useSelection } from "./SelectionTools";
+import { GhostControl, GhostLayer, GhostLegend } from "./GhostPositions";
+import { ghostFrames, type GhostMode } from "./ghosts";
 import { Transport, togglePlay } from "./Transport";
 import { Dialogs } from "./Dialogs";
 
@@ -168,16 +169,14 @@ function Sidebar() {
     </aside>
   );
 }
-type Drag = { id: number; i: number; x: number; y: number; point?: Point };
 function Stage() {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     paths = useEditor((s) => s.paths),
     highlight = useEditor((s) => s.highlight);
   const [plain, grid] = useState(false),
-    [expanded, expand] = useState(false),
-    [drag, setDrag] = useState<Drag | null>(null);
-  const floor = useRef<HTMLDivElement>(null);
+    [snap, snapping] = useState(false),
+    [expanded, expand] = useState(false);
   const stage = stageSettings(data),
     { width, depth } = stage,
     longest = Math.max(width, depth),
@@ -202,74 +201,88 @@ function Stage() {
     [data],
   );
   const count = warnings.reduce((sum, w) => sum + w.length, 0);
-  const move = (e: PointerEvent) => {
-    if (
-      !drag ||
-      drag.id !== e.pointerId ||
-      (!drag.point && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5)
-    )
-      return;
-    if (!drag.point) select(index);
-    const r = floor.current!.getBoundingClientRect();
-    setDrag({
-      ...drag,
-      point: [
-        clamp(((e.clientX - r.left) * 100) / r.width, 0, 100),
-        clamp(((e.clientY - r.top) * 100) / r.height, 0, 100),
-      ],
-    });
-  };
-  const [dx, dy] = metric(drag?.point ?? [0, 0], stage);
+  const playing = useEditor((s) => s.playing),
+    [ghostMode, ghost] = useState<GhostMode>("off");
+  const ghosts = useMemo(
+    () => ghostFrames(data.forms, index, playing ? "off" : ghostMode),
+    [data.forms, index, playing, ghostMode],
+  );
+  const selection = useSelection(f, stage, snap ? step : 0);
+  const [dx, dy] = metric(selection.point ?? [0, 0], stage);
   return (
     <>
       <section>
         <div className="tools">
-          <output id="positionReadout" hidden={!drag?.point}>
+          <output id="positionReadout" hidden={!selection.point}>
             {meters(dx)} from left · {meters(depth - dy)} from front
           </output>
-          <Button
-            id="edit"
-            title="Edit formation timing and notes"
-            onClick={() => open("edit")}
-          >
-            <span>{f.name}</span>
-            <Icon name="pencil" />
-          </Button>
-          <div className="space" />
-          <Button
-            id="suggest"
-            title="Suggest next formation"
-            symbol="sparkles"
-            onClick={() => open("suggest")}
-          >
-            <span>Suggest</span>
-          </Button>
-          <Button id="cast" symbol="users-round" onClick={() => open("cast")}>
-            <span>{data.dancers.length} Dancers</span>
-          </Button>
-          <div className="line" />
-          <Button
-            id="grid"
-            className={plain ? "" : "active"}
-            title={`Toggle grid (${step} m squares)`}
-            symbol="grid-3x3"
-            onClick={() => grid(!plain)}
-          />
-          <Button
-            id="paths"
-            title="Show paths to next formation"
-            className={paths ? "active" : ""}
-            symbol="route"
-            onClick={() => set({ paths: !paths })}
-          />
-          <Button
-            id="focusMode"
-            title="Expand stage"
-            symbol={expanded ? "minimize" : "maximize"}
-            onClick={() => expand(document.body.classList.toggle("expanded"))}
-          />
+          {selection.toolbar ?? (
+            <>
+              {" "}
+              <Button
+                id="edit"
+                title="Edit formation timing and notes"
+                onClick={() => open("edit")}
+              >
+                <span>{f.name}</span>
+                <Icon name="pencil" />
+              </Button>
+              <div className="space" />
+              <Button
+                id="selectDancers"
+                title="Select dancers"
+                aria-label="Select dancers"
+                symbol="square-dashed-mouse-pointer"
+                onClick={selection.enter}
+              >
+                <span>Select</span>
+              </Button>
+              <Button
+                id="suggest"
+                title="Suggest next formation"
+                symbol="sparkles"
+                onClick={() => open("suggest")}
+              >
+                <span>Suggest</span>
+              </Button>
+              <Button
+                id="cast"
+                symbol="users-round"
+                onClick={() => open("cast")}
+              >
+                <span>{data.dancers.length} Dancers</span>
+              </Button>
+              <div className="line" />
+              <Button
+                id="grid"
+                className={plain ? "" : "active"}
+                title={`Toggle grid (${step} m squares)`}
+                symbol="grid-3x3"
+                onClick={() => {
+                  grid(!plain);
+                  if (!plain) snapping(false);
+                }}
+              />
+              <Button
+                id="paths"
+                title="Show paths to next formation"
+                className={paths ? "active" : ""}
+                symbol="route"
+                onClick={() => set({ paths: !paths })}
+              />
+              <Button
+                id="focusMode"
+                title="Expand stage"
+                symbol={expanded ? "minimize" : "maximize"}
+                onClick={() =>
+                  expand(document.body.classList.toggle("expanded"))
+                }
+              />
+            </>
+          )}{" "}
         </div>
         <div id="stageArea">
+          <GhostLegend frames={ghosts} />
           <div
             id="stage"
             className={plain ? "plain" : ""}
@@ -281,11 +294,21 @@ function Stage() {
             }
           >
             <div className="label back">Backstage</div>
-            <div id="floor" ref={floor}>
+            {selection.outside && (
+              <div className="outsideStage" role="alert">
+                Outside stage · Try a smaller angle
+              </div>
+            )}
+            <div
+              id="floor"
+              inert={selection.transforming}
+              className={selection.active ? "selecting" : ""}
+              {...selection.events}
+            >
               <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none">
                 {paths &&
                   next &&
-                  f.points.map(([x, y], i) => (
+                  selection.preview.map(([x, y], i) => (
                     <Fragment key={i}>
                       <line
                         x1={x}
@@ -306,16 +329,28 @@ function Stage() {
                     </Fragment>
                   ))}
               </svg>
+              <GhostLayer frames={ghosts} dancers={data.dancers} />
+              {selection.box}
               <div id="people">
                 {data.dancers.map((d, i) => {
-                  const [x, y] =
-                      drag?.i === i && drag.point ? drag.point : f.points[i],
-                    [a, b] = next?.points[i] ?? [x, y];
+                  const [x, y] = selection.preview[i],
+                    [a, b] = next?.points[i] ?? [x, y],
+                    facing = f.facing?.[i];
                   return (
                     <Button
                       key={i}
                       className={
                         "person" + (highlight.includes(i) ? " flash" : "")
+                      }
+                      aria-pressed={
+                        selection.active
+                          ? selection.visible.includes(i)
+                          : undefined
+                      }
+                      aria-label={
+                        d.name +
+                        (f.locked?.[i] ? ", position locked" : "") +
+                        (facing == null ? "" : ", facing " + facingLabels[facing])
                       }
                       data-index={i}
                       style={{
@@ -323,33 +358,33 @@ function Stage() {
                         left: x + (a - x) * progress + "%",
                         top: y + (b - y) * progress + "%",
                       }}
-                      onPointerDown={(e) => {
-                        if (drag || e.button !== 0) return;
-                        set({ playing: false });
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        setDrag({
-                          i,
-                          id: e.pointerId,
-                          x: e.clientX,
-                          y: e.clientY,
-                        });
-                      }}
-                      onPointerMove={move}
-                      onPointerCancel={() => setDrag(null)}
-                      onPointerUp={(e) => {
-                        if (drag?.id !== e.pointerId) return;
-                        const point = drag.point;
-                        setDrag(null);
-                        if (point)
-                          edit((draft, k) => {
-                            draft.forms[k].points[i] = point;
-                          });
-                        else open(i);
-                      }}
                       onClick={(e) => {
-                        if (!e.detail) open(i);
+                        if (e.detail === 0) selection.keyboard(i);
                       }}
                     >
+                      {facing != null && (
+                        <i
+                          aria-hidden="true"
+                          className="facing"
+                          style={{ transform: `rotate(${facing}deg)` }}
+                        />
+                      )}
+                      {f.locked?.[i] && (
+                        <svg
+                          className="positionLock"
+                          style={facing === 45 ? { left: -6, right: "auto" } : undefined}
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                        >
+                          <path
+                            d="M5 7V5a3 3 0 0 1 6 0v2"
+                            fill="none"
+                            stroke="white"
+                            strokeWidth="2"
+                          />
+                          <rect x="3" y="7" width="10" height="7" rx="1.5" fill="white" />
+                        </svg>
+                      )}
                       {d.name[0]}
                       <span>{d.name}</span>
                     </Button>
@@ -371,6 +406,21 @@ function Stage() {
               {width} × {depth} m
             </span>
           </Button>
+          <Button
+            id="snap"
+            title={`Snap to ${step} m grid`}
+            aria-label="Snap to grid"
+            aria-pressed={snap}
+            className={snap ? "active" : ""}
+            symbol="magnet"
+            onClick={() => {
+              if (!snap) grid(false);
+              snapping(!snap);
+            }}
+          >
+            <span>{snap ? step + " m" : "Snap"}</span>
+          </Button>
+          <GhostControl mode={ghostMode} onChange={ghost} />
           <Button id="notes" symbol="sticky-note" onClick={() => open("edit")}>
             <span>{f.note || "Add a rehearsal note"}</span>
           </Button>

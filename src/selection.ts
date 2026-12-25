@@ -1,0 +1,131 @@
+import type { Facing, Formation, Point, Stage } from "./model";
+
+export function setFacing(form: Formation, ids: number[], value: Facing) {
+  const facing = form.facing ?? form.points.map(() => null);
+  for (const i of ids) facing[i] = value;
+  if (facing.some((v) => v !== null)) form.facing = facing;
+  else delete form.facing;
+}
+
+export function movable(form: Formation, ids: number[]) {
+  return ids.filter((i) => !form.locked?.[i]);
+}
+
+export function setLocked(form: Formation, ids: number[], value: boolean) {
+  const locked = form.locked ?? form.points.map(() => false);
+  for (const i of ids) locked[i] = value;
+  if (locked.some(Boolean)) form.locked = locked;
+  else delete form.locked;
+}
+
+export type Operation = "swap" | "row" | "column" | "spaceX" | "spaceY";
+
+export function inBox(points: Point[], a: Point, b: Point) {
+  return points.flatMap(([x, y], i) =>
+    x >= Math.min(a[0], b[0]) &&
+    x <= Math.max(a[0], b[0]) &&
+    y >= Math.min(a[1], b[1]) &&
+    y <= Math.max(a[1], b[1])
+      ? [i]
+      : [],
+  );
+}
+
+// Clamp one shared offset so the group keeps its shape at a stage edge.
+export function translate(
+  points: Point[],
+  ids: number[],
+  delta: Point,
+): Point[] {
+  const selected = new Set(ids);
+  const shift = (axis: 0 | 1) => {
+    const coords = ids.map((i) => points[i][axis]);
+    return Math.max(
+      -Math.min(...coords),
+      Math.min(100 - Math.max(...coords), delta[axis]),
+    );
+  };
+  const dx = shift(0),
+    dy = shift(1);
+  return points.map(([x, y], i) =>
+    selected.has(i) ? [x + dx, y + dy] : [x, y],
+  );
+}
+
+export function arrange(points: Point[], ids: number[], operation: Operation) {
+  const result = points.map(([x, y]): Point => [x, y]);
+  if (ids.length < 2) return result;
+  if (operation === "swap") {
+    if (ids.length === 2) {
+      const [a, b] = ids;
+      [result[a], result[b]] = [result[b], result[a]];
+    }
+    return result;
+  }
+  const axis = operation === "column" || operation === "spaceX" ? 0 : 1;
+  const sorted = [...ids].sort((a, b) => points[a][axis] - points[b][axis]);
+  const first = points[sorted[0]][axis],
+    last = points[sorted[sorted.length - 1]][axis];
+  const center = first + (last - first) / 2;
+  sorted.forEach((id, i) => {
+    result[id][axis] =
+      operation === "row" || operation === "column"
+        ? center
+        : first + (last - first) * (i / (ids.length - 1));
+  });
+  return result;
+}
+
+export type Transform = { angle: number; flipX: boolean; flipY: boolean };
+export const identity: Transform = { angle: 0, flipX: false, flipY: false };
+
+// Reflect in the selection's bounding box, then rotate clockwise in metres.
+// Reject the whole preview if it would distort the group at a stage edge.
+export function transformGroup(
+  points: Point[],
+  ids: number[],
+  stage: Stage,
+  transform: Transform,
+): Point[] | null {
+  if (ids.length < 2) return points;
+  const center = (axis: 0 | 1) => {
+    const values = ids.map((i) => points[i][axis]);
+    return (Math.min(...values) + Math.max(...values)) / 2;
+  };
+  const cx = center(0),
+    cy = center(1);
+  const radians = (transform.angle * Math.PI) / 180;
+  const cos = Math.cos(radians),
+    sin = Math.sin(radians);
+  const result = points.slice();
+  for (const i of ids) {
+    const dx = (points[i][0] - cx) * stage.width * (transform.flipX ? -1 : 1);
+    const dy = (points[i][1] - cy) * stage.depth * (transform.flipY ? -1 : 1);
+    const x = cx + (dx * cos - dy * sin) / stage.width;
+    const y = cy + (dx * sin + dy * cos) / stage.depth;
+    if (x < -1e-8 || x > 100 + 1e-8 || y < -1e-8 || y > 100 + 1e-8) return null;
+    result[i] = [
+      Math.min(100, Math.max(0, +x.toFixed(10))),
+      Math.min(100, Math.max(0, +y.toFixed(10))),
+    ];
+  }
+  return result;
+}
+
+// The grabbed marker anchors the group. Keep the final partial grid cell
+// accessible on floors whose dimensions aren't multiples of the interval.
+export function snapDelta(
+  anchor: Point,
+  delta: Point,
+  stage: Stage,
+  step: number,
+): Point {
+  const axis = (i: 0 | 1, length: number) => {
+    const value = ((anchor[i] + delta[i]) * length) / 100;
+    const line = Math.round(value / step) * step;
+    const target =
+      Math.abs(length - value) < Math.abs(line - value) ? length : line;
+    return (target * 100) / length - anchor[i];
+  };
+  return [axis(0, stage.width), axis(1, stage.depth)];
+}

@@ -25,6 +25,33 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 5. Import an audio file from Files. WebM files can contain audio alone or video with an audio track. Only the audio plays. Playback and waveform support depend on the browser and codec.
 6. Use the moon or sun in the header to change the theme. Tanzraum follows the device appearance until you choose a theme.
 
+## Editing a group
+
+Choose **Select** (dashed square with a pointer) above the stage. Tap dancers to toggle them or drag a rectangle from empty floor to select the markers inside. Tap empty floor to clear, or use **All**. Drag any unlocked selected dancer to move the group. The first marker to reach an edge stops the group on that axis.
+
+- Two selected dancers can swap positions.
+- **Row** and **Column** align dancers at the midpoint of their vertical or horizontal range. Check for overlaps after alignment.
+- With three or more dancers, **Space X** and **Space Y** distribute the group evenly between the outermost positions on that axis.
+- Use **Done** or Escape to exit. On desktop, Shift-click to toggle a dancer, Shift-drag to add a rectangle, or press Ctrl/Command+A to select everyone.
+
+Choose **Transform** (curved arrow) with at least two dancers selected. Mirror left/right or front/back, rotate with the slider in one-degree increments, or use the quarter-turn arrows. Mirroring happens before rotation around the center of the selection's bounding box. The preview uses physical metres. If a dancer would leave the stage, change the angle or cancel and reposition the group. **Apply** commits the preview in one undo step.
+
+Choose **Lock** to pin the selected dancers in this formation. Padlocks mark fixed positions. Group moves and position tools use only unlocked dancers. Select just the pinned dancers and choose **Unlock** to move them again. Duplicating a formation copies its locks.
+
+Toggle **Snap** (magnet below the stage) for individual and group drags. It starts off. The grabbed dancer snaps to the displayed grid measured from the top left. The rest of the group follows by the same amount, with stage boundaries taking priority. Hiding the grid turns snapping off. Snapping leaves rotations and spacing tools unchanged.
+
+Select one or more dancers and tap **Facing**. Pick one of eight arrows as seen on the floor (↓ toward the audience, ↑ toward the back), or tap **Clear** in the center to remove the direction. A small pointer marks each facing. Position locks still allow turns. Moving, swapping or transforming positions leaves each dancer’s facing unchanged. Playback keeps the current facing until the next formation starts.
+
+Duplicating a formation copies its directions. New dancers and older projects start with no facing set. Directions are included in local saves and exported files.
+
+Each move or toolbar action changes the current formation only and takes one undo step. Selection itself is temporary.
+
+## Ghost positions
+
+Use the ghost icon below the stage to show each dancer's position in the **Previous** formation, the **Next** one, or **Both**. It starts **Off**. Previous positions have a dashed ring and a ‹ badge. Next positions have a solid ring and a › badge. If a dancer holds their position, the badge still shows beside their marker.
+
+The names above the stage show which formations you are comparing, or **None** at the start or end of the routine. Ghosts can't be tapped or dragged. They hide during playback and return when you pause or scrub. The setting is temporary and isn't saved or exported.
+
 ## Projects and transfers
 
 Tap the project title for **My projects**. Create a routine, open one, duplicate one with its music, or rename the current project. Deletion is permanent after confirmation. The last project cannot be deleted until another exists.
