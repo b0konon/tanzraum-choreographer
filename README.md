@@ -32,6 +32,7 @@ Tap **Rehearse** in the header to run the routine without editing it. In the exp
 The stage takes up most of the screen. Above it are the current formation, its note and a countdown to the next move. Nothing in this view changes the routine, and editing shortcuts are off.
 
 - **Play, seek and speed:** use the buttons, or tap and drag along the bar of formations. Hatched parts are travel. Seeking pauses playback, as in the editor. The arrows beside Play step through formations.
+- **Last marked count:** if the routine has [marked counts](#marked-counts), the latest one at or before the playhead is shown large, with its time and note. It follows seeking and loops.
 - **Repeat:** the repeat button loops the current formation. **Loops & sections** (bookmark icon) opens a row where you can set A and B at the playhead, jump to a section or bookmark, or loop a section. Add and rename sections in the editor.
 - **Follow a dancer:** choose a name in the menu or tap a dancer on stage. Tap them again or choose **Everyone** to go back.
 - **Mirror:** flips the stage left to right, including facings and wings. It only changes the view.
@@ -88,6 +89,18 @@ The list is in order of time:
 Sections and bookmarks are saved with the project and included in exported files. Each change takes one undo step. They hold fixed times in the song, so changing a formation's timing doesn't move them. If the routine gets shorter or you remove its music, markers past the end stay in the list with a note. You can still rename, retime or delete them, and they work again once the timeline is long enough.
 
 With a keyboard, Escape goes back from the form to the list, then closes it. Playback and formation shortcuts wait until the list is closed.
+
+### Marked counts
+
+Mark the counts your group dances to, from 1 to 8, each at an exact moment of the song. A count can have a note of up to 120 characters, such as “Second eight of the chorus”. Tanzraum doesn't detect the tempo, so counts can follow a song that speeds up, slows down or pauses.
+
+Open **Counts** (under **Sections** on smaller screens) to add a count at the playhead or edit its time. Choose **Tap along** to record a sequence during playback. Tap the button or press Space or Enter on each count. Recording turns off looping. Use **Undo tap** to correct a mistake, then save the sequence as one undoable edit. Saving stops playback.
+
+**In Rehearse mode**, **Last marked count** shows the count you marked most recently before the playhead and when it was marked. It stays there until the next one you marked. If you only mark 1 and 5, you see 1 and then 5, never the counts in between. Before the first one it says **None yet**. When a loop starts again, it shows the count that applies at that point. Long notes scroll. Routines without counts look the same as before.
+
+**In a step cue**, choose **Use a count…** under **Start** or **End** to copy the time of a marked count. Counts are listed by formation with their time and note. The cue keeps that time in seconds, so moving or deleting the count later doesn't change the cue. To follow a moved count, edit the cue and choose it again.
+
+Counts are saved with the project and included in exported project files. They hold fixed times in the song, so changing a formation's timing doesn't move them. PDFs and images don't show them.
 
 ### Changing times on the timeline
 

@@ -29,6 +29,14 @@
   color: inherit;
   background: field;
 }
+/* Long notes never widen the columns. */
+#cueForm .markerTimes > div {
+  min-width: 0;
+}
+#cueForm .cueCount {
+  margin-top: 0;
+  text-overflow: ellipsis;
+}
 #cueForm :is(textarea, select)[aria-invalid] {
   border-color: var(--danger);
 }

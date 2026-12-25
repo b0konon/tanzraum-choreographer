@@ -14,6 +14,7 @@ import {
   start as formationStart,
   useEditor,
 } from "./editor";
+import { showCounts } from "./CountControls";
 import { showCues } from "./CueControls";
 import { deleteMarker, jumpMarker, loopMarker, saveMarker } from "./markers";
 import type { SongMarker } from "./model";
@@ -364,7 +365,8 @@ function MarkerDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     focusNext = useRef(""),
-    cues = useEditor((s) => s.data.cues?.length ?? 0);
+    cues = useEditor((s) => s.data.cues?.length ?? 0),
+    counts = useEditor((s) => s.data.counts?.length ?? 0);
   const [draft, edit] = useState<Draft | null>(null),
     [notice, notify] = useState<{ text: string; undo?: boolean } | null>(null);
   useLayoutEffect(() => {
@@ -463,16 +465,28 @@ function MarkerDialog({
         />
       )}
       {!draft && (
-        <Button
-          id="openCues"
-          symbol="message-square"
-          onClick={() => {
-            close();
-            showCues(true);
-          }}
-        >
-          Step cues{cues > 0 && ` (${cues})`}
-        </Button>
+        <>
+          <Button
+            id="openCues"
+            symbol="message-square"
+            onClick={() => {
+              close();
+              showCues(true);
+            }}
+          >
+            Step cues{cues > 0 && ` (${cues})`}
+          </Button>
+          <Button
+            id="openCounts"
+            symbol="list-ordered"
+            onClick={() => {
+              close();
+              showCounts(true);
+            }}
+          >
+            Counts{counts > 0 && ` (${counts})`}
+          </Button>
+        </>
       )}
       <div className="markerNotice">
         <p role="status">{notice?.text}</p>

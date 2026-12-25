@@ -2,6 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test } from "vitest";
 import {
+  countGroups,
+  CountPicker,
   CueControls,
   CueForm,
   CueList,
@@ -12,7 +14,7 @@ import {
   type CueDraft,
 } from "../src/CueControls";
 import { set, useEditor } from "../src/editor";
-import { sample, type StepCue } from "../src/model";
+import { sample, type CountMarker, type StepCue } from "../src/model";
 
 const groups = [{ id: "g1", name: "Front row", members: [0, 1] }];
 const at = (value: number) => ({ text: String(value), value });
@@ -164,4 +166,69 @@ test("the form labels its fields and offers everyone, groups and dancers", () =>
   set({ data: { ...sample() } });
   Object.assign(useEditor.getInitialState(), { data: sample() });
   expect(form(draft())).not.toContain('label="Groups"');
+});
+
+const counts: CountMarker[] = [
+  { id: "one", time: 0.5, count: 1 },
+  { id: "five", time: 8, count: 5, note: "Clap" },
+  { id: "eight", time: 12.345, count: 8 },
+  { id: "late", time: 90, count: 1 },
+];
+const counted = (list: CountMarker[] | undefined = counts) => {
+  const data = { ...sample(), groups, counts: list };
+  Object.assign(useEditor.getInitialState(), { data });
+  set({ data });
+  return data;
+};
+
+test("counts are listed by formation, without those past the end", () => {
+  const data = counted(),
+    ids = (total: number) =>
+      countGroups(data, total).map(({ name, counts }) => [
+        name,
+        counts.map(({ id }) => id).join(),
+      ]);
+  // The second formation starts exactly at eight seconds.
+  expect(ids(48)).toEqual([
+    [data.forms[0].name, "one"],
+    [data.forms[1].name, "five,eight"],
+  ]);
+  // Music may run on after the last formation.
+  expect(ids(100).at(-1)).toEqual([data.forms.at(-1)!.name, "late"]);
+});
+
+test("the cue form offers marked counts for both times", () => {
+  counted([]);
+  expect(form(draft())).not.toContain("cueCount");
+  expect(form(draft())).not.toContain("Choosing a count");
+  counted();
+  const html = form(draft({ start: at(8), end: at(12.34) }));
+  expect(html).toContain('aria-label="Set Start to a marked count"');
+  expect(html).toContain('aria-label="Set End to a marked count"');
+  expect(html).toContain("Choosing a count copies its time.");
+  // Only an exact match counts as being on that count.
+  expect(html.match(/<option value="five" selected="">/g)).toHaveLength(1);
+  expect(html).not.toContain('<option value="eight" selected');
+  expect(html).toContain(">5 · 00:08.0 · Clap<");
+  expect(html).not.toContain('value="late"');
+});
+
+test("choosing a count copies its exact time", () => {
+  counted();
+  const chosen: unknown[] = [];
+  let select: any;
+  function Probe() {
+    select = CountPicker({
+      id: "x",
+      label: "End",
+      value: 10,
+      onChange: (value) => chosen.push(value),
+    });
+    return select;
+  }
+  renderToStaticMarkup(createElement(Probe));
+  expect(select.props.value).toBe("");
+  select.props.onChange({ target: { value: "eight" } });
+  select.props.onChange({ target: { value: "gone" } });
+  expect(chosen).toEqual([{ text: "00:12.34", value: 12.345 }]);
 });

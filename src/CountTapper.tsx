@@ -1,0 +1,242 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { saveCounts } from "./countActions";
+import { nextCount } from "./counts";
+import { end, fineClock, get, seek, set, useEditor } from "./editor";
+import type { CountMarker, Routine } from "./model";
+import { togglePlay } from "./rehearsal";
+import { Button } from "./shared";
+import { showTime } from "./SongTime";
+
+/** A tapped count that isn't part of the routine yet. */
+export type Tap = Pick<CountMarker, "time" | "count">;
+
+// Nobody counts this fast. A tap this near another one, in seconds, is a slip.
+const slip = 0.05;
+const redoSpan = 5;
+
+/** The routine as if the taps were saved, to suggest what comes next. */
+export function withTaps(data: Routine, taps: Tap[]): Routine {
+  if (!taps.length) return data;
+  const counts = [
+    ...(data.counts ?? []),
+    ...taps.map((tap, i) => ({ ...tap, id: "tap-" + i })),
+  ].sort((a, b) => a.time - b.time);
+  return { ...data, counts };
+}
+
+/** The count that keeps a tap at this time from being added, if any. */
+export const tapConflict = (data: Routine, taps: Tap[], time: number) =>
+  withTaps(data, taps).counts?.find((c) => Math.abs(c.time - time) < slip);
+
+/** The taps left after going back from `time` to tap that stretch again. */
+export const redoTaps = (taps: Tap[], time: number) =>
+  taps.filter((tap) => tap.time < time - redoSpan || tap.time > time);
+
+/** "2 taps not saved yet, 00:04.1 – 00:04.6" */
+export function tapSummary(taps: Tap[]) {
+  if (!taps.length) return "No taps yet.";
+  const times = taps.map(({ time }) => time),
+    from = showTime(Math.min(...times)),
+    to = showTime(Math.max(...times));
+  return `${plural(taps.length, "tap")} not saved yet, ${from}${to === from ? "" : ` – ${to}`}`;
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export function CountChoice({
+  legend,
+  name,
+  value,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  value: number;
+  onChange: (count: number) => void;
+}) {
+  return (
+    <fieldset className="countPicker">
+      <legend>{legend}</legend>
+      <div>
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+          <label key={n}>
+            <input
+              type="radio"
+              name={name}
+              value={n}
+              checked={n === value}
+              onChange={() => onChange(n)}
+            />
+            <span>{n}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Now() {
+  const display = useEditor((s) => fineClock(s.time)),
+    total = useEditor((s) => fineClock(end()));
+  return (
+    <span className="tapTime">
+      <b>{display}</b> / {total}
+    </span>
+  );
+}
+
+/**
+ * Collects counts while the song plays. Saving edits the routine, which stops
+ * playback, so taps wait here until they are saved together or discarded.
+ */
+export function CountTapper({
+  taps,
+  unlooped,
+  warning,
+  onTaps,
+  onSaved,
+  onDiscard,
+}: {
+  taps: Tap[];
+  unlooped: boolean;
+  warning: string;
+  onTaps: (taps: Tap[]) => void;
+  onSaved: (count: number) => void;
+  onDiscard: () => void;
+}) {
+  const data = useEditor((s) => s.data),
+    playing = useEditor((s) => s.playing);
+  const all = useMemo(() => withTaps(data, taps), [data, taps]),
+    suggested = useEditor((s) => nextCount(all, s.time));
+  const [chosen, choose] = useState<number | null>(null),
+    [slipped, slipAt] = useState<number | null>(null),
+    [refusal, refuse] = useState("");
+  const pad = useRef<HTMLButtonElement>(null),
+    pointed = useRef(-Infinity);
+  const next = chosen ?? suggested;
+  useEffect(() => document.getElementById("playCounts")?.focus(), []);
+  function change(taps: Tap[]) {
+    choose(null);
+    slipAt(null);
+    refuse("");
+    onTaps(taps);
+  }
+  function tap() {
+    const { time } = get(),
+      conflict = tapConflict(data, taps, time);
+    if (conflict) slipAt(conflict.time);
+    else change([...taps, { time, count: next }]);
+  }
+  function save() {
+    const error = saveCounts(taps);
+    if (error) refuse(error);
+    else onSaved(taps.length);
+  }
+  return (
+    <div id="countTapper">
+      <p className="hint">
+        Press play, then tap on every count.
+        {unlooped && " Looping is off, so nothing is counted twice."}
+      </p>
+      <div className="tapTransport">
+        <Button
+          id="playCounts"
+          symbol={playing ? "pause" : "play"}
+          onClick={() => {
+            togglePlay();
+            // Space and Enter tap from here on.
+            if (get().playing) pad.current?.focus();
+          }}
+        >
+          {playing ? "Pause" : "Play"}
+        </Button>
+        <Now />
+        <Button
+          id="redoCounts"
+          symbol="rotate-ccw"
+          title={`Go back ${redoSpan} seconds and drop the taps made there`}
+          onClick={() => {
+            const { time } = get();
+            set({ playing: false });
+            seek(time - redoSpan);
+            change(redoTaps(taps, time));
+          }}
+        >
+          Redo last {redoSpan} s
+        </Button>
+      </div>
+      <button
+        type="button"
+        id="tapPad"
+        ref={pad}
+        aria-label={`Tap count ${next}`}
+        // On the way down, since a click only comes once the finger lifts.
+        onPointerDown={(e) => {
+          pointed.current = e.timeStamp;
+          if (!e.button) tap();
+        }}
+        onPointerUp={(e) => (pointed.current = e.timeStamp)}
+        onKeyDown={(e) => {
+          if (e.key !== " " && e.key !== "Enter") return;
+          e.preventDefault();
+          if (!e.repeat) tap();
+        }}
+        onKeyUp={(e) => e.key === " " && e.preventDefault()}
+        // Screen readers and voice control click without a pointer.
+        onClick={(e) => {
+          if (e.timeStamp - pointed.current > 500) tap();
+        }}
+      >
+        <b className={next === 1 ? "one" : undefined}>{next}</b>
+        <span>Tap</span>
+      </button>
+      <CountChoice
+        legend="Next count"
+        name="nextCount"
+        value={next}
+        onChange={choose}
+      />
+      <div className="tapSummary">
+        {/* Both share a place, so the pad stays under the finger. */}
+        <div>
+          <p role="status">
+            {slipped !== null &&
+              `Tap skipped. There is already a count at ${showTime(slipped)}.`}
+          </p>
+          {slipped === null && <p>{tapSummary(taps)}</p>}
+        </div>
+        <Button
+          id="undoTap"
+          symbol="undo-2"
+          aria-disabled={!taps.length}
+          onClick={() => taps.length && change(taps.slice(0, -1))}
+        >
+          Undo tap
+        </Button>
+      </div>
+      {(refusal || warning) && (
+        <p className="markerError" role="alert">
+          {refusal || warning}
+        </p>
+      )}
+      <div className="markerActions">
+        <Button
+          id="discardTaps"
+          className={taps.length ? "danger" : undefined}
+          onClick={onDiscard}
+        >
+          {taps.length ? "Discard" : "Cancel"}
+        </Button>
+        <button
+          type="button"
+          id="saveTaps"
+          className="primary"
+          disabled={!taps.length}
+          onClick={save}
+        >
+          {taps.length ? `Save ${plural(taps.length, "count")}` : "Save counts"}
+        </button>
+      </div>
+    </div>
+  );
+}

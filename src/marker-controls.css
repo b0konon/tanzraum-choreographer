@@ -1,4 +1,4 @@
-/* The buttons for sections and cues move together. */
+/* The buttons for sections, cues and counts move together. */
 .songTools {
   display: flex;
   flex: none;
@@ -23,46 +23,46 @@
   background: var(--soft);
 }
 /* The list scrolls. The buttons around it stay in reach. */
-:is(#markerDialog, #cueDialog) {
+:is(#markerDialog, #cueDialog, #countDialog) {
   box-sizing: border-box;
   width: min(460px, 94vw);
   max-height: 92dvh;
   overflow-y: auto;
 }
-:is(#markerDialog, #cueDialog)[open] {
+:is(#markerDialog, #cueDialog, #countDialog)[open] {
   display: flex;
   flex-direction: column;
 }
-:is(#markerDialog, #cueDialog) > * {
+:is(#markerDialog, #cueDialog, #countDialog) > * {
   flex: none;
 }
-:is(#markerDialog, #cueDialog) button {
+:is(#markerDialog, #cueDialog, #countDialog) button {
   min-height: 44px;
   min-width: 44px;
 }
-:is(#markerDialog, #cueDialog) .heading {
+:is(#markerDialog, #cueDialog, #countDialog) .heading {
   gap: 4px;
 }
-:is(#markerDialog, #cueDialog) b {
+:is(#markerDialog, #cueDialog, #countDialog) b {
   font-weight: 650;
 }
-:is(#markerDialog, #cueDialog) em {
+:is(#markerDialog, #cueDialog, #countDialog) em {
   font-size: 12px;
   font-style: normal;
   font-weight: 450;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-:is(#markerDialog, #cueDialog) em.warn {
+:is(#markerDialog, #cueDialog, #countDialog) em.warn {
   color: #aa530e;
 }
-[data-theme="dark"] :is(#markerDialog, #cueDialog) em.warn {
+[data-theme="dark"] :is(#markerDialog, #cueDialog, #countDialog) em.warn {
   color: #ffb975;
 }
-:is(#markerDialog, #cueDialog) .hint {
+:is(#markerDialog, #cueDialog, #countDialog) .hint {
   margin: 0;
 }
-:is(#markerDialog, #cueDialog) > .hint {
+:is(#markerDialog, #cueDialog, #countDialog) > .hint {
   margin: 16px 4px 4px;
 }
 .markerAdd {
@@ -88,7 +88,7 @@
   gap: 3px;
   min-width: 0;
 }
-:is(#markerDialog, #cueDialog) > .markerList {
+:is(#markerDialog, #cueDialog, #countDialog) > .markerList {
   flex: 0 1 auto;
   min-height: 116px;
   margin: 12px 0 0;
@@ -128,7 +128,7 @@
 .markerLoop[aria-disabled="true"] {
   opacity: 0.45;
 }
-:is(#markerForm, #cueForm) {
+:is(#markerForm, #cueForm, #countForm) {
   display: grid;
   gap: 14px;
   margin-top: 12px;
@@ -147,17 +147,17 @@
   background: var(--surface);
   box-shadow: 0 1px 4px #24234026;
 }
-:is(#markerForm, #cueForm) input {
+:is(#markerForm, #cueForm, #countForm) input {
   box-sizing: border-box;
 }
-:is(#markerForm, #cueForm) .stepper input {
+:is(#markerForm, #cueForm, #countForm) .stepper input {
   font-variant-numeric: tabular-nums;
 }
-:is(#markerForm, #cueForm) .stepper button {
+:is(#markerForm, #cueForm, #countForm) .stepper button {
   min-width: 40px;
 }
-:is(#markerForm, #cueForm) input[aria-invalid],
-:is(#markerForm, #cueForm) .stepper:has([aria-invalid]) {
+:is(#markerForm, #cueForm, #countForm) input[aria-invalid],
+:is(#markerForm, #cueForm, #countForm) .stepper:has([aria-invalid]) {
   border-color: var(--danger);
 }
 .markerTimes {
@@ -169,7 +169,7 @@
 .markerTimes > :only-child {
   grid-column: 1 / -1;
 }
-:is(#markerForm, #cueForm) .usePlayhead {
+:is(#markerForm, #cueForm, #countForm) .usePlayhead {
   width: 100%;
   font-size: 12px;
   color: var(--accent);
@@ -211,12 +211,12 @@
 /* A long track name stays clear of the centered playback buttons. */
 @media (min-width: 1241px) {
   footer .transport #music {
-    max-width: min(26%, calc(50% - 416px));
+    max-width: min(26%, calc(50% - 512px));
   }
 }
 @media (min-width: 1241px) and (max-width: 1500px) {
   footer .transport #music {
-    max-width: calc(50% - 356px);
+    max-width: calc(50% - 402px);
   }
 }
 @media (max-width: 1500px) {
@@ -278,6 +278,17 @@
   /* Playback stays centered over this single row. */
   footer .transport #music {
     max-width: calc(50% - 350px);
+  }
+}
+@media (min-width: 1241px) and (max-height: 510px) {
+  /* Here, the counts have a button of their own. */
+  footer .transport #music {
+    max-width: calc(50% - 402px);
+  }
+}
+@media (min-width: 1501px) and (max-height: 510px) {
+  footer .transport #music {
+    max-width: calc(50% - 512px);
   }
 }
 @media (min-width: 761px) and (max-width: 950px) and (max-height: 510px) {
@@ -351,7 +362,7 @@
   }
 }
 @media (max-width: 540px) {
-  :is(#markerDialog, #cueDialog) {
+  :is(#markerDialog, #cueDialog, #countDialog) {
     padding: 14px;
   }
   .markerAdd button {

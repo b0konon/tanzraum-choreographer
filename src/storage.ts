@@ -1,3 +1,4 @@
+import { countError, normalizeCount } from "./counts";
 import { cueError } from "./cues";
 import { loadBackground, validateBackground } from "./stageBackground";
 import { validTiming } from "./timing";
@@ -289,6 +290,24 @@ export function validateRoutine(p: Routine) {
       marker.name = marker.name.trim();
     }
     p.markers.sort((a, b) => a.start - b.start);
+  }
+  if (p.counts !== undefined) {
+    if (!Array.isArray(p.counts)) throw Error("Invalid count markers.");
+    const ids = new Set<string>();
+    const times = new Set<number>();
+    for (const marker of p.counts) {
+      if (
+        typeof marker?.id !== "string" ||
+        !marker.id.trim() ||
+        ids.has(marker.id) ||
+        times.has(marker.time) ||
+        countError(marker)
+      )
+        throw Error("Invalid count marker.");
+      ids.add(marker.id);
+      times.add(marker.time);
+    }
+    p.counts = p.counts.map(normalizeCount).sort((a, b) => a.time - b.time);
   }
   if (p.groups !== undefined) {
     if (!Array.isArray(p.groups)) throw Error("Invalid dancer groups.");

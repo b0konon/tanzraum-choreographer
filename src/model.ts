@@ -31,6 +31,13 @@ export interface StepCue {
   target: "all" | { dancer: number } | { group: string };
 }
 
+export interface CountMarker {
+  id: string;
+  time: number; // Absolute song seconds.
+  count: number;
+  note?: string;
+}
+
 export interface SongMarker {
   id: string;
   name: string;
@@ -100,6 +107,7 @@ export interface Routine {
   obstacles?: Obstacle[];
   groups?: DancerGroup[]; // Shared by all formations. Absent means none.
   markers?: SongMarker[];
+  counts?: CountMarker[]; // Ordered by time, one marker per instant.
   cues?: StepCue[];
   title: string;
   stage?: Stage;

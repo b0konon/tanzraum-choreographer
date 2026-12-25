@@ -28,6 +28,7 @@ import {
   toggleFormationLoop,
   toggleRange,
 } from "./rehearsal";
+import { RehearsalCount } from "./RehearsalCount";
 import { RehearsalCues } from "./RehearsalCues";
 import { RehearsalStage } from "./RehearsalStage";
 import { Button, Icon } from "./shared";
@@ -495,6 +496,7 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
         {problem}
       </p>
       <div className="rehearseMiddle">
+        <RehearsalCount />
         <RehearsalCues focus={focus} />
         <div className="rehearseFloor">
           <RehearsalStage mirrored={mirrored} focus={focus} onFocus={setFocus} />

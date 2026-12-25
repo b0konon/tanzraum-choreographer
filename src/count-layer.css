@@ -1,0 +1,36 @@
+/* Neutral like the ruler, so the colored lanes and the playhead stand out. */
+#countLane {
+  height: 17px;
+  pointer-events: none;
+}
+#countLane svg {
+  display: block;
+  overflow: visible; /* A number at the very edge stays whole. */
+}
+#countLane .tick {
+  stroke: var(--control);
+}
+#countLane .tick.one {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+#countLane text {
+  text-anchor: middle;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  fill: var(--control);
+}
+#countLane .one rect {
+  fill: var(--ink);
+}
+#countLane .one text {
+  font-weight: 750;
+  fill: var(--surface);
+}
+/* Small phones have no height to spare, so the waveform gives some back. */
+@media (max-width: 760px) and (max-height: 700px) {
+  #countLane ~ #wave {
+    height: 24px;
+  }
+}

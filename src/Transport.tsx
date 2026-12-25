@@ -10,6 +10,7 @@ import {
   open,
   changeTrack,
 } from "./editor";
+import { CountControls } from "./CountControls";
 import { CueControls } from "./CueControls";
 import { LoopControls } from "./LoopControls";
 import { MarkerControls } from "./MarkerControls";
@@ -140,6 +141,7 @@ export function Transport() {
         <div className="songTools">
           <MarkerControls />
           <CueControls />
+          <CountControls />
         </div>
         <div className="controls">
           <LoopControls />

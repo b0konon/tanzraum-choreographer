@@ -111,6 +111,8 @@ export const icons = {
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2" />\n  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />',
   upload:
     '<path d="M12 3v12" />\n  <path d="m17 8-5-5-5 5" />\n  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />',
+  "list-ordered":
+    '<path d="M11 5h10" />\n  <path d="M11 12h10" />\n  <path d="M11 19h10" />\n  <path d="M4 4h1v5" />\n  <path d="M4 9h2" />\n  <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" />',
   "list-music":
     '<path d="M16 5H3" />\n  <path d="M11 12H3" />\n  <path d="M11 19H3" />\n  <path d="M21 16V5" />\n  <circle cx="18" cy="16" r="3" />',
   "arrow-up": '<path d="m5 12 7-7 7 7" />\n  <path d="M12 19V5" />',

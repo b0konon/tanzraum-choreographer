@@ -9,6 +9,7 @@ import {
   historyStep,
   seek,
   set,
+  start as formationStart,
   useEditor,
 } from "./editor";
 import type { Routine, StepCue } from "./model";
@@ -192,6 +193,72 @@ export function CueList({
   );
 }
 
+/** The counts within the timeline, listed under the formation they fall in. */
+export function countGroups(data: Routine, total: number) {
+  const counts = data.counts?.filter(({ time }) => time <= total) ?? [];
+  return data.forms
+    .map(({ name }, i) => {
+      const from = formationStart(i, data) - 1e-8,
+        // Music may run on after the last formation.
+        to =
+          i < data.forms.length - 1
+            ? formationStart(i + 1, data) - 1e-8
+            : Infinity;
+      return {
+        name,
+        counts: counts.filter(({ time }) => time >= from && time < to),
+      };
+    })
+    .filter(({ counts }) => counts.length);
+}
+
+/**
+ * Copies the time of a marked count into a field. The cue only keeps the
+ * seconds, so it stays put if the count changes later.
+ */
+export function CountPicker({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (value: TimeEntry) => void;
+}) {
+  const data = useEditor((s) => s.data),
+    total = useEditor(end),
+    groups = countGroups(data, total),
+    all = groups.flatMap(({ counts }) => counts);
+  if (!all.length) return null;
+  return (
+    <select
+      id={id}
+      className="cueCount"
+      aria-label={`Set ${label} to a marked count`}
+      value={all.find(({ time }) => time === value)?.id ?? ""}
+      onChange={({ target }) => {
+        const count = all.find((c) => c.id === target.value);
+        if (count) onChange(entry(count.time));
+      }}
+    >
+      <option value="" disabled>
+        Use a count…
+      </option>
+      {groups.map(({ name, counts }, i) => (
+        <optgroup key={i} label={name}>
+          {counts.map(({ id, time, count, note }) => (
+            <option key={id} value={id}>
+              {`${count} · ${showTime(time)}${note ? ` · ${note}` : ""}`}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
 const inputs = {
   text: "cueText",
   target: "cueTarget",
@@ -260,13 +327,21 @@ export function CueForm({
       </p>
     );
   const timeField = (key: "start" | "end", label: string) => (
-    <SongTimeField
-      id={inputs[key]}
-      label={label}
-      value={draft[key]}
-      problem={textOf(key)}
-      onChange={(value) => update({ [key]: value })}
-    />
+    <div>
+      <SongTimeField
+        id={inputs[key]}
+        label={label}
+        value={draft[key]}
+        problem={textOf(key)}
+        onChange={(value) => update({ [key]: value })}
+      />
+      <CountPicker
+        id={inputs[key] + "Count"}
+        label={label}
+        value={draft[key].value}
+        onChange={(value) => update({ [key]: value })}
+      />
+    </div>
   );
   return (
     <form
@@ -327,6 +402,8 @@ export function CueForm({
       <p className="hint">
         {length >= 0.1 - 1e-9 ? `Shows for ${Number(length.toFixed(2))} s. ` : ""}
         Type minutes and seconds like 1:23.4, or just seconds.
+        {!!data.counts?.length &&
+          " Choosing a count copies its time. The cue stays there if the count moves."}
       </p>
       {refusal && (
         <p className="markerError" role="alert">

@@ -1,0 +1,208 @@
+/* The dialog, its list and its fields share their styles with the sections. */
+.countList .markerJump {
+  gap: 11px;
+}
+.countList .markerJump i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--control);
+  background: var(--badge);
+}
+.countList .markerJump i.one {
+  color: var(--surface);
+  background: var(--ink);
+}
+.countList .markerJump b {
+  position: relative; /* Keeps the hidden text from stretching the dialog. */
+  font-variant-numeric: tabular-nums;
+}
+.countList .markerJump[aria-disabled="true"] i {
+  opacity: 0.45;
+}
+.countList li:has([aria-current]) {
+  background: var(--selected);
+}
+.countList [aria-current] i:not(.one) {
+  background: var(--surface);
+}
+.countList em {
+  overflow-wrap: anywhere;
+}
+#countDialog .srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#countForm .hint {
+  margin-top: 6px;
+}
+.countPicker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.countPicker legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.countPicker > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-top: 5px;
+}
+.countPicker label {
+  position: relative;
+  display: block;
+}
+/* Covers its number, so taps, focus and the arrow keys work as usual. */
+#countDialog .countPicker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.countPicker span {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid var(--input-edge);
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.countPicker input:checked + span {
+  border-color: var(--primary);
+  color: white;
+  background: var(--primary);
+}
+.countPicker input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#countTapper {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.tapTransport,
+.tapSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tapTransport button,
+.tapSummary button,
+#discardTaps {
+  flex: none;
+  font-size: 13px;
+}
+.tapTransport button,
+#discardTaps {
+  border: 1px solid var(--edge);
+}
+.tapTime {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tapTime b {
+  color: var(--clock);
+}
+#tapPad {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  height: clamp(110px, 24dvh, 180px);
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  color: var(--accent);
+  background: var(--soft);
+  /* Quick taps with two fingers neither scroll, zoom nor select. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#tapPad:active {
+  background: var(--selected-preview);
+}
+#tapPad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+#tapPad b {
+  font-size: 56px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#tapPad b.one {
+  font-weight: 850;
+}
+.tapSummary p {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tapSummary button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+#openCounts {
+  justify-content: flex-start;
+  margin-top: 12px;
+  border: 1px solid var(--edge);
+}
+#openCounts svg {
+  color: var(--accent);
+}
+#openCues + #openCounts {
+  margin-top: 8px;
+}
+/* The other buttons need the room here. The list of sections opens the counts. */
+@media (max-width: 1240px) {
+  #counts {
+    display: none;
+  }
+}
+@media (min-width: 1241px) {
+  #openCounts {
+    display: none;
+  }
+}
+@media (max-width: 1500px) {
+  .songTools > #counts {
+    min-width: 44px;
+    padding: 0;
+  }
+  #counts span {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .countPicker > div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .tapTransport button {
+    padding: 0 8px;
+  }
+  .tapTransport svg {
+    display: none;
+  }
+}
