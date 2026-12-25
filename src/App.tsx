@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useMemo,
-  Fragment,
   type CSSProperties,
 } from "react";
 import {
@@ -24,6 +23,8 @@ import { inspectMove, stageSettings, metric } from "./formations";
 import { facingLabels, useSelection } from "./SelectionTools";
 import { GhostControl, GhostLayer, GhostLegend } from "./GhostPositions";
 import { ghostFrames, type GhostMode } from "./ghosts";
+import { PathLayer, usePathTools } from "./PathTools";
+import { pathPoint } from "./paths";
 import { Transport, togglePlay } from "./Transport";
 import { Dialogs } from "./Dialogs";
 
@@ -196,6 +197,7 @@ function Stage() {
             data.forms[i + 1]?.points,
             form.travel,
             stageSettings(data),
+            form.controls,
           ).issues,
       ),
     [data],
@@ -208,6 +210,14 @@ function Stage() {
     [data.forms, index, playing, ghostMode],
   );
   const selection = useSelection(f, stage, snap ? step : 0);
+  const pathing = usePathTools({
+    form: f,
+    next,
+    points: selection.preview,
+    dancers: data.dancers,
+    stage,
+    blocked: selection.active,
+  });
   const [dx, dy] = metric(selection.point ?? [0, 0], stage);
   return (
     <>
@@ -216,7 +226,7 @@ function Stage() {
           <output id="positionReadout" hidden={!selection.point}>
             {meters(dx)} from left · {meters(depth - dy)} from front
           </output>
-          {selection.toolbar ?? (
+          {selection.toolbar ?? pathing.toolbar ?? (
             <>
               {" "}
               <Button
@@ -265,11 +275,14 @@ function Stage() {
               />
               <Button
                 id="paths"
-                title="Show paths to next formation"
+                title="Show and curve paths to next formation"
+                aria-label="Paths"
                 className={paths ? "active" : ""}
                 symbol="route"
-                onClick={() => set({ paths: !paths })}
-              />
+                onClick={pathing.enter}
+              >
+                <span>Paths</span>
+              </Button>
               <Button
                 id="focusMode"
                 title="Expand stage"
@@ -302,39 +315,33 @@ function Stage() {
             <div
               id="floor"
               inert={selection.transforming}
-              className={selection.active ? "selecting" : ""}
-              {...selection.events}
+              className={
+                selection.active ? "selecting" : pathing.active ? "pathing" : ""
+              }
+              {...(pathing.active ? {} : selection.events)}
             >
               <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none">
-                {paths &&
-                  next &&
-                  selection.preview.map(([x, y], i) => (
-                    <Fragment key={i}>
-                      <line
-                        x1={x}
-                        y1={y}
-                        x2={next.points[i][0]}
-                        y2={next.points[i][1]}
-                        stroke={data.dancers[i].color}
-                        strokeWidth="2"
-                        strokeDasharray="6 4"
-                        vectorEffect="non-scaling-stroke"
-                      />
-                      <circle
-                        cx={next.points[i][0]}
-                        cy={next.points[i][1]}
-                        r=".7"
-                        fill={data.dancers[i].color}
-                      />
-                    </Fragment>
-                  ))}
+                {paths && next && (
+                  <PathLayer
+                    points={selection.preview}
+                    next={next.points}
+                    controls={pathing.controls}
+                    dancers={data.dancers}
+                    chosen={pathing.active ? pathing.who : undefined}
+                  />
+                )}
               </svg>
               <GhostLayer frames={ghosts} dancers={data.dancers} />
               {selection.box}
               <div id="people">
                 {data.dancers.map((d, i) => {
-                  const [x, y] = selection.preview[i],
-                    [a, b] = next?.points[i] ?? [x, y],
+                  const from = selection.preview[i],
+                    [x, y] = pathPoint(
+                      from,
+                      next?.points[i] ?? from,
+                      pathing.controls?.[i],
+                      progress,
+                    ),
                     facing = f.facing?.[i];
                   return (
                     <Button
@@ -345,7 +352,9 @@ function Stage() {
                       aria-pressed={
                         selection.active
                           ? selection.visible.includes(i)
-                          : undefined
+                          : pathing.active
+                            ? pathing.who === i
+                            : undefined
                       }
                       aria-label={
                         d.name +
@@ -355,11 +364,12 @@ function Stage() {
                       data-index={i}
                       style={{
                         backgroundColor: d.color,
-                        left: x + (a - x) * progress + "%",
-                        top: y + (b - y) * progress + "%",
+                        left: x + "%",
+                        top: y + "%",
                       }}
                       onClick={(e) => {
-                        if (e.detail === 0) selection.keyboard(i);
+                        if (pathing.active) pathing.pick(i);
+                        else if (e.detail === 0) selection.keyboard(i);
                       }}
                     >
                       {facing != null && (
@@ -391,6 +401,7 @@ function Stage() {
                   );
                 })}
               </div>
+              {pathing.handle}
             </div>
             <div className="label front">Audience</div>
           </div>

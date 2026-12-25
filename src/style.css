@@ -408,6 +408,8 @@ section {
   cursor: grab;
 }
 .person:active {
+  /* Keep the marker centered. The shared button press effect replaces it. */
+  transform: translate(-50%, -50%);
   outline: 3px solid #7565ef66;
   cursor: grabbing;
   z-index: 2;

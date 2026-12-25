@@ -132,7 +132,16 @@ export function edit(
 ) {
   const old = snapshot(),
     data = structuredClone(old.data);
+  // A curve belongs to a particular pair of adjacent formations. A duplicate
+  // inherits the original move, while the move into the duplicate is straight.
+  const destinations = new Map(
+    data.forms.map((form, i) => [form, data.forms[i + 1]]),
+  );
   change(data, old.index);
+  data.forms.forEach((form, i) => {
+    if (destinations.has(form) && destinations.get(form) !== data.forms[i + 1])
+      delete form.controls;
+  });
   apply(
     { data, index: clamp(index, 0, data.forms.length - 1) },
     [...get().past.slice(-79), old],

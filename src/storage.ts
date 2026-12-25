@@ -105,6 +105,10 @@ export function createLibrary(name: string) {
 export const library = createLibrary("tanzraum-library");
 
 export function validateRoutine(p: Routine) {
+  const validPoint = (pt: unknown) =>
+    Array.isArray(pt) &&
+    pt.length === 2 &&
+    pt.every((v) => Number.isFinite(v) && v >= 0 && v <= 100);
   const named = (o: { name: string }) =>
     typeof o.name === "string" && o.name.trim();
   if (
@@ -140,12 +144,11 @@ export function validateRoutine(p: Routine) {
           (Array.isArray(f.facing) &&
             f.facing.length === f.points.length &&
             f.facing.every((v) => v === null || directions.includes(v)))) &&
-        f.points.every(
-          (pt) =>
-            Array.isArray(pt) &&
-            pt.length === 2 &&
-            pt.every((v) => Number.isFinite(v) && v >= 0 && v <= 100),
-        ),
+        (f.controls === undefined ||
+          (Array.isArray(f.controls) &&
+            f.controls.length === f.points.length &&
+            f.controls.every((v) => v === null || validPoint(v)))) &&
+        f.points.every(validPoint),
     )
   )
     throw Error("Invalid choreography.");

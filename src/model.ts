@@ -13,6 +13,7 @@ export interface Formation {
   name: string;
   note: string;
   points: Point[];
+  controls?: (Point | null)[]; // Outgoing Bézier handles in stage %, null for straight.
   locked?: boolean[]; // Same roster order as points. Absent means all unlocked.
   duration: number;
   travel: number;
@@ -27,6 +28,7 @@ export function removeDancer(data: Routine, i: number) {
   data.dancers.splice(i, 1);
   for (const form of data.forms) {
     form.points.splice(i, 1);
+    form.controls?.splice(i, 1);
     form.locked?.splice(i, 1);
     form.facing?.splice(i, 1);
   }

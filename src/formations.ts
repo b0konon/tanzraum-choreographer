@@ -1,3 +1,4 @@
+import { closestPass, motion, pathLength } from "./paths";
 import type { Point, Stage, Formation } from "./model";
 type Layout = { name: string; points: Point[] };
 type Issue = {
@@ -200,56 +201,45 @@ export function inspectMove(
   next: Point[] | null | undefined,
   seconds: number,
   stage: Stage,
+  controls?: Formation["controls"],
 ) {
   const issues: Issue[] = [];
   let max = 0,
     total = 0;
   const paths = points.map((p, i) => {
-    const [x, y] = metric(p, stage),
-      [a, b] = metric(next?.[i] ?? p, stage);
-    const dx = a - x,
-      dy = b - y,
-      distance = Math.hypot(dx, dy);
+    const control = next?.[i] && controls?.[i];
+    const path = motion(
+      metric(p, stage),
+      metric(next?.[i] ?? p, stage),
+      control ? metric(control, stage) : undefined,
+    );
+    const distance = pathLength(path);
     total += distance;
     max = Math.max(max, distance);
     if (distance > seconds * stage.speed + 1e-8)
       issues.push({ kind: "speed", i, distance, t: 0 });
-    return { x, y, dx, dy };
+    return path;
   });
-  paths.forEach(({ x, y, dx, dy }, i) => {
+  paths.forEach((path, i) => {
     for (let j = 0; j < i; j++) {
-      const other = paths[j],
-        rx = x - other.x,
-        ry = y - other.y;
-      const vx = dx - other.dx,
-        vy = dy - other.dy;
-      const norm = vx * vx + vy * vy;
-      const t =
-        seconds && norm
-          ? Math.min(1, Math.max(0, -(rx * vx + ry * vy) / norm))
-          : 0;
-      const distance = Math.hypot(rx + t * vx, ry + t * vy);
-      if (distance >= stage.spacing - 1e-8) continue;
-      if (Math.hypot(rx, ry) < stage.spacing - 1e-8)
-        issues.push({
-          kind: "spacing",
-          i,
-          j,
-          distance: Math.hypot(rx, ry),
-          t: 0,
-        });
-      // The next formation reports its own endpoint spacing.
+      const other = paths[j];
+      const initial = Math.hypot(path.x - other.x, path.y - other.y);
+      if (initial < stage.spacing - 1e-8)
+        issues.push({ kind: "spacing", i, j, distance: initial, t: 0 });
+      if (!seconds) continue;
+      const { t, distance } = closestPass(path, other);
       if (
-        t > 0 &&
-        t < 1 &&
-        distance <
-          Math.min(
-            stage.spacing,
-            Math.hypot(rx, ry),
-            Math.hypot(rx + vx, ry + vy),
-          ) -
-            1e-8
+        t <= 0 ||
+        t >= 1 ||
+        distance >= Math.min(stage.spacing, initial) - 1e-8
       )
+        continue;
+      // The next formation reports its own endpoint spacing.
+      const final = Math.hypot(
+        path.x - other.x + (path.vx - other.vx) + (path.ax - other.ax),
+        path.y - other.y + (path.vy - other.vy) + (path.ay - other.ay),
+      );
+      if (distance < final - 1e-8)
         issues.push({ kind: "collision", i, j, distance, t });
     }
   });

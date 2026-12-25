@@ -99,7 +99,8 @@ function Quality({ findings }: { findings: Report }) {
         <Dimensions stage={stage} limits />
       </details>
       <div className="hint">
-        Estimates use straight paths, constant speed and center-to-center gaps.
+        Estimates follow straight or curved paths. Speed is averaged over each
+        move. Gaps are measured center to center.
         Tap a warning to inspect it on stage.
       </div>
       <div className="report">
@@ -300,13 +301,18 @@ function EditFormation({ add }: { add: boolean }) {
           return alert("Travel cannot exceed the total time.");
         edit(
           (d, i) => {
-            d.forms.splice(i + Number(add), add ? 0 : 1, {
-              ...(add ? { points: structuredClone(f.points) } : d.forms[i]),
+            const details = {
               name: nameOf(fields),
               note: String(fields.get("cue")),
               duration,
               travel,
-            });
+            };
+            if (add)
+              d.forms.splice(i + 1, 0, {
+                ...details,
+                points: structuredClone(f.points),
+              });
+            else Object.assign(d.forms[i], details);
           },
           index + Number(add),
         );
@@ -565,6 +571,7 @@ export function Dialogs({ findings }: { findings: Report }) {
                   ]);
                   f.locked?.push(false);
                   f.facing?.push(null);
+                  f.controls?.push(null);
                 });
             })
           }
