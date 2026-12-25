@@ -1,4 +1,9 @@
 export const de = {
+  "Use arrow keys to move by one grid line.": "Mit den Pfeiltasten zur nächsten Rasterlinie bewegen.",
+  "Use arrow keys to move. Hold Shift for fine adjustments.": "Mit Pfeiltasten bewegen. Für kleine Schritte die Umschalttaste halten.",
+  "Dancers are moving": "Die Tänzer bewegen sich",
+  "Choose a formation to change positions, or adjust the path between them.": "Wähle eine Formation, um Positionen zu ändern, oder bearbeite den Weg dazwischen.",
+  "{0}, {1} m from left, {2} m from front": "{0}, {1} m von links, {2} m von vorn",
   "Rehearse without editing": "Ohne Bearbeitung proben",
   Rehearse: "Proben",
   "Export to save": "Zum Sichern exportieren",

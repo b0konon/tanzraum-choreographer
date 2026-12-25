@@ -7,6 +7,7 @@ import {
   cycle,
   transformGroup,
   identity,
+  nudgePoints,
   snapDelta,
 } from "../src/selection";
 
@@ -209,4 +210,35 @@ test("cycling follows selection order and wraps in both directions", () => {
   expect(cycle(points, order, -4)).toEqual(cycle(points, order, -1));
   expect(cycle(points, order, 3)).toEqual(points);
   expect(points).toEqual(before);
+});
+
+test("keyboard movement uses metres, respects locks and wings, and preserves group shape at edges", () => {
+  const stage = { width: 10, depth: 5, speed: 2, spacing: 1 };
+  const form = {
+    points,
+    name: "A",
+    duration: 8,
+    travel: 2,
+    note: "",
+    locked: [false, false, true, false],
+    wings: [null, null, null, "right" as const],
+  };
+  const move = (key: string, grid = 0, fine = false) =>
+    nudgePoints(form, [0, 1, 2, 3], 0, stage, key, grid, fine);
+  expect(move("ArrowRight")).toEqual([
+    [12.5, 20],
+    [82.5, 40],
+    [25, 90],
+    [30, 35],
+  ]);
+  expect(move("ArrowUp", 0, true)[0]).toEqual([10, 19]);
+  expect(move("ArrowDown", 1)[0]).toEqual([10, 40]);
+  expect(move("ArrowLeft", 2).slice(0, 2)).toEqual([
+    [0, 20],
+    [70, 40],
+  ]);
+  expect(move("ArrowRight", 5).slice(0, 2)).toEqual([
+    [30, 20],
+    [100, 40],
+  ]);
 });

@@ -767,6 +767,8 @@ export function Dialogs({ findings }: { findings: Report }) {
   const data = useEditor((s) => s.data);
   if (panel === null) return null;
   switch (panel) {
+    case "transition":
+      return null; // Stage owns the path editor.
     case "project":
       return <Projects />;
     case "export":

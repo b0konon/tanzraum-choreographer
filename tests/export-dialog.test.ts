@@ -1,3 +1,4 @@
+import { setLanguage } from "../src/i18n";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
@@ -271,4 +272,14 @@ test("filenames are safe on every device", () => {
   const long = exportName(["💃".repeat(500), "ß".repeat(500), "x".repeat(500)], "pdf");
   expect(new TextEncoder().encode(long).length).toBeLessThan(256);
   expect(long).not.toContain("\ufffd");
+});
+
+test("German audio choices match the recovery instructions", () => {
+  setLanguage("de");
+  try {
+    expect(render()).toContain("Originaldatei einschließen · song.mp3");
+    expect(render({format:"video"})).toContain("Musik einschließen · song.mp3");
+  } finally {
+    setLanguage("en");
+  }
 });

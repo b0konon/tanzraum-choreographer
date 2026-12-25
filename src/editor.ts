@@ -16,6 +16,7 @@ export type Panel =
   | "music"
   | "quality"
   | "dimensions"
+  | "transition"
   | "suggest"
   | "cast"
   | "castVariation"

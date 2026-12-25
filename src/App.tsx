@@ -1,3 +1,5 @@
+import { historyShortcut, ownsShortcut } from "./shortcuts";
+import { Modal, close } from "./Modal";
 import { tr, quantity } from "./i18n";
 import {
   Activity,
@@ -164,6 +166,7 @@ function StageMenu() {
   const show = (panel: "project" | "add" | "export") => {
     // Put the menu away before the dialog takes over.
     menu.current?.hidePopover();
+    document.getElementById("stageMenuOpen")?.focus();
     open(panel);
   };
   return (
@@ -341,8 +344,19 @@ function Stage({
     () => ghostFrames(data.forms, index, playing ? "off" : ghostMode),
     [data.forms, index, playing, ghostMode],
   );
-  const selection = useSelection(f, stage, snap ? step : 0, (i) =>
-    pathing.enter(i),
+  const choosing = useEditor((s) => s.panel === "transition");
+  const [moving, setMoving] = useState<number | null>(null);
+  const selection = useSelection(
+    f,
+    stage,
+    snap ? step : 0,
+    (i) => pathing.enter(i),
+    progress > 0
+      ? (marker) => {
+          setMoving(marker);
+          open("transition");
+        }
+      : undefined,
   );
   const points = stagePoints({ ...f, points: selection.preview }),
     targets = next && stagePoints(next);
@@ -426,6 +440,7 @@ function Stage({
               </Button>
               <Button
                 id="cast"
+                aria-label={quantity(data.dancers.length, "dancer")}
                 symbol="users-round"
                 onClick={() => open("cast")}
               >
@@ -556,6 +571,12 @@ function Stage({
                           left: x + "%",
                           top: y + "%",
                         }}
+                        aria-describedby={
+                          pathing.active ? undefined : "positionHint"
+                        }
+                        onKeyDown={(e) => {
+                          if (!pathing.active) selection.nudge(e, i);
+                        }}
                         onClick={(e) => {
                           if (pathing.active) pathing.pick(i);
                           else if (e.detail === 0) selection.keyboard(i);
@@ -617,6 +638,47 @@ function Stage({
           </Button>
         </div>
       </section>
+      <span className="stageAnnouncement" id="positionHint">
+        {snap
+          ? tr("Use arrow keys to move by one grid line.")
+          : tr("Use arrow keys to move. Hold Shift for fine adjustments.")}
+      </span>
+      <span className="stageAnnouncement" role="status">
+        {selection.announcement}
+      </span>
+      {choosing && next && (
+        <Modal title={tr("Dancers are moving")} label={tr("Cancel")}>
+          <p>
+            {tr(
+              "Choose a formation to change positions, or adjust the path between them.",
+            )}
+          </p>
+          <Button
+            onClick={() => {
+              close();
+              select(index);
+            }}
+          >
+            {tr("Edit {0}", f.name)}
+          </Button>
+          <Button
+            onClick={() => {
+              close();
+              select(index + 1);
+            }}
+          >
+            {tr("Edit {0}", next.name)}
+          </Button>
+          <Button
+            onClick={() => {
+              close();
+              pathing.enter(moving ?? undefined);
+            }}
+          >
+            {tr("Paths and timing")}
+          </Button>
+        </Modal>
+      )}
       <Dialogs findings={warnings} />
     </>
   );
@@ -641,18 +703,20 @@ export function App() {
     if (rehearsing || ranging || placing || picturing || planning) return;
     function keys(e: KeyboardEvent) {
       const { busy, panel, index } = get();
-      if (busy || panel !== null || e.target instanceof HTMLInputElement)
+      if (busy || panel !== null || ownsShortcut(e)) return;
+      const history = historyShortcut(e);
+      if (history) {
+        e.preventDefault();
+        historyStep(history === "redo");
         return;
+      }
+      if (e.metaKey || e.ctrlKey) return;
       if (e.code === "Space") {
         e.preventDefault();
-        togglePlay();
+        if (!e.repeat) togglePlay();
       }
       if (e.key === "ArrowRight") select(index + 1);
       if (e.key === "ArrowLeft") select(index - 1);
-      if ((e.metaKey || e.ctrlKey) && e.key === "z") {
-        e.preventDefault();
-        historyStep(e.shiftKey);
-      }
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);

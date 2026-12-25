@@ -228,7 +228,7 @@ export function ExportFields({
             ? track && (
                 <MusicChoice
                   id="include"
-                  name="Include original file"
+                  name={tr("Include original file")}
                   about={tr(
                     "Without it, this backup has no music. Keep your own copy of the file.",
                   )}
@@ -240,7 +240,7 @@ export function ExportFields({
             : format === "video" && (
                 <MusicChoice
                   id="videoMusic"
-                  name="Include music"
+                  name={tr("Include music")}
                   about={tr("Without it, the video is silent.")}
                   track={track}
                   checked={music}

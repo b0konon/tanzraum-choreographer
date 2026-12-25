@@ -22,7 +22,18 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
-    ref.current?.showModal();
+    const dialog = ref.current!;
+    const opener = document.activeElement;
+    dialog.showModal();
+    return () => {
+      // Let the browser return focus before React detaches the dialog.
+      dialog.close();
+      if (
+        document.activeElement === document.body &&
+        opener instanceof HTMLElement
+      )
+        opener.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog

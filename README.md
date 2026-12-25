@@ -45,7 +45,7 @@ The stage takes up most of the screen. Above it are the current formation, its n
 - **Countdown** (timer icon): waits 3, 5 or 10 seconds before playing. Tap the number to cancel. Seeking or leaving the app cancels it too.
 - **Keep screen on:** asks the device not to dim or lock while you rehearse. The button turns orange with a short explanation if the browser or device doesn't allow it. Turn it off and on to try again. The browser needs a secure page for this, so it isn't available over plain HTTP on your Wi-Fi.
 
-With a keyboard, Space plays and pauses, the left and right arrow keys change formations, and Escape cancels a countdown, closes the row, then exits. On the bar, the arrow keys move by 1 s, and Home and End jump to the ends. Use Enter to press the other buttons.
+With a keyboard, Space activates the focused button or toggles playback when the page itself has focus. Left and right change formations. Escape cancels a countdown, closes the row, then exits. On the bar, the arrow keys move by 1 s, and Home and End jump to the ends.
 
 A–B marks, repeat and speed are shared with the editor. The mirror, dancer, countdown and screen choices start fresh each time.
 
@@ -182,6 +182,10 @@ If a dancer would leave the stage, choose a smaller size or another angle, or ca
 Choose **Cycle** (three linked dots) with at least three dancers selected to pass their positions around. Numbers on the markers show the order, which is the order you tapped them. **All** and a dragged rectangle use the order of the cast. **Forward** moves everyone to the next number's spot and the last dancer to the first. **Back** goes the other way. Tap more than once to move several spots, then **Apply** to keep the result as one undo step. To change the order, cancel, then **Clear** and tap the dancers again. Locked dancers and those in a wing get no number and stay where they are.
 
 Choose **Lock** to pin the selected dancers in this formation. Padlocks mark fixed positions. Group moves and position tools use only unlocked dancers. Select just the pinned dancers and choose **Unlock** to move them again. Duplicating a formation copies its locks.
+
+Tab to a dancer and use the arrow keys to move 25 cm at a time, or hold Shift for 5 cm steps. With **Snap** on, arrows move to the next grid line instead. In **Select** mode, use Space to toggle dancers, then use the arrows on a selected dancer to move the group. Locked dancers and those waiting offstage stay put. Undo with Ctrl/Command+Z and redo with Ctrl/Command+Shift+Z or Ctrl+Y.
+
+During a transition, dragging or nudging a dancer opens a choice between the two formations and **Paths and timing**. Choose where to edit, then make the move. Cancel keeps the current time and positions.
 
 Toggle **Snap** (magnet below the stage) for individual and group drags. It starts off. The grabbed dancer snaps to the displayed grid measured from the top left. The rest of the group follows by the same amount, with stage boundaries taking priority. Hiding the grid turns snapping off. Snapping doesn't affect **Transform**, **Cycle** or the spacing tools.
 

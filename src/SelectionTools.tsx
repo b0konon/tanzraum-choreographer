@@ -1,9 +1,16 @@
-import { tr, quantity } from "./i18n";
-import { useRef, useEffect, useState, type PointerEvent } from "react";
+import { language, tr, quantity } from "./i18n";
+import {
+  useRef,
+  useEffect,
+  useState,
+  type PointerEvent,
+  type KeyboardEvent as KeyPress,
+} from "react";
 import { Button, Icon, type SymbolName } from "./shared";
 import { edit, open, select, set, clamp, useEditor } from "./editor";
 import {
   movable,
+  nudgePoints,
   onStage,
   unlocked,
   setLocked,
@@ -486,8 +493,10 @@ export function useSelection(
   stage: Stage,
   snap: number,
   onTiming: (i: number) => void,
+  duringTravel?: (marker: number | null) => void,
 ) {
   const { points } = form;
+  const [announcement, announce] = useState("");
   const [transform, change] = useState<Transform | null>(null);
   const [steps, turn] = useState<number | null>(null);
   const previewing = transform !== null || steps !== null;
@@ -518,6 +527,14 @@ export function useSelection(
   useEffect(() => {
     if (panel !== null) return;
     function keys(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        (e.target instanceof Element &&
+          e.target.closest(
+            "dialog, input, select, textarea, [contenteditable=true]",
+          ))
+      )
+        return;
       if (e.key === "Escape") {
         if (previewing) stop();
         else exit();
@@ -594,13 +611,51 @@ export function useSelection(
         d.forms[i].points = next;
       });
   };
+  function nudge(e: KeyPress<HTMLButtonElement>, i: number) {
+    if (
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey
+    )
+      return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (previewing || drag || playing) return;
+    if (duringTravel) return duringTravel(i);
+    if (fixed(i)) {
+      announce(dancers[i].name + tr(", position locked"));
+      return;
+    }
+    const next = nudgePoints(
+      form,
+      selected.includes(i) ? selected : [i],
+      i,
+      stage,
+      e.key,
+      snap,
+      e.shiftKey,
+    );
+    commit(next);
+    const [x, y] = next[i];
+    const format = (n: number) =>
+      n.toLocaleString(language, { maximumFractionDigits: 2 });
+    announce(
+      tr(
+        "{0}, {1} m from left, {2} m from front",
+        dancers[i].name,
+        format((x * stage.width) / 100),
+        format(((100 - y) * stage.depth) / 100),
+      ),
+    );
+  }
   function begin(e: PointerEvent<HTMLDivElement>) {
     if (previewing || drag || e.button !== 0 || !e.isPrimary) return;
     const target = (e.target as Element).closest<HTMLElement>(".person");
     const marker = target ? Number(target.dataset.index) : null;
     const add = e.shiftKey || e.metaKey || e.ctrlKey;
     if (marker === null && !active && !add && e.pointerType !== "mouse") return;
-    if (active || add) select(index);
+    if ((active || add) && !duringTravel) select(index);
     else set({ playing: false });
     if (add && !active) choose([]);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -618,6 +673,11 @@ export function useSelection(
     if (!drag.current) {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 5)
         return;
+      if (duringTravel) {
+        gesture(null);
+        duringTravel(drag.marker);
+        return;
+      }
       select(index);
       if (drag.marker === null && !active) choose([]);
     }
@@ -807,6 +867,8 @@ export function useSelection(
   ) : null;
   return {
     toolbar,
+    announcement,
+    nudge,
     transforming: previewing,
     outside: !transformed && !!transform && !stretched(transform),
     active,

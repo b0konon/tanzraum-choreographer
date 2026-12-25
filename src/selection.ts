@@ -22,7 +22,11 @@ export function movable(form: Formation, ids: number[]) {
 
 // A dancer waiting at both ends of a move never appears on the floor, even
 // when the two wings differ. Without a next formation, only this one counts.
-export function staysOff(form: Formation, next: Formation | undefined, i: number) {
+export function staysOff(
+  form: Formation,
+  next: Formation | undefined,
+  i: number,
+) {
   return !!form.wings?.[i] && (!next || !!next.wings?.[i]);
 }
 
@@ -128,8 +132,7 @@ export function transformGroup(
   transform: Transform,
 ): Point[] | null {
   const { angle, flipX, flipY, scaleX, scaleY } = transform;
-  const neutral =
-    !angle && !flipX && !flipY && scaleX === 1 && scaleY === 1;
+  const neutral = !angle && !flipX && !flipY && scaleX === 1 && scaleY === 1;
   // Rounding below would otherwise nudge points nobody meant to move.
   if (ids.length < 2 || neutral) return points;
   const center = (axis: 0 | 1) => {
@@ -172,4 +175,30 @@ export function snapDelta(
     return (target * 100) / length - anchor[i];
   };
   return [axis(0, stage.width), axis(1, stage.depth)];
+}
+
+// Advance to the next grid line on the requested axis without moving the
+// other axis. The last cell can be shorter than a full step.
+export function nudgePoints(
+  form: Formation,
+  ids: number[],
+  anchor: number,
+  stage: Stage,
+  key: string,
+  grid: number,
+  fine: boolean,
+) {
+  const horizontal = key === "ArrowLeft" || key === "ArrowRight";
+  const sign = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+  const length = horizontal ? stage.width : stage.depth;
+  const position = (form.points[anchor][horizontal ? 0 : 1] * length) / 100;
+  const distance = grid
+    ? sign * (Math.floor((sign * position) / grid + 1e-9) + 1) * grid - position
+    : sign * (fine ? 0.05 : 0.25);
+  const delta = (distance * 100) / length;
+  return translate(
+    form.points,
+    movable(form, ids),
+    horizontal ? [delta, 0] : [0, delta],
+  );
 }

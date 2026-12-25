@@ -1,3 +1,4 @@
+import { ownsShortcut } from "./shortcuts";
 import { tr } from "./i18n";
 import {
   useEffect,
@@ -512,8 +513,8 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
         showTray(false);
         document.getElementById("rehearsePassages")?.focus();
       } else exit();
-    } else if (e.code === "Space") {
-      if (picker) return;
+    } else if (ownsShortcut(e)) return;
+    else if (e.code === "Space") {
       e.preventDefault();
       if (!e.repeat) play();
     } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {

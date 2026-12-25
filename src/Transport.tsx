@@ -104,6 +104,7 @@ export function Transport() {
       <div className="transport">
         <Button
           id="music"
+          aria-label={track ? tr("Music: {0}", track.name) : tr("Import music")}
           symbol="music-2"
           onClick={() => {
             set({ playing: false });

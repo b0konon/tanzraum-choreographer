@@ -53,15 +53,44 @@ test("undo and redo in the menu follow the history", () => {
 // live in other files, from drifting apart.
 test("the layout for small phones matches the names the tools use", () => {
   const css = readFileSync("src/compact.css", "utf8"),
-    source = ["App", "SelectionTools", "PathTools", "TimelineView", "LoopControls", "MarkerLayer", "CueLayer", "CountLayer"]
+    source = [
+      "App",
+      "SelectionTools",
+      "PathTools",
+      "TimelineView",
+      "LoopControls",
+      "MarkerLayer",
+      "CueLayer",
+      "CountLayer",
+    ]
       .map((name) => readFileSync(`src/${name}.tsx`, "utf8"))
       .join("\n");
-  for (const name of ["selectionBar", "transformBar", "moveTools", "stageInfo"]) {
+  for (const name of [
+    "selectionBar",
+    "transformBar",
+    "moveTools",
+    "stageInfo",
+  ]) {
     expect(css).toContain("." + name);
     expect(source).toContain(`className="${name}"`);
   }
-  for (const id of ["timeline", "wave", "loopBar", "markerLane", "cueLane", "countLane"]) {
+  for (const id of [
+    "timeline",
+    "wave",
+    "loopBar",
+    "markerLane",
+    "cueLane",
+    "countLane",
+  ]) {
     expect(css).toContain("#" + id);
     expect(source).toContain(`id="${id}"`);
   }
+});
+
+test("the cast and music buttons retain names without visible text", () => {
+  const html = render({ track: null });
+  expect(tag(html, "cast")).toContain('aria-label="8 dancers"');
+  expect(tag(html, "music")).toContain('aria-label="Import music"');
+  const loaded = render({ track: new File([], "Song.wav") });
+  expect(tag(loaded, "music")).toContain('aria-label="Music: Song.wav"');
 });
