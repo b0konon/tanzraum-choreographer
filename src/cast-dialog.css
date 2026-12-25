@@ -89,6 +89,10 @@ dialog:has(.castVariation) #submit:disabled {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+/* Inside the row, clear of the choices below it. */
+.castDancers .castDancer:has(:focus-visible) {
+  outline-offset: -2px;
+}
 .castDot {
   flex: none;
   width: 14px;

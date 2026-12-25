@@ -40,7 +40,6 @@
   border-radius: 10px;
   background: var(--surface);
 }
-/* The count wraps only when enlarged text needs the room. */
 .castLineup figcaption {
   display: flex;
   flex-wrap: wrap;
@@ -95,4 +94,20 @@
 .castLineup .castMissing {
   padding: 24px 4px;
   text-align: center;
+}
+/* Leave narrow floors as much width as possible. */
+@media (max-width: 540px) {
+  .castPreview {
+    padding: 0 4px 4px;
+  }
+  .castLineups {
+    gap: 4px;
+  }
+  .castLineup {
+    padding: 6px 4px;
+  }
+  /* Always two lines, so a longer count can't push one floor down. */
+  .castLineup figcaption {
+    flex-direction: column;
+  }
 }
