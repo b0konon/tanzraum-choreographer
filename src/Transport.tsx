@@ -8,17 +8,13 @@ import {
   end,
   start,
   clock,
+  fineClock,
   open,
   changeTrack,
 } from "./editor";
 import { Button } from "./shared";
 import { buildPeaks } from "./timeline";
-import {
-  fineClock,
-  TimelineView,
-  useViewport,
-  ZoomControls,
-} from "./TimelineView";
+import { TimelineView, useViewport, ZoomControls } from "./TimelineView";
 const audio = new Audio();
 function mediaSource(track: File) {
   return /\.webm$/i.test(track.name) &&
@@ -208,7 +204,7 @@ export function Transport() {
           </Button>
         </div>
         <div className="time">
-          <CurrentTime /> / <span id="total">{clock(total)}</span>
+          <CurrentTime /> / <span id="total">{clock(timeline.total)}</span>
         </div>
         <ZoomControls {...timeline} />
       </div>

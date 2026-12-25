@@ -62,6 +62,12 @@ export const clock = (t: number) =>
   [Math.floor(t / 60), Math.floor(t % 60)]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
+export function fineClock(time: number, digits = 1) {
+  const scale = 10 ** digits,
+    units = Math.floor(time * scale + 1e-6),
+    fraction = String(units % scale).padStart(digits, "0");
+  return clock(Math.floor(units / scale)) + (digits ? "." + fraction : "");
+}
 export function seek(t: number) {
   const { data } = get(),
     time = clamp(t, 0, end());

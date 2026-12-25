@@ -1,14 +1,16 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { fineClock } from "../src/editor";
 import { sample } from "../src/model";
+import { gripPlaces, gripWidth, Handles } from "../src/BoundaryHandles";
 import { fitView, timeAt } from "../src/timeline";
 import {
   Blocks,
-  fineClock,
   nudged,
   pinchView,
   Playhead,
+  pullView,
   revealView,
   Ruler,
   ZoomControls,
@@ -107,4 +109,69 @@ test("zoom buttons mark their limits without losing focus", () => {
   expect(disabled(48)).toEqual(["true", "true", "false"]);
   expect(disabled(12)).toEqual(["false", "false", "false"]);
   expect(disabled(1)).toEqual(["false", "false", "true"]);
+});
+
+test("blocks hatch their travel, except where nobody travels", () => {
+  const hatches = (view: { start: number; span: number }, routine = forms) =>
+    [
+      ...renderToStaticMarkup(
+        createElement(Blocks, { forms: routine, index: 0, view }),
+      ).matchAll(/class="travel" style="left:([\d.]+)%/g),
+    ].map((m) => Math.round(Number(m[1]) * 1000) / 1000);
+  // Three of eight seconds. The last formation never leaves.
+  expect(hatches(fitView(48))).toEqual(Array(5).fill(62.5));
+  // A block cut off by the view keeps its travel in place.
+  expect(hatches({ start: 6, span: 2 })).toEqual([0]);
+  expect(hatches({ start: 0, span: 4 })).toEqual([]);
+  const still = forms.map((f) => ({ ...f, travel: 0 }));
+  expect(hatches(fitView(48), still)).toEqual([]);
+});
+
+test("the two handles never overlap or leave the timeline", () => {
+  const width = 360;
+  for (const ends of [0, 5, 60, 180, 355, 360])
+    for (const travel of [0, 5, 60, 180, 355, 360].filter((x) => x <= ends)) {
+      const at = gripPlaces(width, ends, travel);
+      expect(at.travel).toBeGreaterThanOrEqual(0);
+      expect(at.end - at.travel!).toBeGreaterThanOrEqual(gripWidth);
+      expect(at.end).toBeLessThanOrEqual(width - gripWidth);
+    }
+  // With room, both sit against their own line.
+  expect(gripPlaces(width, 200, 200)).toEqual({ travel: 144, end: 200 });
+  // A boundary out of view doesn't push the other handle away.
+  expect(gripPlaces(width, 900, 350).travel).toBe(294);
+  expect(gripPlaces(width, 360)).toEqual({ end: 304 });
+});
+
+test("handles name their boundary and hide outside the view", () => {
+  const handles = (index: number, view = fitView(48), dragged?: "end") =>
+    renderToStaticMarkup(
+      createElement(Handles, { forms, index, view, width: 960, dragged }),
+    );
+  const first = handles(0);
+  expect(first).toContain('aria-label="When travel to Two Rows starts"');
+  expect(first).toContain('aria-label="When Opening V ends"');
+  expect(first).toContain('aria-valuetext="00:05.0, 5 s hold, 3 s travel"');
+  expect(first).not.toContain("edgeReadout");
+  const last = handles(5);
+  expect(last).not.toContain("travelStart");
+  expect(last).toContain('aria-valuetext="00:48.0, 8 s hold"');
+  const early = { start: 0, span: 6 };
+  expect(handles(0, early).match(/edgeGrip away/g)).toHaveLength(1);
+  // The one being dragged stays, with its times.
+  expect(handles(0, early, "end")).not.toContain("edgeGrip away");
+  expect(handles(0, early, "end")).toContain("<b>Ends 00:08.0</b>");
+});
+
+test("holding a boundary past the edge slides a zoomed view and widens a fitted one", () => {
+  const view = { start: 10, span: 20 };
+  const slid = pullView(view, false, 0.05, 0.1);
+  expect(slid.span).toBe(20);
+  expect(slid.start).toBeGreaterThan(10);
+  expect(pullView(view, false, -0.05, 0.1).start).toBeLessThan(10);
+  expect(pullView({ start: 0, span: 20 }, false, -1, 1).start).toBe(0);
+  const wide = pullView(fitView(48), true, 0.05, 0.1);
+  expect(wide.start).toBe(0);
+  expect(wide.span).toBeGreaterThan(48);
+  expect(pullView(fitView(48), true, -0.05, 0.1)).toEqual(fitView(48));
 });

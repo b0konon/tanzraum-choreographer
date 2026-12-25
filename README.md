@@ -20,14 +20,14 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 
 1. Play the silent sample. Drag the timeline to preview a transition, or pinch it to zoom in. Use the repeat button to loop the selected formation.
 2. Drag a dancer to reposition them. Tap one to edit their name or color for the entire routine.
-3. Tap the pencil to change timing or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
+3. Drag **Travel** or **End** below the timeline to change timing, or tap the pencil to type exact times or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
 4. Use + to copy positions into a new formation. Tap **Paths & timing** (route icon) to curve the paths to the next formation and choose when each dancer moves.
 5. Import an audio file from Files. WebM files can contain audio alone or video with an audio track. Only the audio plays. Playback and waveform support depend on the browser and codec.
 6. Use the moon or sun in the header to change the theme. Tanzraum follows the device appearance until you choose a theme.
 
 ## Timeline
 
-The ruler, waveform, formations and playhead always share the same scale.
+The ruler, waveform, formations and playhead always share the same scale. In each formation, the plain part is the hold and the hatched part is the travel to the next one.
 
 - **Move the playhead:** tap anywhere on the timeline, drag along the ruler, or grab the playhead itself. With the whole routine in view, you can drag anywhere.
 - **Zoom:** pinch with two fingers. The music under your fingers stays put and the playhead doesn't move. The magnifier buttons zoom around the playhead, or the middle if it's out of view. The arrow button between them fits the whole routine. The closest view shows one second.
@@ -38,6 +38,19 @@ The ruler, waveform, formations and playhead always share the same scale.
 While playing, a zoomed view turns the page to follow the playhead. If you look elsewhere, it waits until the playhead comes into view or you press play again. Choosing a formation or a routine finding brings the playhead into view. Opening a project or changing its music fits the whole routine again. The zoom isn't saved.
 
 The timeline is hidden in the expanded stage and on very short screens, such as a phone held sideways.
+
+### Changing times on the timeline
+
+The two handles below the timeline belong to the formation at the playhead. Tap another formation to move them there.
+
+- **Travel** sets when dancers start moving to the next formation. The formation's end stays put, so the hold and travel trade time. Drag it all the way to the end for no travel time. The last formation has no Travel handle.
+- **End** sets when the formation ends. Its travel time stays the same and every later formation shifts along. A formation can't get shorter than its travel time.
+
+The blocks and times update as you drag, in steps of 0.1 s. Zoom in for finer control. To go further than the screen shows, hold the handle just past the edge of the timeline. This also makes the last formation longer when the whole routine is in view.
+
+Each drag takes one undo step and leaves the playhead at the same time. Escape or a second finger cancels it. If the new end falls before the playhead, the handles stay with the formation you changed until you move the playhead. Dragging a handle pauses playback. Individual dancer timings scale with the travel time.
+
+With a keyboard, Tab from the playhead to a handle. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. End moves Travel to the formation's end.
 
 ## Editing a group
 

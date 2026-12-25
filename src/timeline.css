@@ -10,6 +10,7 @@
   cursor: default;
 }
 #timeline {
+  --blocks: 44px;
   position: relative;
   touch-action: none;
   user-select: none;
@@ -39,19 +40,20 @@
 }
 #blocks {
   position: relative;
-  height: 44px;
+  height: var(--blocks);
   background: var(--track);
   border-radius: 9px;
   overflow: hidden;
 }
 #blocks div {
   position: absolute;
+  isolation: isolate;
   height: 100%;
   background: var(--block-bg);
   color: var(--block-text);
   border-right: 3px solid var(--surface);
   border-radius: 8px;
-  line-height: 44px;
+  line-height: var(--blocks);
   text-indent: 9px;
   font-size: 12px;
   font-weight: 650;
@@ -139,11 +141,10 @@
     min-height: 32px;
     padding: 0;
   }
-  #blocks {
-    height: 34px;
+  #timeline {
+    --blocks: 34px;
   }
   #blocks div {
-    line-height: 34px;
     text-indent: 4px;
     font-size: 10px;
   }

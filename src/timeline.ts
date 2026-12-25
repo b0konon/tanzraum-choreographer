@@ -18,6 +18,11 @@ export function timeAt(view: Viewport, x: number): number {
   return view.start + view.span * clamp(x, 0, 1);
 }
 
+/** The inverse of timeAt, without stopping at the edges of the view. */
+export const place = (view: Viewport, time: number) =>
+  view.span ? (time - view.start) / view.span : 0;
+export const percent = (x: number) => 100 * x + "%";
+
 export function zoomView(
   view: Viewport,
   total: number,

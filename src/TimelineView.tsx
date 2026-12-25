@@ -13,18 +13,25 @@ import {
   activeId,
   clamp,
   clock,
+  edit,
   end,
+  fineClock,
   get,
   seek,
   set,
+  start,
   useEditor,
 } from "./editor";
-import type { Formation } from "./model";
+import { planBoundary, type BoundaryKind } from "./boundaries";
+import { BoundaryHandles } from "./BoundaryHandles";
+import type { Formation, Routine } from "./model";
 import { Button } from "./shared";
 import {
   clampView,
   fitView,
   panView,
+  percent,
+  place,
   ticks,
   timeAt,
   visiblePeaks,
@@ -46,16 +53,10 @@ const slop = 6;
 // A second finger landing this soon after the first undoes a started scrub.
 const pinchGrace = 300;
 const rulerHeight = 28;
-
-export function fineClock(time: number, digits = 1) {
-  const scale = 10 ** digits,
-    units = Math.floor(time * scale + 1e-6),
-    fraction = String(units % scale).padStart(digits, "0");
-  return clock(Math.floor(units / scale)) + (digits ? "." + fraction : "");
-}
-const place = (view: Viewport, time: number) =>
-  view.span ? (time - view.start) / view.span : 0;
-const percent = (x: number) => 100 * x + "%";
+// Pixels per second a dragged boundary travels for every pixel it is held past
+// the edge. Widening a fitted view covers more time, so it goes slower.
+const slidePull = 10,
+  widenPull = 4;
 
 /** Keeps the time that was under `from` under `to` while zooming. */
 export function pinchView(
@@ -83,7 +84,32 @@ export function revealView(
   return clampView({ ...view, start: time - lead * view.span }, total);
 }
 
-export function useViewport(total: number) {
+/** A formation end or travel start being moved, before it is saved. */
+type Draft = {
+  data: Routine;
+  index: number;
+  kind: BoundaryKind;
+  plan: NonNullable<ReturnType<typeof planBoundary>>;
+  forms: Formation[];
+  total: number;
+  view: Viewport | null; // Null fits the changed routine.
+};
+
+/** Slides or, when fitted, widens the view under a boundary held outside it. */
+export function pullView(
+  view: Viewport,
+  fitted: boolean,
+  pull: number, // Widths past the left (negative) or right edge.
+  seconds: number,
+): Viewport {
+  const shift =
+    pull * (fitted ? widenPull : slidePull) * seconds * view.span;
+  return fitted
+    ? { start: view.start, span: view.span + Math.max(0, shift) }
+    : { start: Math.max(0, view.start + shift), span: view.span };
+}
+
+export function useViewport(saved: number) {
   const project = useEditor(activeId),
     track = useEditor((s) => s.track);
   // null fits the routine, including when its length changes.
@@ -91,9 +117,16 @@ export function useViewport(total: number) {
   const latest = useRef(zoomed),
     following = useRef(true),
     dragging = useRef(false);
+  const [draft, setDraft] = useState<Draft | null>(null),
+    drafting = useRef(draft);
+  // The formation just adjusted keeps its handles until the playhead moves,
+  // even if its end is now behind the playhead.
+  const [held, hold] = useState<{ data: Routine; index: number } | null>(null);
+  const total = draft?.total ?? saved;
   const view = useMemo(
-    () => (zoomed ? clampView(zoomed, total) : fitView(total)),
-    [zoomed, total],
+    () =>
+      draft?.view ?? (zoomed ? clampView(zoomed, total) : fitView(total)),
+    [draft, zoomed, total],
   );
 
   // Event handlers can run several times before React renders.
@@ -113,6 +146,7 @@ export function useViewport(total: number) {
   /** Shows a view the user asked for. Following waits for the playhead. */
   const move = useCallback(
     (next: Viewport) => {
+      if (drafting.current) return;
       show(next);
       following.current = !revealView(current(), end(), get().time, true);
     },
@@ -128,25 +162,111 @@ export function useViewport(total: number) {
   );
   const fit = useCallback(() => move(fitView(end())), [move]);
 
+  const cancel = useCallback(() => {
+    drafting.current = null;
+    setDraft(null);
+  }, []);
+  /** Previews a boundary at a time. `frame` is the view while dragging. */
+  const adjust = useCallback(
+    (index: number, kind: BoundaryKind, target: number, frame?: Viewport) => {
+      const { data, duration } = get(),
+        plan = planBoundary(data.forms, index, kind, target);
+      if (!plan) return null;
+      set({ playing: false });
+      const forms = data.forms.map((f, i) =>
+        i === index
+          ? { ...f, duration: plan.duration, travel: plan.travel }
+          : f,
+      );
+      const total = Math.max(
+        forms.reduce((sum, f) => sum + f.duration, 0),
+        duration,
+      );
+      let view = frame ?? null;
+      if (!view && latest.current) {
+        view = clampView(drafting.current?.view ?? latest.current, total);
+        view = revealView(view, total, plan.time, false) ?? view;
+      }
+      drafting.current = { data, index, kind, plan, forms, total, view };
+      setDraft(drafting.current);
+      return plan;
+    },
+    [],
+  );
+  const commit = useCallback(() => {
+    const draft = drafting.current;
+    if (!draft) return;
+    cancel();
+    const { index, plan, view, data } = draft,
+      { duration, travel } = data.forms[index];
+    if (plan.duration === duration && plan.travel === travel) return;
+    const { time } = get(),
+      zoomed = latest.current;
+    // Stay at the inspected moment without moving the view to it.
+    const busy = dragging.current;
+    dragging.current = true;
+    edit((d) => {
+      d.forms[index].duration = plan.duration;
+      d.forms[index].travel = plan.travel;
+    });
+    seek(time);
+    dragging.current = busy;
+    if (zoomed && view) {
+      // A handle released past the edge comes to rest on it.
+      const start = clamp(view.start, plan.time - view.span, plan.time);
+      show(clampView({ start, span: view.span }, end()));
+    }
+    hold({ data: get().data, index });
+  }, [cancel, show]);
+  useEffect(() => {
+    if (!draft) return;
+    function keys(e: globalThis.KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      // Escape would also leave the selection or path tools.
+      e.preventDefault();
+      e.stopPropagation();
+      cancel();
+    }
+    window.addEventListener("keydown", keys, true);
+    return () => window.removeEventListener("keydown", keys, true);
+  }, [!draft, cancel]);
+
   useEffect(
     () =>
       useEditor.subscribe((state, old) => {
+        const draft = drafting.current;
+        if (draft && (state.playing || state.data !== draft.data)) cancel();
+        if (state.time !== old.time) hold(null);
         if (state.playing && !old.playing) following.current = true;
         if (state.time === old.time || dragging.current) return;
         const next = revealView(current(), end(), state.time, state.playing);
         if (!next) following.current = true;
         else if (!state.playing || following.current) show(next);
       }),
-    [current, show],
+    [current, show, cancel],
   );
   useLayoutEffect(() => {
     latest.current = null;
     following.current = true;
     setZoomed(null);
   }, [project, track]);
-  return { total, view, current, move, zoom, fit, dragging };
+  return {
+    total,
+    view,
+    current,
+    move,
+    zoom,
+    fit,
+    dragging,
+    draft,
+    drafting,
+    held,
+    adjust,
+    commit,
+    cancel,
+  };
 }
-type Timeline = ReturnType<typeof useViewport>;
+export type Timeline = ReturnType<typeof useViewport>;
 
 export function ZoomControls({
   view,
@@ -239,6 +359,9 @@ export function Blocks({
           left = Math.max(0, from),
           right = Math.min(1, to);
         if (right <= left) return null;
+        // The last formation has nowhere to travel.
+        const travel = i < forms.length - 1 ? f.travel : 0,
+          leaves = Math.max(left, place(view, next - travel));
         return (
           <div
             key={i}
@@ -258,6 +381,12 @@ export function Blocks({
               } as CSSProperties
             }
           >
+            {travel > 0 && leaves < right && (
+              <i
+                className="travel"
+                style={{ left: percent((leaves - left) / (right - left)) }}
+              />
+            )}
             {String(i + 1).padStart(2, "0")} &nbsp; {f.name}
           </div>
         );
@@ -349,20 +478,26 @@ function nudge(e: KeyboardEvent) {
 }
 
 type Gesture = {
-  kind: "wait" | "scrub" | "pan" | "pinch";
+  kind: "wait" | "scrub" | "pan" | "pinch" | "adjust";
+  boundary?: { index: number; kind: BoundaryKind; time: number };
   scrubs: boolean; // What a one-finger drag does here.
   since: number;
   time: number;
   playing: boolean;
-  offset: number; // Pixels from the pointer to a grabbed playhead.
+  offset: number; // Pixels from the pointer to what it grabbed.
+  pull?: number; // How far past the edge a boundary is held, in widths.
   view: Viewport;
   from: { x: number; distance: number };
 };
 type Contact = { x: number; y: number };
 
-function usePointers({ current, move, dragging }: Timeline) {
+function usePointers(timeline: Timeline) {
+  const { current, move, dragging, drafting, adjust, commit, cancel } =
+    timeline;
   const contacts = useRef(new Map<number, Contact>()),
-    gesture = useRef<Gesture>(null);
+    gesture = useRef<Gesture>(null),
+    frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   function measure() {
     const [a, b] = contacts.current.values();
     return b
@@ -377,9 +512,44 @@ function usePointers({ current, move, dragging }: Timeline) {
     set({ playing: false });
     seek(timeAt(current(), (e.clientX - r.left + offset) / r.width));
   }
+  /** Puts the grabbed boundary under the pointer. */
+  function drag(g: Gesture, el: Element) {
+    const { left, width } = el.getBoundingClientRect(),
+      pointer = (measure().x - left) / width,
+      x = pointer + g.offset / width,
+      { index, kind } = g.boundary!,
+      target = g.view.start + x * g.view.span,
+      plan = adjust(index, kind, target, g.view),
+      limited = !plan || Math.abs(plan.time - target) > 0.06;
+    // A handle sits beside its line, so the pointer can get there first.
+    g.pull = limited
+      ? 0
+      : Math.min(0, x, pointer) + Math.max(0, x - 1, pointer - 1);
+  }
+  function startDrag(g: Gesture, el: Element) {
+    g.kind = "adjust";
+    const fitted = g.view.span >= end() - 1e-6;
+    let last = performance.now();
+    drag(g, el);
+    function pull(now: number) {
+      // Escape, undo and playback also end the draft.
+      if (gesture.current !== g || g.kind !== "adjust" || !drafting.current)
+        return;
+      if (g.pull) {
+        const seconds = Math.min(0.05, Math.max(0, now - last) / 1000);
+        g.view = pullView(g.view, fitted, g.pull, seconds);
+        drag(g, el);
+      }
+      last = now;
+      frame.current = requestAnimationFrame(pull);
+    }
+    frame.current = requestAnimationFrame(pull);
+  }
   function onPointerDown(e: PointerEvent) {
     const touch = e.pointerType === "touch";
     if (e.button || contacts.current.size > 1) return;
+    // Finish a change made with the keyboard before starting another.
+    if (!contacts.current.size) commit();
     e.currentTarget.setPointerCapture(e.pointerId);
     contacts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging.current = true;
@@ -387,7 +557,11 @@ function usePointers({ current, move, dragging }: Timeline) {
       from = measure(),
       old = gesture.current;
     if (contacts.current.size === 2 && old) {
-      if (old.kind === "scrub" && e.timeStamp - old.since < pinchGrace) {
+      cancel();
+      if (
+        (old.kind === "scrub" || old.kind === "adjust") &&
+        e.timeStamp - old.since < pinchGrace
+      ) {
         seek(old.time);
         set({ playing: old.playing });
       }
@@ -395,8 +569,30 @@ function usePointers({ current, move, dragging }: Timeline) {
       return;
     }
     const r = e.currentTarget.getBoundingClientRect(),
-      { time, playing } = get(),
-      offset = place(view, time) * r.width - (e.clientX - r.left),
+      { time, playing, data } = get();
+    const grip = (e.target as Element).closest<HTMLElement>("[data-boundary]");
+    if (grip) {
+      const index = Number(grip.dataset.index),
+        kind = grip.dataset.boundary as BoundaryKind,
+        { duration, travel } = data.forms[index];
+      gesture.current = {
+        kind: "wait",
+        boundary: {
+          index,
+          kind,
+          time: start(index) + duration - (kind === "travel" ? travel : 0),
+        },
+        scrubs: false,
+        since: e.timeStamp,
+        time,
+        playing,
+        offset: 0,
+        view,
+        from,
+      };
+      return;
+    }
+    const offset = place(view, time) * r.width - (e.clientX - r.left),
       grabbed = Math.abs(offset) <= (touch ? 22 : 7),
       scrubs =
         grabbed ||
@@ -427,11 +623,18 @@ function usePointers({ current, move, dragging }: Timeline) {
     const now = measure(),
       { left, width } = e.currentTarget.getBoundingClientRect();
     if (g.kind === "wait" && Math.abs(now.x - g.from.x) > slop) {
-      g.kind = g.scrubs ? "scrub" : "pan";
       // Start from here so the view doesn't jump by the slop.
       g.from = now;
+      if (g.boundary) {
+        g.offset = place(g.view, g.boundary.time) * width - (now.x - left);
+        startDrag(g, e.currentTarget);
+        return;
+      }
+      g.kind = g.scrubs ? "scrub" : "pan";
     }
-    if (g.kind === "scrub") scrub(e, g.offset);
+    if (g.kind === "adjust") {
+      if (drafting.current) drag(g, e.currentTarget);
+    } else if (g.kind === "scrub") scrub(e, g.offset);
     else if (g.kind === "pan")
       move(
         panView(g.view, end(), ((g.from.x - now.x) / width) * g.view.span),
@@ -456,7 +659,12 @@ function usePointers({ current, move, dragging }: Timeline) {
       return;
     }
     gesture.current = null;
-    if (g.kind === "wait" && !canceled) scrub(e, 0);
+    if (g.kind === "adjust") {
+      if (canceled) cancel();
+      else commit();
+    }
+    // Tapping a handle changes nothing.
+    if (g.kind === "wait" && !g.boundary && !canceled) scrub(e, 0);
     dragging.current = false;
   }
   return {
@@ -469,7 +677,7 @@ function usePointers({ current, move, dragging }: Timeline) {
 }
 
 export function TimelineView({ timeline }: { timeline: Timeline }) {
-  const { total, view, current, move, zoom, fit } = timeline;
+  const { total, view, current, move, zoom, fit, draft } = timeline;
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     silent = useEditor((s) => !s.peaks.length);
@@ -528,7 +736,7 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
     >
       <Ruler view={view} width={width} />
       <Wave view={view} width={width} hidden={silent} />
-      <Blocks forms={data.forms} index={index} view={view} />
+      <Blocks forms={draft?.forms ?? data.forms} index={index} view={view} />
       {zoomed && (
         <div id="viewRange">
           <i
@@ -540,6 +748,7 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
         </div>
       )}
       <LivePlayhead view={view} total={total} />
+      <BoundaryHandles timeline={timeline} width={width} />
     </div>
   );
 }
