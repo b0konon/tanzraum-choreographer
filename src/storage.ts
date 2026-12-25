@@ -1,3 +1,4 @@
+import { cueError } from "./cues";
 import { loadBackground, validateBackground } from "./stageBackground";
 import { validTiming } from "./timing";
 import Dexie from "dexie";
@@ -303,6 +304,22 @@ export function validateRoutine(p: Routine) {
       group.name = group.name.trim();
       checked.push(group);
     }
+  }
+  if (p.cues !== undefined) {
+    if (!Array.isArray(p.cues)) throw Error("Invalid step cues.");
+    const ids = new Set<string>();
+    for (const cue of p.cues) {
+      if (
+        typeof cue?.id !== "string" ||
+        !cue.id.trim() ||
+        ids.has(cue.id) ||
+        cueError(p, cue)
+      )
+        throw Error("Invalid step cue.");
+      ids.add(cue.id);
+      cue.text = cue.text.trim();
+    }
+    p.cues.sort((a, b) => a.start - b.start);
   }
   return p;
 }

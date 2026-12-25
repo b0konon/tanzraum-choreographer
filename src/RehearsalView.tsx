@@ -28,6 +28,7 @@ import {
   toggleFormationLoop,
   toggleRange,
 } from "./rehearsal";
+import { RehearsalCues } from "./RehearsalCues";
 import { RehearsalStage } from "./RehearsalStage";
 import { Button, Icon } from "./shared";
 import { nudged } from "./TimelineView";
@@ -493,20 +494,23 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
       <p className="rehearseProblem" role="status" hidden={!problem}>
         {problem}
       </p>
-      <div className="rehearseFloor">
-        <RehearsalStage mirrored={mirrored} focus={focus} onFocus={setFocus} />
-        <div role="status">
-          {countdown !== null && (
-            <button
-              type="button"
-              className="rehearseCountdown"
-              aria-label={`Starting in ${countdown}. Cancel`}
-              onClick={session.cancel}
-            >
-              <b key={countdown}>{countdown}</b>
-              <span>Tap to cancel</span>
-            </button>
-          )}
+      <div className="rehearseMiddle">
+        <RehearsalCues focus={focus} />
+        <div className="rehearseFloor">
+          <RehearsalStage mirrored={mirrored} focus={focus} onFocus={setFocus} />
+          <div role="status">
+            {countdown !== null && (
+              <button
+                type="button"
+                className="rehearseCountdown"
+                aria-label={`Starting in ${countdown}. Cancel`}
+                onClick={session.cancel}
+              >
+                <b key={countdown}>{countdown}</b>
+                <span>Tap to cancel</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
       <div className="rehearseBottom">

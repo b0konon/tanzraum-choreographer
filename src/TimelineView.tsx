@@ -25,6 +25,7 @@ import {
 import { planBoundary, type BoundaryKind } from "./boundaries";
 import { BoundaryHandles } from "./BoundaryHandles";
 import { LoopBar } from "./LoopControls";
+import { CueLayer } from "./CueLayer";
 import { MarkerLayer } from "./MarkerLayer";
 import type { Formation, Routine } from "./model";
 import { Button, type SymbolName } from "./shared";
@@ -973,6 +974,7 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
           width={width}
           total={total}
         />
+        <CueLayer cues={data.cues} view={view} width={width} total={total} />
         <Wave view={view} width={width} hidden={silent} />
         <Blocks forms={draft?.forms ?? data.forms} index={index} view={view} />
         {zoomed && (

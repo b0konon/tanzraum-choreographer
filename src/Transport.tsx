@@ -10,6 +10,7 @@ import {
   open,
   changeTrack,
 } from "./editor";
+import { CueControls } from "./CueControls";
 import { LoopControls } from "./LoopControls";
 import { MarkerControls } from "./MarkerControls";
 import { runPlayback, togglePlay } from "./rehearsal";
@@ -136,7 +137,10 @@ export function Transport() {
             probe.src = url;
           }}
         />
-        <MarkerControls />
+        <div className="songTools">
+          <MarkerControls />
+          <CueControls />
+        </div>
         <div className="controls">
           <LoopControls />
           <Button

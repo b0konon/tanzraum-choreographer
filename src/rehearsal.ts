@@ -33,11 +33,12 @@ export function toggleFormationLoop() {
   set({ loop: !get().loop, rangeLoop: false });
 }
 
-function bounds() {
-  const { rangeLoop, loopA, loopB, loop, index } = get();
+/** What playback repeats, if anything. */
+export function bounds(state = get()) {
+  const { rangeLoop, loopA, loopB, loop, index, data } = state;
   if (rangeLoop && loopA !== null && loopB !== null)
     return { a: loopA, b: loopB };
-  if (loop) return { a: start(index), b: start(index + 1) };
+  if (loop) return { a: start(index, data), b: start(index + 1, data) };
 }
 
 export function togglePlay() {

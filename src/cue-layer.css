@@ -1,0 +1,28 @@
+:root {
+  /* Apart from the playhead, the A–B loop and the sections. */
+  --cue: #1769b5;
+}
+[data-theme="dark"] {
+  --cue: #7cb8f5;
+}
+/* Only there for songs with cues. The scrubber on top takes all pointers. */
+#cueLane {
+  padding: 1px 0 3px;
+  pointer-events: none;
+}
+.cueRow {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+}
+.cueRow + .cueRow {
+  margin-top: 1px;
+}
+.cueRow i {
+  position: absolute;
+  height: 100%;
+  border-radius: 2px;
+  /* A gap between cues that follow each other. */
+  border-right: 1px solid var(--surface);
+  background: var(--cue);
+}

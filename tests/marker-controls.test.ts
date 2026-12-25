@@ -8,10 +8,10 @@ import {
   MarkerForm,
   MarkerList,
   newDraft,
-  parseTime,
   type Draft,
 } from "../src/MarkerControls";
 import { sample, type SongMarker } from "../src/model";
+import { parseTime } from "../src/SongTime";
 
 const at = (value: number) => ({ text: String(value), value });
 const draft = (part: Partial<Draft> = {}): Draft => ({

@@ -14,15 +14,20 @@ import {
   start as formationStart,
   useEditor,
 } from "./editor";
-import { nudge } from "./Dialogs";
+import { showCues } from "./CueControls";
 import { deleteMarker, jumpMarker, loopMarker, saveMarker } from "./markers";
 import type { SongMarker } from "./model";
 import { Button } from "./shared";
+import {
+  entry,
+  showTime,
+  SongTimeField,
+  timeProblem,
+  type TimeEntry,
+} from "./SongTime";
 import "./marker-controls.css";
 
 type Kind = "Bookmark" | "Section";
-/** What the field shows, and the exact time behind it. */
-export type TimeEntry = { text: string; value: number };
 export type Draft = {
   id?: string;
   kind: Kind;
@@ -32,21 +37,6 @@ export type Draft = {
 };
 type Field = "name" | "start" | "end";
 type Problem = { field: Field; text: string };
-
-const showTime = (t: number) => fineClock(t, 2).replace(/0$/, "");
-const entry = (value: number): TimeEntry => ({ text: showTime(value), value });
-
-/** Reads 1:23.4 or plain seconds, with a point or a comma. */
-export function parseTime(text: string) {
-  const match = text
-    .trim()
-    .replace(",", ".")
-    .match(/^(?:(\d+):)?(\d+\.?\d*|\.\d+)$/);
-  if (!match) return NaN;
-  const seconds = Number(match[2]);
-  if (match[1] === undefined) return seconds;
-  return seconds < 60 ? Number(match[1]) * 60 + seconds : NaN;
-}
 
 /** Says which field to fix and how. Core has the final say on saving. */
 export function findProblem(
@@ -62,11 +52,8 @@ export function findProblem(
   ];
   if (kind === "Section") fields.push(["end", stop.value, previous?.end]);
   for (const [field, value, saved] of fields) {
-    if (!Number.isFinite(value))
-      return { field, text: "Enter a time like 1:23.4, or seconds like 83.4." };
-    // A marker left beyond a shortened routine keeps its times until changed.
-    if (value > total && value !== saved)
-      return { field, text: `The timeline ends at ${showTime(total)}.` };
+    const text = timeProblem(value, total, saved);
+    if (text) return { field, text };
   }
   if (kind === "Section" && stop.value - start.value < 0.1 - 1e-9)
     return {
@@ -229,8 +216,7 @@ export function MarkerForm({
   onDelete: (marker: SongMarker) => void;
 }) {
   const markers = useEditor((s) => s.data.markers),
-    total = useEditor(end),
-    time = useEditor((s) => s.time);
+    total = useEditor(end);
   const [draft, change] = useState(initial),
     [tried, attempt] = useState(false),
     [refusal, refuse] = useState("");
@@ -269,62 +255,16 @@ export function MarkerForm({
       draft.id ?? get().data.markers?.find((m) => !known.has(m.id))?.id ?? "",
     );
   }
-  const guidance = (field: Field) =>
-    problem?.field === field && (
-      <p className="markerError" id={field + "Problem"} role="alert">
-        {problem.text}
-      </p>
-    );
-  const wrong = (field: Field) =>
-    problem?.field === field && {
-      "aria-invalid": true,
-      "aria-describedby": field + "Problem",
-    };
-  const timeField = (key: "start" | "end", id: string, label: string) => {
-    const step = (by: number) => {
-      const { value } = draft[key];
-      if (Number.isFinite(value))
-        update({
-          [key]: entry(Number(nudge(String(value), by, "0", String(total)))),
-        });
-    };
-    return (
-      <div>
-        <label htmlFor={id}>{label}</label>
-        <div className="stepper">
-          <Button aria-label={`Decrease ${label} by 0.1`} onClick={() => step(-0.1)}>
-            −
-          </Button>
-          <input
-            id={id}
-            inputMode="decimal"
-            autoComplete="off"
-            value={draft[key].text}
-            {...wrong(key)}
-            onChange={({ target: { value: text } }) =>
-              update({ [key]: { text, value: parseTime(text) } })
-            }
-            onKeyDown={(e) => {
-              if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-              e.preventDefault();
-              step(e.key === "ArrowUp" ? 0.1 : -0.1);
-            }}
-          />
-          <Button aria-label={`Increase ${label} by 0.1`} onClick={() => step(0.1)}>
-            +
-          </Button>
-        </div>
-        <Button
-          className="usePlayhead"
-          aria-label={`Set ${label} to the playhead, ${fineClock(time)}`}
-          onClick={() => update({ [key]: entry(time) })}
-        >
-          Use playhead
-        </Button>
-        {guidance(key)}
-      </div>
-    );
-  };
+  const nameProblem = problem?.field === "name" ? problem.text : null;
+  const timeField = (key: "start" | "end", id: string, label: string) => (
+    <SongTimeField
+      id={id}
+      label={label}
+      value={draft[key]}
+      problem={problem?.field === key ? problem.text : undefined}
+      onChange={(value) => update({ [key]: value })}
+    />
+  );
   return (
     <form
       id="markerForm"
@@ -369,10 +309,17 @@ export function MarkerForm({
           autoComplete="off"
           enterKeyHint="done"
           value={draft.name}
-          {...wrong("name")}
+          {...(nameProblem && {
+            "aria-invalid": true,
+            "aria-describedby": "nameProblem",
+          })}
           onChange={(e) => update({ name: e.target.value })}
         />
-        {guidance("name")}
+        {nameProblem && (
+          <p className="markerError" id="nameProblem" role="alert">
+            {nameProblem}
+          </p>
+        )}
       </div>
       <div className="markerTimes">
         {timeField("start", "markerStart", section ? "Start" : "Time")}
@@ -416,7 +363,8 @@ function MarkerDialog({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
-    focusNext = useRef("");
+    focusNext = useRef(""),
+    cues = useEditor((s) => s.data.cues?.length ?? 0);
   const [draft, edit] = useState<Draft | null>(null),
     [notice, notify] = useState<{ text: string; undo?: boolean } | null>(null);
   useLayoutEffect(() => {
@@ -513,6 +461,18 @@ function MarkerDialog({
           onEdit={(marker) => begin(editDraft(marker))}
           onDone={close}
         />
+      )}
+      {!draft && (
+        <Button
+          id="openCues"
+          symbol="message-square"
+          onClick={() => {
+            close();
+            showCues(true);
+          }}
+        >
+          Step cues{cues > 0 && ` (${cues})`}
+        </Button>
       )}
       <div className="markerNotice">
         <p role="status">{notice?.text}</p>

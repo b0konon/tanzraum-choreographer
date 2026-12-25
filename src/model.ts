@@ -23,6 +23,14 @@ export interface Formation {
   duration: number;
   travel: number;
 }
+export interface StepCue {
+  id: string;
+  text: string;
+  start: number; // Absolute song seconds, inclusive.
+  end: number; // Exclusive.
+  target: "all" | { dancer: number } | { group: string };
+}
+
 export interface SongMarker {
   id: string;
   name: string;
@@ -92,11 +100,23 @@ export interface Routine {
   obstacles?: Obstacle[];
   groups?: DancerGroup[]; // Shared by all formations. Absent means none.
   markers?: SongMarker[];
+  cues?: StepCue[];
   title: string;
   stage?: Stage;
   dancers: { name: string; color: string }[];
   forms: Formation[];
 }
+
+export function pruneGroupCues(data: Routine) {
+  if (!data.cues) return;
+  const ids = new Set(data.groups?.map(({ id }) => id));
+  data.cues = data.cues.filter(
+    ({ target }) =>
+      target === "all" || !("group" in target) || ids.has(target.group),
+  );
+  if (!data.cues.length) delete data.cues;
+}
+
 export function removeDancer(data: Routine, i: number) {
   data.dancers.splice(i, 1);
   for (const form of data.forms) {
@@ -117,6 +137,16 @@ export function removeDancer(data: Routine, i: number) {
     }))
     .filter((group) => group.members.length);
   if (!data.groups?.length) delete data.groups;
+  if (data.cues) {
+    data.cues = data.cues.filter((cue) => {
+      const { target } = cue;
+      if (target === "all" || !("dancer" in target)) return true;
+      if (target.dancer === i) return false;
+      if (target.dancer > i) cue.target = { dancer: target.dancer - 1 };
+      return true;
+    });
+    pruneGroupCues(data);
+  }
 }
 
 export interface Project {

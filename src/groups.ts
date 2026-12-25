@@ -1,5 +1,5 @@
 import { edit, get } from "./editor";
-import { groupError, type DancerGroup } from "./model";
+import { groupError, pruneGroupCues, type DancerGroup } from "./model";
 
 export const sameMembers = (a: number[], b: number[]) =>
   a.length === b.length && a.every((member, i) => member === b[i]);
@@ -42,5 +42,6 @@ export function deleteGroup(id: string) {
   edit((data) => {
     data.groups = data.groups?.filter((group) => group.id !== id);
     if (!data.groups?.length) delete data.groups;
+    pruneGroupCues(data);
   }, "playhead");
 }
