@@ -357,6 +357,17 @@ Tap **Export** and choose a format. PDFs and images never include music and can'
 
 For each formation, a personal PDF says when the dancer leaves and arrives, enters, exits or holds. It also lists every step cue that overlaps the formation and is for the dancer, a group they belong to or everyone, with its start and end times. Cues that overlap each other are all listed. One that runs into the next formation is listed there again, marked **From previous formation**. Cues after the last formation appear with it, marked **After final formation**. Cues for other dancers and groups are left out. Below the menu, the dialog shows how many step cues the chosen dancer has. The other PDF layouts and images don't include step cues.
 
+#### Rehearsal plan PDFs
+
+A saved rehearsal plan prints as an A4 checklist for that session. It's made from the plan itself, not from the **Export** formats above.
+
+- The first page has the plan's title, its date with the weekday, the routine's title and how many items are done.
+- Every item has a checkbox, ticked if it's already done. Open boxes can be ticked by hand on paper.
+- An item with a time range shows it below the text, such as **Song 0:16.00 – 0:24.50**. These are times in the song, not times of day.
+- The plan's notes follow the checklist. Formation notes, diagrams and step cues aren't included.
+
+Long titles, items and notes wrap, and the list continues on as many pages as it needs. Items stay in one piece unless one is longer than a page. The PDF shows the plan as it was when you made it, so make a new one after changing or ticking items. Filenames start with the date, such as `2026-12-31 - Clean the chorus - Midnight Motion.pdf`.
+
 #### Personal PDFs for the whole cast
 
 Make everyone's cue sheets in one go instead of exporting them one at a time.

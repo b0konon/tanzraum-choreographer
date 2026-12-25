@@ -23,6 +23,68 @@ export interface Formation {
   duration: number;
   travel: number;
 }
+export interface PlanItem {
+  text: string;
+  done: boolean;
+  start?: number; // Paired absolute song times, independent of routine length.
+  end?: number;
+}
+
+export interface RehearsalPlan {
+  id: string;
+  date: string;
+  title: string;
+  notes: string;
+  items: PlanItem[];
+}
+
+// Build a fresh snapshot for both imported plans and editor drafts.
+export function normalizePlan(plan: RehearsalPlan): RehearsalPlan | string {
+  const { id, date, title, notes, items } = plan;
+  if (
+    typeof date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    date.startsWith("0000") ||
+    !Number.isFinite(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date
+  )
+    return "Enter a valid rehearsal date.";
+  if (typeof title !== "string" || !title.trim() || title.trim().length > 100)
+    return "Enter a title between 1 and 100 characters.";
+  if (typeof notes !== "string" || notes.length > 3000)
+    return "Use at most 3000 characters for notes.";
+  if (!Array.isArray(items) || items.length > 100)
+    return "Use at most 100 checklist items.";
+
+  const checklist: PlanItem[] = [];
+  for (const item of items) {
+    if (
+      typeof item?.text !== "string" ||
+      !item.text.trim() ||
+      item.text.trim().length > 300
+    )
+      return "Enter between 1 and 300 characters for each checklist item.";
+    const { done, start, end } = item;
+    if (typeof done !== "boolean") return "Invalid checklist status.";
+    const entry: PlanItem = { text: item.text.trim(), done };
+    if (start !== undefined || end !== undefined) {
+      if (
+        start === undefined ||
+        !Number.isFinite(start) ||
+        start < 0 ||
+        end === undefined ||
+        !Number.isFinite(end) ||
+        end - start < 0.1 - 1e-9
+      )
+        return "Choose a non-negative start and an end at least 0.1 seconds later.";
+      entry.start = start;
+      entry.end = end;
+    }
+    checklist.push(entry);
+  }
+  return { id, date, title: title.trim(), notes, items: checklist };
+}
+
 export interface StepCue {
   id: string;
   text: string;
@@ -109,6 +171,7 @@ export interface Routine {
   markers?: SongMarker[];
   counts?: CountMarker[]; // Ordered by time, one marker per instant.
   cues?: StepCue[];
+  plans?: RehearsalPlan[];
   title: string;
   stage?: Stage;
   dancers: { name: string; color: string }[];

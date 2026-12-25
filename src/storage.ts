@@ -8,6 +8,7 @@ import {
   directions,
   groupError,
   markerError,
+  normalizePlan,
   type DancerGroup,
   type Routine,
   type Row,
@@ -339,6 +340,19 @@ export function validateRoutine(p: Routine) {
       cue.text = cue.text.trim();
     }
     p.cues.sort((a, b) => a.start - b.start);
+  }
+  if (p.plans !== undefined) {
+    if (!Array.isArray(p.plans)) throw Error("Invalid rehearsal plans.");
+    const ids = new Set<string>();
+    p.plans = Array.from(p.plans, (plan) => {
+      if (typeof plan?.id !== "string" || !plan.id.trim() || ids.has(plan.id))
+        throw Error("Invalid rehearsal plan ID.");
+      ids.add(plan.id);
+      const result = normalizePlan(plan);
+      if (typeof result === "string")
+        throw Error("Invalid rehearsal plan. " + result);
+      return result;
+    });
   }
   return p;
 }

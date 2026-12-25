@@ -7,6 +7,8 @@ export const icons = {
     '<path d="M7 4H4v16h3" />\n  <path d="M11 7h9" />\n  <path d="M11 12h9" />\n  <path d="M11 17h9" />',
   scissors:
     '<circle cx="6" cy="6" r="3" />\n  <path d="M8.12 8.12 12 12" />\n  <path d="M20 4 8.12 15.88" />\n  <circle cx="6" cy="18" r="3" />\n  <path d="M14.8 14.8 20 20" />',
+  "calendar-check":
+    '<path d="M8 2v4" />\n  <path d="M16 2v4" />\n  <rect width="18" height="18" x="3" y="4" rx="2" />\n  <path d="M3 10h18" />\n  <path d="m9 16 2 2 4-4" />',
   "clipboard-paste":
     '<path d="M11 14h10" />\n  <path d="M16 4h2a2 2 0 0 1 2 2v1.344" />\n  <path d="m17 18 4-4-4-4" />\n  <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113" />\n  <rect x="8" y="2" width="8" height="4" rx="1" />',
   "monitor-play":

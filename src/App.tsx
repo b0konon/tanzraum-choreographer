@@ -38,9 +38,11 @@ import { RangeButton, RangeDialog } from "./RangeTools";
 import { ObstacleLayer } from "./ObstacleLayer";
 import { ObstacleButton, ObstacleDialog } from "./ObstacleEditor";
 import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
+import { PlanDialog, PlansButton } from "./PlanDialog";
 import { BackdropImage, gridStep, StageGrid } from "./StageBackdrop";
 
 type Opener = { onRehearse: (from: HTMLButtonElement) => void };
+type PlansOpener = { onPlans: (from: HTMLButtonElement) => void };
 type RangeOpener = { onRange: (from: HTMLButtonElement) => void };
 type ObstacleOpener = { onObstacles: (from: HTMLButtonElement) => void };
 type BackgroundOpener = { onBackground: (from: HTMLButtonElement) => void };
@@ -58,7 +60,7 @@ function RehearseButton({ onRehearse, ...props }: Opener & { id: string }) {
     </Button>
   );
 }
-function Header({ onRehearse }: Opener) {
+function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
   const title = useEditor((s) => s.data.title),
     status = useEditor((s) => s.status),
     undo = useEditor((s) => s.past.length),
@@ -106,6 +108,7 @@ function Header({ onRehearse }: Opener) {
         {status}
       </span>
       <div className="space" />
+      <PlansButton id="plans" onOpen={onPlans} />
       <RehearseButton id="rehearse" onRehearse={onRehearse} />
       <Button
         id="theme"
@@ -207,10 +210,11 @@ function Sidebar({ onRange }: RangeOpener) {
 }
 function Stage({
   onRehearse,
+  onPlans,
   onRange,
   onObstacles,
   onBackground,
-}: Opener & RangeOpener & ObstacleOpener & BackgroundOpener) {
+}: Opener & PlansOpener & RangeOpener & ObstacleOpener & BackgroundOpener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     paths = useEditor((s) => s.paths),
@@ -311,6 +315,7 @@ function Stage({
               <div className="space" />
               {/* Only shown where the formation list and header aren't. */}
               <RangeButton id="rangeShort" onOpen={onRange} />
+              <PlansButton id="plansShort" onOpen={onPlans} />
               <RehearseButton id="rehearseShort" onRehearse={onRehearse} />
               <Button
                 id="selectDancers"
@@ -520,16 +525,18 @@ export function App() {
     [ranging, range] = useState(false),
     [placing, placeObstacles] = useState(false),
     [picturing, editBackground] = useState(false),
+    [planning, plan] = useState(false),
     opener = useRef<HTMLButtonElement>(null),
     rangeOpener = useRef<HTMLButtonElement>(null),
     obstacleOpener = useRef<HTMLButtonElement>(null),
-    backgroundOpener = useRef<HTMLButtonElement>(null);
+    backgroundOpener = useRef<HTMLButtonElement>(null),
+    planOpener = useRef<HTMLButtonElement>(null);
   usePlayback();
   useEffect(() => {
     if (!rehearsing) opener.current?.focus();
   }, [rehearsing]);
   useEffect(() => {
-    if (rehearsing || ranging || placing || picturing) return;
+    if (rehearsing || ranging || placing || picturing || planning) return;
     function keys(e: KeyboardEvent) {
       const { busy, panel, index } = get();
       if (busy || panel !== null || e.target instanceof HTMLInputElement)
@@ -547,7 +554,7 @@ export function App() {
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [rehearsing, ranging, placing, picturing]);
+  }, [rehearsing, ranging, placing, picturing, planning]);
   useEffect(() => {
     document.body.inert = busy;
   }, [busy]);
@@ -567,15 +574,20 @@ export function App() {
     backgroundOpener.current = from;
     editBackground(true);
   };
+  const onPlans = (from: HTMLButtonElement) => {
+    planOpener.current = from;
+    plan(true);
+  };
   return (
     <>
       {/* Hiding keeps the editor's view as it was but stops its shortcuts. */}
       <Activity mode={rehearsing ? "hidden" : "visible"}>
-        <Header onRehearse={onRehearse} />
+        <Header onRehearse={onRehearse} onPlans={onPlans} />
         <main>
           <Sidebar onRange={onRange} />
           <Stage
             onRehearse={onRehearse}
+            onPlans={onPlans}
             onRange={onRange}
             onObstacles={onObstacles}
             onBackground={onBackground}
@@ -597,6 +609,9 @@ export function App() {
             opener={backgroundOpener}
             onClose={() => editBackground(false)}
           />
+        )}
+        {planning && (
+          <PlanDialog opener={planOpener} onClose={() => plan(false)} />
         )}
       </Activity>
       {rehearsing && <RehearsalView onExit={() => rehearse(false)} />}
