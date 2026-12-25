@@ -1,0 +1,214 @@
+.presetViews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--preview);
+}
+.presetViews button {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--control);
+}
+.presetViews button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #24234026;
+}
+.presets {
+  display: grid;
+  gap: 10px;
+}
+.presets > *,
+.presetDetails > * {
+  min-width: 0;
+}
+.presets h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  outline: none;
+}
+.presets p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.presets b {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.presets button {
+  min-height: 44px;
+}
+.presetSave {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.presetName {
+  flex: 1;
+  min-width: 0;
+}
+.presetName input {
+  min-height: 44px;
+}
+.presetName input[aria-invalid] {
+  border-color: var(--danger);
+}
+#savePreset {
+  flex: none;
+  /* Level with the input, below its label. */
+  margin-top: 21px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.presets .presetProblem {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+.presetName .presetProblem {
+  margin-top: 5px;
+}
+.presets .presetNotice {
+  font-size: 13px;
+  color: var(--accent);
+}
+/* Kept in the page while empty so screen readers announce new text. */
+.presetNotice:empty {
+  position: absolute;
+}
+.presetUnread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.presetUnread button {
+  flex: none;
+  color: var(--accent);
+}
+.presets .presetEmpty {
+  padding: 16px;
+  border: 1px dashed var(--input-edge);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--muted);
+}
+.presetList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.presetList > li {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.presetToggle {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: normal;
+}
+.presetToggle > svg {
+  flex: none;
+  color: var(--accent);
+}
+.presetToggle > svg + svg {
+  width: 64px;
+  height: 46px;
+  border-radius: 6px;
+  background: var(--preview);
+}
+.presetToggle span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.presetToggle em {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 450;
+  color: var(--muted);
+}
+.presetDetails {
+  display: grid;
+  gap: 12px;
+  padding: 4px 12px 12px;
+}
+.presetPreview {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.presetPreview > * {
+  min-width: 0;
+}
+.presetPreview > svg {
+  width: 100%;
+  height: 170px;
+  border-radius: 8px;
+  background: var(--floor);
+}
+.presetPreview button {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.presetActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.presetActions button {
+  flex: 1 1 auto;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+.presetActions .primary {
+  border-color: transparent;
+}
+.presetName + .presetActions {
+  margin-top: 10px;
+}
+.presetConfirm {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--preview);
+}
+.presetConfirm p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.presetConfirm button {
+  background-color: var(--surface);
+}
+@media (max-width: 540px) {
+  .presetSave {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #savePreset {
+    margin-top: 0;
+  }
+  .presetPreview {
+    gap: 10px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .presetPreview > svg {
+    height: 130px;
+  }
+}

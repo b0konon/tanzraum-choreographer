@@ -41,7 +41,36 @@ export function markerError({ name, start, end }: Omit<SongMarker, "id">) {
   return null;
 }
 
+export interface DancerGroup {
+  id: string;
+  name: string;
+  members: number[]; // Roster positions in the order they were selected.
+}
+
+/** Checks a group against the cast and the routine's other groups. */
+export function groupError(
+  { name, members }: Omit<DancerGroup, "id">,
+  dancers: number,
+  others: DancerGroup[] = [],
+) {
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 80)
+    return "Enter a name between 1 and 80 characters.";
+  const key = (value: string) => value.trim().normalize().toLowerCase();
+  if (others.some((group) => key(group.name) === key(name)))
+    return "Another group already has that name.";
+  if (!Array.isArray(members) || !members.length)
+    return "Select at least one dancer.";
+  if (
+    new Set(members).size !== members.length ||
+    // Not every(), which skips the holes in a sparse array.
+    [...members].some((i) => !Number.isInteger(i) || i < 0 || i >= dancers)
+  )
+    return "Choose each dancer once from the current cast.";
+  return null;
+}
+
 export interface Routine {
+  groups?: DancerGroup[]; // Shared by all formations. Absent means none.
   markers?: SongMarker[];
   title: string;
   stage?: Stage;
@@ -58,6 +87,16 @@ export function removeDancer(data: Routine, i: number) {
     form.wings?.splice(i, 1);
     form.facing?.splice(i, 1);
   }
+  // Later dancers move up one place. A group without members goes away.
+  data.groups = data.groups
+    ?.map((group) => ({
+      ...group,
+      members: group.members
+        .filter((member) => member !== i)
+        .map((member) => (member > i ? member - 1 : member)),
+    }))
+    .filter((group) => group.members.length);
+  if (!data.groups?.length) delete data.groups;
 }
 
 export interface Project {

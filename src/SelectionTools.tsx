@@ -19,6 +19,7 @@ import {
 } from "./selection";
 import type { Facing, Formation, Point, Stage, Wing } from "./model";
 import { setWing } from "./wings";
+import { GroupPicker } from "./GroupTools";
 import { RipplePicker } from "./RippleTools";
 import "./group-tools.css";
 
@@ -583,6 +584,18 @@ export function useSelection(
   ) : active ? (
     <div className="selectionBar" role="group" aria-label="Selection tools">
       <strong aria-live="polite">{visible.length} selected</strong>
+      <GroupPicker
+        form={form}
+        ids={selected}
+        disabled={!!drag}
+        onRecall={(members) => {
+          // Only the selection changes. Position tools still skip dancers
+          // who are locked or waiting in a wing here.
+          select(index);
+          set({ highlight: [] });
+          choose(members);
+        }}
+      />
       <div className="groupActions">
         <Button
           onClick={() => choose(all)}

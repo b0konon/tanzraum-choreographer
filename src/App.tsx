@@ -312,7 +312,7 @@ function Stage({ onRehearse, onRange }: Opener & RangeOpener) {
               </Button>
               <Button
                 id="suggest"
-                title="Suggest next formation"
+                title="Suggest next formation or use a preset"
                 symbol="sparkles"
                 onClick={() => open("suggest")}
               >

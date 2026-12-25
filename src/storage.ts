@@ -3,7 +3,9 @@ import Dexie from "dexie";
 import * as zip from "fflate";
 import {
   directions,
+  groupError,
   markerError,
+  type DancerGroup,
   type Routine,
   type Row,
   type Project,
@@ -256,6 +258,21 @@ export function validateRoutine(p: Routine) {
       marker.name = marker.name.trim();
     }
     p.markers.sort((a, b) => a.start - b.start);
+  }
+  if (p.groups !== undefined) {
+    if (!Array.isArray(p.groups)) throw Error("Invalid dancer groups.");
+    const checked: DancerGroup[] = [];
+    for (const group of p.groups) {
+      if (
+        typeof group?.id !== "string" ||
+        !group.id.trim() ||
+        checked.some(({ id }) => id === group.id) ||
+        groupError(group, p.dancers.length, checked)
+      )
+        throw Error("Invalid dancer group.");
+      group.name = group.name.trim();
+      checked.push(group);
+    }
   }
   return p;
 }

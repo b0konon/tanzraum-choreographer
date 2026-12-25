@@ -23,6 +23,7 @@ import { SplitField } from "./SplitTools";
 import { library, type Crew } from "./storage";
 import { CrewManager } from "./CrewManager";
 import { CrewPicker } from "./CrewPicker";
+import { PresetLibrary } from "./PresetLibrary";
 import { newRoutine, numberedDancers } from "./newRoutine";
 
 type Report = ReturnType<typeof inspectMove>["issues"][];
@@ -232,6 +233,34 @@ function TimeField({
     </div>
   );
 }
+function SuggestViews({
+  saved,
+  show,
+}: {
+  saved: boolean;
+  show: (saved: boolean) => void;
+}) {
+  return (
+    <div className="presetViews" role="group" aria-label="Formation source">
+      <Button
+        id="suggestedShapes"
+        symbol="sparkles"
+        aria-pressed={!saved}
+        onClick={() => show(false)}
+      >
+        Suggested
+      </Button>
+      <Button
+        id="savedPresets"
+        symbol="bookmark"
+        aria-pressed={saved}
+        onClick={() => show(true)}
+      >
+        My presets
+      </Button>
+    </div>
+  );
+}
 function Suggest() {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
@@ -241,7 +270,8 @@ function Suggest() {
       String(f.travel || Math.min(3, f.duration)),
     ),
     [name, choose] = useState(""),
-    [play, replay] = useState(0);
+    [play, replay] = useState(0),
+    [saved, show] = useState(false);
   const travel = Number(value);
   function retime(value: string) {
     travelTime(value);
@@ -254,10 +284,22 @@ function Suggest() {
       ),
     [data, f, travel],
   );
+  // Every view is a Modal here, so switching keeps the dialog open and focused.
+  const views = <SuggestViews saved={saved} show={show} />;
+  if (saved)
+    return (
+      <Modal title="Formation presets" wide>
+        {views}
+        <PresetLibrary />
+      </Modal>
+    );
   if (!choices.length)
     return (
-      <Modal title="Suggest next formation">
-        Bring at least one dancer onstage to see suggestions.
+      <Modal title="Suggest next formation" wide>
+        {views}
+        <p className="hint">
+          Bring at least one dancer onstage to see suggestions.
+        </p>
       </Modal>
     );
   const onstage = (_: unknown, i: number) => !f.wings?.[i];
@@ -282,6 +324,7 @@ function Suggest() {
         }, index + 1)
       }
     >
+      {views}
       <div className="suggestHead">
         <div id="preview">
           <Mini

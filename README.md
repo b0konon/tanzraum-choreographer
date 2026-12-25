@@ -306,6 +306,19 @@ Set the stage width and depth in metres when creating a project, or tap the dime
 
 Grid squares represent 1 m by default, with a different scale for unusually small or large stages. Drag a marker to see its center measured from the left edge as viewed on screen and from the front edge nearest the audience.
 
+## Formation presets
+
+Save a formation's positions once and reuse them in any project on this device. Tap **Suggest** (sparkles on small screens), then **My presets**:
+
+- **Save:** type a name and tap **Save preset** or press Enter. It keeps the positions of the unlocked dancers onstage in the current formation. Locked dancers and those in a wing are left out. A preset holds 1 to 60 positions. Names can have up to 80 characters, and two presets can't share a name, even with different capitals.
+- **Preview:** tap a preset to see it in the current formation. **Preview** plays the move from the current positions.
+- **Apply to current formation:** gives each unlocked dancer onstage one of the saved positions, keeping trips short. Only positions change. Locked and waiting dancers, facings, notes, times and paths stay as they are. It takes one undo step.
+- **Rename** changes only the name. **Delete** removes the preset after you confirm. Undo doesn't cover either.
+
+The number of saved positions must match the number of unlocked dancers onstage. If it doesn't, the preset shows both numbers and suggests how to fix it, such as locking a dancer or bringing one back from a wing.
+
+Positions are stored as percentages of the floor, so a preset stretches to fit a stage of another shape. Check the routine warnings after applying one. Presets don't store names, colors or who stood where. They are saved in this browser on this device and aren't included in exported files, so clearing site data removes them. Formations keep their positions when you change or delete a preset.
+
 ## Smart formations and rehearsal checks
 
 Tap **Suggest** (sparkles on small screens) to see shapes for your current cast. Each suggestion assigns dancers to minimize the sum of squared travel distances. The list favors fewer warnings, then distinct shapes and shorter trips. Preview or adjust travel time before inserting. The travel time comes out of the current formation's duration. The inserted formation inherits that duration, shifting later cues. Undo restores the previous timing and positions.
