@@ -11,7 +11,7 @@ import {
 } from "./canvasText";
 import { clock, fineClock, start } from "./editor";
 import { stageSettings } from "./formations";
-import type { Facing, Point, Routine } from "./model";
+import type { Facing, Obstacle, Point, Routine } from "./model";
 import { pathPoint } from "./paths";
 import { staysOff } from "./selection";
 import { wingPoint } from "./wings";
@@ -22,6 +22,7 @@ export type DiagramOptions = { focus: number | null; paths: boolean };
 
 const muted = "#565870",
   accent = "#5a35d6",
+  zone = "#a3243b",
   white = "#ffffff";
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
@@ -170,6 +171,141 @@ function placeLabels(
   return best!;
 }
 
+function outline(ctx: Context, shape: Obstacle["shape"], b: Box) {
+  ctx.beginPath();
+  if (shape === "rect") ctx.rect(b.x, b.y, b.width, b.height);
+  else
+    ctx.ellipse(
+      b.x + b.width / 2,
+      b.y + b.height / 2,
+      b.width / 2,
+      b.height / 2,
+      0,
+      0,
+      2 * Math.PI,
+    );
+}
+
+// Props are solid and zones hatched, so they differ without color too.
+function drawObjects(
+  ctx: Context,
+  objects: (Obstacle & { box: Box })[],
+  floor: Box,
+  unit: number,
+) {
+  if (!objects.length) return;
+  ctx.save();
+  outline(ctx, "rect", floor);
+  ctx.clip();
+  for (const { kind, shape, box } of objects) {
+    if (kind === "prop") {
+      outline(ctx, shape, box);
+      ctx.fillStyle = "#d3d5e0";
+      ctx.fill();
+    } else {
+      ctx.save();
+      outline(ctx, shape, box);
+      ctx.clip();
+      ctx.beginPath();
+      for (let x = 0; x < box.width + box.height; x += unit * 1.1) {
+        ctx.moveTo(box.x + x, box.y);
+        ctx.lineTo(box.x + x - box.height, box.y + box.height);
+      }
+      ctx.strokeStyle = "#e2a3ae";
+      ctx.lineWidth = unit * 0.16;
+      ctx.stroke();
+      ctx.restore();
+    }
+    outline(ctx, shape, box);
+    ctx.strokeStyle = kind === "prop" ? muted : zone;
+    ctx.lineWidth = unit * 0.24;
+    ctx.setLineDash(kind === "prop" ? [] : [unit * 0.7, unit * 0.55]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+// Names objects on the floor, away from the markers where there is room.
+// Returns circles covering the names, for the dancers' own to avoid.
+function nameObjects(
+  ctx: Context,
+  objects: (Obstacle & { box: Box })[],
+  floor: Box,
+  size: number,
+  markers: [number, number, number][],
+) {
+  const taken: [number, number, number][] = [];
+  setFont(ctx, size, 650);
+  const pad = size * 0.3,
+    room = floor.width - 2 * pad;
+  for (const { name, kind, box } of objects) {
+    const { lines } = wrapText(
+      ctx,
+      name,
+      Math.min(
+        room,
+        Math.max(
+          box.width - size * 0.5,
+          room * 0.18,
+          Math.min(widestWord(ctx, name) + 1, room * 0.3),
+        ),
+      ),
+      2,
+    );
+    const w = Math.max(...lines.map((line) => ctx.measureText(line).width)),
+      h = lines.length * size * 1.15,
+      x = clamp(
+        box.x + box.width / 2,
+        floor.x + pad + w / 2,
+        floor.x + floor.width - pad - w / 2,
+      ),
+      middle = box.y + box.height / 2,
+      inner = box.height / 2 - h / 2 - pad,
+      outer = box.height / 2 + h / 2 + pad,
+      down = middle < floor.y + floor.height / 2 ? 1 : -1;
+    const circles = (y: number) =>
+      lines.flatMap((_, row) => {
+        const count = Math.max(1, Math.ceil(w / size));
+        return Array.from({ length: count }, (_, k): [number, number, number] => [
+          x - w / 2 + ((k + 0.5) * w) / count,
+          y - h / 2 + (row + 0.5) * size * 1.15,
+          size * 0.6,
+        ]);
+      });
+    let best = { cost: Infinity, y: middle, spots: circles(middle) };
+    for (const shift of [
+      ...(inner >= 0 ? [0, -inner, inner] : []),
+      down * outer,
+      -down * outer,
+    ]) {
+      const y = clamp(
+          middle + shift,
+          floor.y + pad + h / 2,
+          floor.y + floor.height - pad - h / 2,
+        ),
+        spots = circles(y);
+      const cost = spots.filter(([a, b, c]) =>
+        [...markers, ...taken].some(
+          ([p, q, r]) => Math.hypot(a - p, b - q) < c + r,
+        ),
+      ).length;
+      if (cost < best.cost) best = { cost, y, spots };
+    }
+    taken.push(...best.spots);
+    ctx.strokeStyle = white;
+    ctx.lineWidth = size * 0.4;
+    ctx.textAlign = "center";
+    lines.forEach((line, row) => {
+      const y = best.y - h / 2 + (row + 0.5) * size * 1.15;
+      setDirection(ctx, line);
+      ctx.strokeText(line, x, y);
+      text(ctx, line, x, y, kind === "prop" ? ink : zone);
+    });
+  }
+  return taken;
+}
+
 /** Draws the stage only, contained in the box. Leaves the context as it was. */
 export function drawFormation(
   ctx: CanvasRenderingContext2D,
@@ -202,7 +338,7 @@ export function drawFormation(
 
 function drawStage(
   ctx: Context,
-  { dancers, forms, stage }: Routine,
+  { dancers, forms, stage, obstacles: objects = [] }: Routine,
   index: number,
   box: Box,
   options: DiagramOptions,
@@ -261,6 +397,23 @@ function drawStage(
     ctx.lineTo(right, floorY + y * scale);
   }
   ctx.stroke();
+  const floor = { x: left, y: floorY, width: floorW, height: floorH };
+  const fixtures = objects.map((object) => {
+    const [x, y] = px([
+      object.x - object.width / 2,
+      object.y - object.height / 2,
+    ]);
+    return {
+      ...object,
+      box: {
+        x,
+        y,
+        width: (object.width / 100) * floorW,
+        height: (object.height / 100) * floorH,
+      },
+    };
+  });
+  drawObjects(ctx, fixtures, floor, unit);
   ctx.strokeStyle = "#7d7f96";
   ctx.lineWidth = unit * 0.13;
   ctx.setLineDash([unit * 0.8, unit * 0.7]);
@@ -310,6 +463,13 @@ function drawStage(
       );
   });
   const r = clamp(nearest * 0.46, largest * 0.36, largest);
+  const captions = nameObjects(
+    ctx,
+    fixtures,
+    floor,
+    nameSize * 0.8,
+    onstage.map((i) => [...home[i], r * 1.2]),
+  );
 
   const faded = (i: number) => chosen !== null && chosen !== i;
   const byFocus = (a: number, b: number) =>
@@ -685,6 +845,7 @@ function drawStage(
     ];
   });
   for (const [x, y] of tips) obstacles.push([x, y, headSize * 0.7]);
+  obstacles.push(...captions);
   const { size, labels } = placeLabels(
     ctx,
     onstage.map((i) => dancers[i].name),

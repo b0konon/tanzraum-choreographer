@@ -24,6 +24,7 @@ import { library, type Crew } from "./storage";
 import { CastDialog } from "./CastDialog";
 import { CrewManager } from "./CrewManager";
 import { CrewPicker } from "./CrewPicker";
+import { obstacleKinds } from "./ObstacleLayer";
 import { PresetLibrary } from "./PresetLibrary";
 import { newRoutine, numberedDancers } from "./newRoutine";
 import { draftOf, StageFields, stageOf } from "./StageFields";
@@ -59,6 +60,9 @@ const stageFrom = (fields: FormData): Stage => ({
   speed: num(fields, "speed"),
   spacing: num(fields, "spacing"),
 });
+// Tight spacing, and standing in an object, happen before anyone moves.
+const moving = ({ kind, t }: Report[number][number]) =>
+  kind !== "spacing" && !(kind === "obstacle" && t === 0);
 const needed = (distance: number, stage: Stage) =>
   Math.ceil((distance / stage.speed) * 10) / 10;
 function Quality({ findings }: { findings: Report }) {
@@ -94,6 +98,8 @@ function Quality({ findings }: { findings: Report }) {
         Estimates follow straight or curved paths. Speed is averaged over each
         move. Gaps are measured center to center.
         Tap a warning to inspect it on stage.
+        {!!data.obstacles?.length &&
+          " Props and restricted zones are checked against the center of each dancer only, so leave extra room around them."}
       </div>
       <div className="report">
         {!findings.some((group) => group.length) && (
@@ -106,15 +112,21 @@ function Quality({ findings }: { findings: Report }) {
             <div className="issueGroup" key={i}>
               <strong>
                 {i + 1} · {f.name}
-                {group.some((w) => w.kind !== "spacing")
+                {group.some(moving)
                   ? " → " + data.forms[i + 1].name
                   : ""}
               </strong>
-              {group.map(({ kind, distance, t, i: a, j: b }, k) => {
+              {group.map((issue, k) => {
+                const { kind, distance, t, i: a, j: b } = issue,
+                  travels = moving(issue);
+                const object = data.obstacles?.find(
+                    (o) => o.id === issue.obstacleId,
+                  ),
+                  type = object ? obstacleKinds[object.kind] : "stage object";
                 const timing = f.timings?.[a];
                 const seconds = f.travel * (timing ? timing[1] - timing[0] : 1);
                 const offset =
-                  kind === "spacing" || !f.travel
+                  !travels || !f.travel
                     ? 0
                     : f.duration - f.travel + t * f.travel;
                 return (
@@ -126,7 +138,7 @@ function Quality({ findings }: { findings: Report }) {
                     onClick={() => {
                       close();
                       set({
-                        paths: kind !== "spacing",
+                        paths: travels,
                         highlight: b === undefined ? [a] : [a, b],
                       });
                       seek(start(i) + offset);
@@ -144,14 +156,22 @@ function Quality({ findings }: { findings: Report }) {
                             : "No travel time"
                           : kind === "spacing"
                             ? "Tight spacing"
+                            : kind === "obstacle"
+                              ? object
+                                ? `${object.name} (${type})`
+                                : "Stage object"
                             : "Possible collision"}
                       </b>
                       <em>
-                        {meters(distance)}{" "}
+                        {kind !== "obstacle" && meters(distance) + " "}
                         {kind === "speed"
                           ? `in ${Number(seconds.toPrecision(6))} s. Allow at least ${needed(distance, stage)} s.`
                           : kind === "spacing"
                             ? "apart in this formation."
+                            : kind === "obstacle"
+                              ? travels
+                                ? `Center reaches this ${type} ${(t * f.travel).toFixed(2)} s into travel.`
+                                : `Center is inside this ${type} at the start of the formation.`
                             : `apart ${(t * f.travel).toFixed(2)} s into travel.`}
                       </em>
                     </span>
@@ -266,7 +286,7 @@ function Suggest() {
   }
   const choices = useMemo(
     () =>
-      recommend({ ...f, travel }, stageSettings(data)).filter(
+      recommend({ ...f, travel }, stageSettings(data), data.obstacles).filter(
         (c) => c.max > 1e-6,
       ),
     [data, f, travel],

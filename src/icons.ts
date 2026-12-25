@@ -1,4 +1,8 @@
 export const icons = {
+  shapes:
+    '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1z" />\n  <rect x="3" y="14" width="7" height="7" rx="1" />\n  <circle cx="17.5" cy="17.5" r="3.5" />',
+  ban: '<circle cx="12" cy="12" r="10" />\n  <path d="m4.9 4.9 14.2 14.2" />',
+  circle: '<circle cx="12" cy="12" r="10" />',
   "formation-range":
     '<path d="M7 4H4v16h3" />\n  <path d="M11 7h9" />\n  <path d="M11 12h9" />\n  <path d="M11 17h9" />',
   scissors:

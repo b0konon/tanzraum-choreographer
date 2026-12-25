@@ -375,6 +375,27 @@ To start with a saved stage, open **My projects → New project** and choose it 
 
 A project gets a copy. Updating or deleting a saved stage never changes a project, and editing a project never changes a saved stage. Undo doesn't cover saved stages. They are saved in this browser on this device and aren't included in exported files, so clearing site data removes them.
 
+## Props and restricted zones
+
+Mark where furniture and set pieces stand, or which parts of the floor dancers should stay out of. Tap **Props & zones** (triangle, square and circle) below the stage. On smaller screens only the icon shows. Opening it pauses playback.
+
+1. Tap **Add prop** or **Add zone**, then give it a name of up to 80 characters.
+2. Drag it into place and drag a corner to resize it. The dots show where dancers stand in the current formation.
+3. Type exact sizes and positions in metres, or use − and + for 0.1 m steps. Positions are measured to the object's center, from the left edge as seen on screen and from the front edge nearest the audience.
+4. Choose **Prop** or **Restricted zone**, and **Rectangle** or **Ellipse**. **Remove** deletes the selected object.
+5. Tap **Save**. **Cancel** drops every change since you opened the dialog.
+
+Objects belong to the whole project. They stay in the same place in every formation and can't move during the routine. A project holds up to 100, and each has to fit entirely onstage. If a new size would reach over the edge, the object moves in to make room.
+
+On the stage, props and zones lie below dancers and paths and can't be tapped, so moving dancers works as before. Dancers can still stand on or cross them. The [routine checks](#smart-formations-and-rehearsal-checks) then show a warning.
+
+- **Only the center of a dancer counts.** There is no warning for an arm or shoulder that reaches over an edge, so draw objects a little larger to leave room for bodies.
+- **Changing the stage dimensions scales objects.** Like dancers, they keep their percentage of the floor. A 2 m wide table on a 10 m stage becomes 3 m wide on a 15 m stage. Open **Props & zones** afterward and correct the sizes.
+
+**Undo** and **Redo** in the dialog step through your changes before you save. Saving takes one undo step in the project. Objects are included in local saves, duplicated projects and exported files. Older projects open as before, without any.
+
+With a keyboard, Tab to an object on the stage and use the arrow keys to move it by 0.1 m, or 0.5 m with Shift. Delete removes it. In a size or position field, the up and down arrow keys change the value by 0.1 m. Escape cancels a drag, or closes the dialog. If you have unsaved changes, it asks before discarding them.
+
 ## Formation presets
 
 Save a formation's positions once and reuse them in any project on this device. Tap **Suggest** (sparkles on small screens), then **My presets**:

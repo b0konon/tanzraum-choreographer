@@ -242,6 +242,34 @@ export function validateRoutine(p: Routine) {
     )
   )
     throw Error("Invalid choreography.");
+  if (p.obstacles !== undefined) {
+    if (!Array.isArray(p.obstacles) || p.obstacles.length > 100)
+      throw Error("Invalid stage obstacles.");
+    const ids = new Set<string>();
+    for (const obstacle of p.obstacles) {
+      if (
+        typeof obstacle?.id !== "string" ||
+        !obstacle.id.trim() ||
+        ids.has(obstacle.id) ||
+        (obstacle.kind !== "prop" && obstacle.kind !== "zone") ||
+        (obstacle.shape !== "rect" && obstacle.shape !== "ellipse")
+      )
+        throw Error("Invalid stage obstacle.");
+      const { x, y, width, height } = obstacle;
+      if (
+        ![x, y, width, height].every(Number.isFinite) ||
+        width <= 0 ||
+        height <= 0 ||
+        x < width / 2 ||
+        x > 100 - width / 2 ||
+        y < height / 2 ||
+        y > 100 - height / 2
+      )
+        throw Error("Stage obstacles must fit entirely onstage.");
+      obstacle.name = trimmedName(obstacle.name, "stage obstacle");
+      ids.add(obstacle.id);
+    }
+  }
   if (p.markers !== undefined) {
     // A shortened routine or unloaded track may leave markers beyond its end.
     if (!Array.isArray(p.markers)) throw Error("Invalid song markers.");

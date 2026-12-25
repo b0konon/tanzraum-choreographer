@@ -82,6 +82,37 @@ export function Mini({
         stroke="var(--axis)"
         strokeWidth=".65"
       />
+      {/* The nested viewport clips objects at the edge of the floor. */}
+      {!!data.obstacles?.length && (
+        <svg width={w} height={h}>
+          {data.obstacles.map((o) => {
+            const color = o.kind === "zone" ? "var(--danger)" : "var(--control)",
+              look = {
+                fill: color,
+                fillOpacity: o.kind === "zone" ? 0.14 : 0.35,
+                stroke: color,
+                strokeWidth: 0.8,
+                strokeDasharray: o.kind === "zone" ? "2 1.5" : undefined,
+              },
+              x = (o.x * w) / 100,
+              y = (o.y * h) / 100,
+              rx = (o.width * w) / 200,
+              ry = (o.height * h) / 200;
+            return o.shape === "ellipse" ? (
+              <ellipse key={o.id} cx={x} cy={y} rx={rx} ry={ry} {...look} />
+            ) : (
+              <rect
+                key={o.id}
+                x={x - rx}
+                y={y - ry}
+                width={2 * rx}
+                height={2 * ry}
+                {...look}
+              />
+            );
+          })}
+        </svg>
+      )}
       {points.map(([x, y], i) => wings?.[i] ? null : (
         <circle
           key={i}

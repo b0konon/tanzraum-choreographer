@@ -16,28 +16,36 @@ function recorder() {
     discs: { x: number; y: number; r: number; color: string }[] = [],
     lines: Shape[] = [],
     clips: Rect[] = [],
+    fills: (Rect & { before: number })[] = [],
     stack: object[] = [];
   let state: Record<string, unknown> = { font: "10px serif", globalAlpha: 0.5 },
     path: Point[] = [],
     arc: { x: number; y: number; r: number } | null = null,
-    rect: Rect | null = null;
+    rect: Rect | null = null,
+    ellipse: Rect | null = null;
   const size = () => Number(/([\d.]+)px/.exec(String(state.font))![1]);
   const measure = (value: string) => Array.from(value).length * size() * 0.55;
   const methods: Record<string, unknown> = {
     save: () => stack.push({ ...state }),
     restore: () => (state = stack.pop() as typeof state),
-    beginPath: () => ((path = []), (arc = null), (rect = null)),
+    beginPath: () => ((path = []), (arc = null), (rect = null), (ellipse = null)),
     rect: (x: number, y: number, w: number, h: number) => (rect = { x, y, w, h }),
-    clip: () => clips.push(rect!),
+    clip: () => clips.push((rect ?? ellipse)!),
     moveTo: (x: number, y: number) => path.push([x, y]),
     lineTo: (x: number, y: number) => path.push([x, y]),
     arc: (x: number, y: number, r: number) => (arc = { x, y, r }),
     closePath() {},
+    ellipse: (x: number, y: number, rx: number, ry: number) =>
+      (ellipse = { x: x - rx, y: y - ry, w: 2 * rx, h: 2 * ry }),
     setLineDash() {},
     fillRect() {},
     strokeText() {},
     scale: (x: number) => (state.scaled = x),
-    fill: () => arc && discs.push({ ...arc, color: String(state.fillStyle) }),
+    fill: () => {
+      if (arc) discs.push({ ...arc, color: String(state.fillStyle) });
+      const area = rect ?? ellipse;
+      if (area) fills.push({ ...area, before: discs.length });
+    },
     stroke: () =>
       !arc && lines.push({ points: path, color: String(state.strokeStyle) }),
     strokeRect: (x: number, y: number, w: number, h: number) =>
@@ -60,7 +68,7 @@ function recorder() {
     get: (_, key) => methods[String(key)] ?? state[String(key)],
     set: (_, key, value) => ((state[String(key)] = value), true),
   });
-  return { ctx, texts, rects, discs, lines, clips, stack, state: () => state };
+  return { ctx, texts, rects, discs, lines, clips, fills, stack, state: () => state };
 }
 
 const box = { x: 30, y: 50, width: 1200, height: 800 };
@@ -350,4 +358,63 @@ test("a failed export is reported", async () => {
   await expect(
     formationPng(sample(), 0, { focus: null, paths: false }),
   ).rejects.toThrow("Unable to create the image.");
+});
+
+function furnished() {
+  const data = winged();
+  const object = { kind: "prop", shape: "rect", width: 20, height: 20 } as const;
+  data.obstacles = [
+    { ...object, id: "a", name: "Piano", x: 30, y: 40 },
+    { ...object, id: "b", name: "Pit", kind: "zone", shape: "ellipse", x: 90, y: 90 },
+    { ...object, id: "c", name: "Pole", x: 1, y: 99, width: 2, height: 2 },
+  ];
+  return data;
+}
+
+test("props and zones are drawn to scale, below every dancer", () => {
+  const log = draw(furnished()),
+    [floor] = log.rects;
+  const [left, top] = at(floor, [20, 30]);
+  expect(log.fills[0].before).toBe(0);
+  expect(log.fills[0].x).toBeCloseTo(left);
+  expect(log.fills[0].y).toBeCloseTo(top);
+  expect(log.fills[0].w).toBeCloseTo(floor.w * 0.2);
+  expect(log.fills[0].h).toBeCloseTo(floor.h * 0.2);
+  // The box, the floor, then the hatched ellipse.
+  expect(log.clips[1]).toEqual(floor);
+  expect(log.clips[2].x).toBeCloseTo(at(floor, [80, 80])[0]);
+  expect(log.stack).toEqual([]);
+  // The floor keeps the size it has without them.
+  expect(floor).toEqual(draw(winged()).rects[0]);
+});
+
+test("object names stay on the floor, clear of markers and other names", () => {
+  for (const [width, height] of [[1200, 800], [400, 900], [252, 243]]) {
+    const area = { x: 30, y: 50, width, height },
+      log = draw(furnished(), {}, 0, area),
+      [floor] = log.rects;
+    expect(contained(log, area)).toBe(true);
+    for (const name of ["Piano", "Pit", "Pole"]) {
+      const [label] = named(log, name);
+      expect(label.x - label.w / 2).toBeGreaterThanOrEqual(floor.x - 0.01);
+      expect(label.x + label.w / 2).toBeLessThanOrEqual(floor.x + floor.w + 0.01);
+      expect(label.y + label.size / 2).toBeLessThanOrEqual(floor.y + floor.h + 0.01);
+      for (const other of log.texts)
+        if (other !== label)
+          expect(
+            Math.abs(other.x - label.x) >= (other.w + label.w) / 2 - 0.01 ||
+              Math.abs(other.y - label.y) >= (other.size + label.size) / 2 - 0.01,
+          ).toBe(true);
+    }
+  }
+});
+
+test("a long object name is shortened, even in a tiny diagram", () => {
+  const data = furnished();
+  data.obstacles![2].name = "Unreasonably long scaffolding tower ".repeat(3);
+  expect(values(draw(data)).some((v) => v.startsWith("Unreas") || v.endsWith("…"))).toBe(true);
+  for (const [width, height] of [[1200, 800], [90, 60], [1600, 300]]) {
+    const area = { x: 30, y: 50, width, height };
+    expect(contained(draw(data, { paths: true }, 0, area), area)).toBe(true);
+  }
 });

@@ -1,0 +1,89 @@
+/* --x, --y, --w and --h are percentages of the floor, without the unit. */
+.obstacleLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.obstacle {
+  position: absolute;
+  left: calc((var(--x) - var(--w) / 2) * 1%);
+  top: calc((var(--y) - var(--h) / 2) * 1%);
+  width: calc(var(--w) * 1%);
+  height: calc(var(--h) * 1%);
+  border-radius: 4px;
+}
+.obstacle.ellipse {
+  border-radius: 50%;
+}
+.obstacle.prop {
+  border: 2px solid var(--control);
+  background: color-mix(in srgb, var(--control) 30%, var(--floor));
+}
+.obstacle.zone {
+  border: 2px dashed var(--danger);
+  --line: color-mix(in srgb, var(--danger) 38%, transparent);
+  background: linear-gradient(
+      135deg,
+      var(--line) 0 9%,
+      transparent 9% 50%,
+      var(--line) 50% 59%,
+      transparent 59%
+    )
+    0 0 / 11px 11px color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.obstacleName {
+  /* A name that would hide a low object goes beside it, towards mid-stage. The
+     large factor turns the height difference into a switch: 0 or the shift. */
+  --shift: clamp(
+    0px,
+    (100% + 8px - var(--h) * 1cqh) * 999,
+    50% + var(--h) * 0.5cqh + 2px
+  );
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: max-content;
+  max-width: min(100cqw, max(var(--w) * 1cqw, 22cqw, 80px));
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--floor) 86%, transparent);
+  color: var(--name);
+  font-size: clamp(10px, 2cqw, 18px);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  /* Centered on the object, but never past the edge of the floor. */
+  transform: translate(
+    clamp(var(--x) * -1cqw, -50%, (100 - var(--x)) * 1cqw - 100%),
+    clamp(
+      var(--y) * -1cqh,
+      -50% + var(--shift),
+      (100 - var(--y)) * 1cqh - 100%
+    )
+  );
+}
+.obstacleName.above {
+  transform: translate(
+    clamp(var(--x) * -1cqw, -50%, (100 - var(--x)) * 1cqw - 100%),
+    clamp(
+      var(--y) * -1cqh,
+      -50% - var(--shift),
+      (100 - var(--y)) * 1cqh - 100%
+    )
+  );
+}
+.obstacleName.zone {
+  color: color-mix(in srgb, var(--danger) 78%, var(--ink));
+}
+.obstacleName span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

@@ -123,7 +123,7 @@ export function pathLength(path: Motion) {
 
 // Isolate roots on [0, 1] by recursively partitioning at derivative
 // roots. Each interval is monotone, even for very closely spaced crossings.
-function roots(
+export function roots(
   coefficients: number[],
   evaluateAt?: (t: number) => number,
 ): number[] {

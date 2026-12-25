@@ -1,0 +1,328 @@
+#obstacles {
+  position: relative;
+  flex: none;
+  padding: 0 6px;
+  font-size: 13px;
+}
+#obstacles small {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--soft);
+}
+@media (max-width: 1200px) {
+  #obstacles span {
+    display: none;
+  }
+  #obstacles small {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+  }
+}
+/* Make room for the extra control beside the rehearsal note. */
+@media (max-width: 540px) {
+  #dimensions svg {
+    display: none;
+  }
+  .stageInfo #notes {
+    min-width: 40px;
+  }
+}
+@media (max-width: 374px) {
+  main .stageInfo {
+    gap: 1px;
+  }
+  .stageInfo #quality svg {
+    display: none;
+  }
+  .stageInfo :is(#obstacles, #snap) {
+    min-width: 34px;
+    padding: 0;
+  }
+}
+/* The panel scrolls. The stage and the buttons around it stay in reach. */
+#obstacleDialog {
+  width: min(960px, 96vw);
+  height: min(680px, 94dvh);
+  max-height: 94dvh;
+  overflow: hidden;
+  font-size: 14px;
+}
+#obstacleDialog form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+#obstacleDialog button:not(.obstacleTarget) {
+  min-width: 44px;
+  min-height: 44px;
+}
+#obstacleDialog .heading,
+.obstacleFoot {
+  flex: none;
+}
+#obstacleDialog p {
+  margin: 0;
+}
+.obstacleEditor {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 310px;
+  gap: 22px;
+  margin: 10px 0 14px;
+}
+.obstacleView {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.obstacleStageArea {
+  flex: 1;
+  min-height: 0;
+  /* Room for the corner grips of an object at the edge. */
+  margin: 22px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.obstacleStage {
+  position: relative;
+  container-type: size;
+  background: var(--floor);
+  outline: 1px solid var(--axis);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.obstacleReadout {
+  flex: none;
+  min-height: 34px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .obstacleReadout span {
+    display: none;
+  }
+}
+.obstacleDancer {
+  position: absolute;
+  width: clamp(8px, 3cqw, 16px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid white;
+  border-radius: 50%;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.obstacleTarget {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.obstacleTarget.ellipse {
+  border-radius: 50%;
+}
+/* Small objects are still easy to tap. */
+.obstacleTarget::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 36px) / 2));
+}
+.obstacleTarget:active {
+  transform: none;
+  cursor: grabbing;
+}
+.obstacleTarget:hover:enabled {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.obstacleTarget[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.obstacleTarget:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.obstacleGrip {
+  position: absolute;
+  z-index: 101;
+  width: 36px;
+  height: 36px;
+  /* Reaches outward, so the object itself can still be dragged. */
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  cursor: nesw-resize;
+  touch-action: none;
+}
+.obstacleGrip.falling {
+  cursor: nwse-resize;
+}
+.obstacleGrip::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.obstaclePanel {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.obstaclePanel > * {
+  flex: none;
+}
+.obstacleAdd,
+.obstacleChoice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.obstacleAdd button {
+  color: var(--accent);
+  background: var(--soft);
+}
+.obstacleList {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 144px;
+  overflow-y: auto;
+}
+.obstacleList button {
+  max-width: 100%;
+  padding: 0 12px 0 9px;
+  gap: 6px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+.obstacleList button[aria-pressed="true"],
+.obstacleChoice button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--soft);
+}
+.obstacleDetails {
+  display: grid;
+  gap: 12px;
+}
+.obstacleDetails > * {
+  min-width: 0;
+}
+.obstacleDetails input[aria-invalid] {
+  color: var(--danger);
+}
+#obstacleName[aria-invalid],
+.stepper:has(input[aria-invalid]) {
+  border-color: var(--danger);
+}
+.obstacleChoice {
+  grid-template-columns: 2fr 3fr;
+}
+.obstacleChoice + .obstacleChoice {
+  grid-template-columns: 1fr 1fr;
+}
+.obstacleChoice button {
+  padding: 0 6px;
+  gap: 6px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+.obstacleFields {
+  display: grid;
+  /* One column on the narrowest phones, so numbers aren't cut off. */
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 12px 10px;
+}
+#obstacleDialog .stepper button {
+  min-width: 40px;
+}
+.obstacleFields > * {
+  min-width: 0;
+}
+.obstacleDetails > .hint {
+  margin-top: -4px;
+}
+#obstacleDialog .obstacleProblem {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--danger);
+}
+#removeObstacle {
+  justify-self: start;
+}
+.obstacleFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.obstacleFoot p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--muted);
+}
+.obstacleFoot .primary {
+  min-width: 96px;
+}
+@media (max-width: 760px) {
+  #obstacleDialog {
+    padding: 14px;
+  }
+  .obstacleEditor {
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) and (min-height: 511px) {
+  #obstacleDialog {
+    height: 94dvh;
+  }
+  .obstacleEditor {
+    grid-template: minmax(190px, 38dvh) minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 8px;
+  }
+  .obstacleStageArea {
+    margin: 20px 20px 16px;
+  }
+}
+/* A phone held sideways. */
+@media (max-height: 510px) {
+  #obstacleDialog {
+    padding: 8px 14px;
+  }
+  .obstacleEditor {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 44%);
+    margin: 0 0 4px;
+  }
+  .obstacleStageArea {
+    margin: 18px;
+  }
+}

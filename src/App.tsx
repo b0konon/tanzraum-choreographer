@@ -35,9 +35,12 @@ import { Transport, togglePlay, usePlayback } from "./Transport";
 import { Dialogs } from "./Dialogs";
 import { SplitButton } from "./SplitTools";
 import { RangeButton, RangeDialog } from "./RangeTools";
+import { ObstacleLayer } from "./ObstacleLayer";
+import { ObstacleButton, ObstacleDialog } from "./ObstacleEditor";
 
 type Opener = { onRehearse: (from: HTMLButtonElement) => void };
 type RangeOpener = { onRange: (from: HTMLButtonElement) => void };
+type ObstacleOpener = { onObstacles: (from: HTMLButtonElement) => void };
 function RehearseButton({ onRehearse, ...props }: Opener & { id: string }) {
   return (
     <Button
@@ -199,7 +202,11 @@ function Sidebar({ onRange }: RangeOpener) {
     </aside>
   );
 }
-function Stage({ onRehearse, onRange }: Opener & RangeOpener) {
+function Stage({
+  onRehearse,
+  onRange,
+  onObstacles,
+}: Opener & RangeOpener & ObstacleOpener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     paths = useEditor((s) => s.paths),
@@ -228,6 +235,7 @@ function Stage({ onRehearse, onRange }: Opener & RangeOpener) {
           stageSettings(data),
           form.controls,
           form.timings,
+          data.obstacles,
         ).issues;
       }),
     [data],
@@ -385,6 +393,7 @@ function Stage({ onRehearse, onRange }: Opener & RangeOpener) {
                 }
                 {...(pathing.active ? {} : selection.events)}
               >
+                <ObstacleLayer obstacles={data.obstacles} />
                 <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none">
                   {paths && targets && (
                     <PathLayer
@@ -469,6 +478,7 @@ function Stage({ onRehearse, onRange }: Opener & RangeOpener) {
               {width} × {depth} m
             </span>
           </Button>
+          <ObstacleButton onOpen={onObstacles} />
           <Button
             id="snap"
             title={`Snap to ${step} m grid`}
@@ -508,14 +518,16 @@ export function App() {
   const busy = useEditor((s) => s.busy),
     [rehearsing, rehearse] = useState(false),
     [ranging, range] = useState(false),
+    [placing, placeObstacles] = useState(false),
     opener = useRef<HTMLButtonElement>(null),
-    rangeOpener = useRef<HTMLButtonElement>(null);
+    rangeOpener = useRef<HTMLButtonElement>(null),
+    obstacleOpener = useRef<HTMLButtonElement>(null);
   usePlayback();
   useEffect(() => {
     if (!rehearsing) opener.current?.focus();
   }, [rehearsing]);
   useEffect(() => {
-    if (rehearsing || ranging) return;
+    if (rehearsing || ranging || placing) return;
     function keys(e: KeyboardEvent) {
       const { busy, panel, index } = get();
       if (busy || panel !== null || e.target instanceof HTMLInputElement)
@@ -533,7 +545,7 @@ export function App() {
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [rehearsing, ranging]);
+  }, [rehearsing, ranging, placing]);
   useEffect(() => {
     document.body.inert = busy;
   }, [busy]);
@@ -545,6 +557,10 @@ export function App() {
     rangeOpener.current = from;
     range(true);
   };
+  const onObstacles = (from: HTMLButtonElement) => {
+    obstacleOpener.current = from;
+    placeObstacles(true);
+  };
   return (
     <>
       {/* Hiding keeps the editor's view as it was but stops its shortcuts. */}
@@ -552,12 +568,22 @@ export function App() {
         <Header onRehearse={onRehearse} />
         <main>
           <Sidebar onRange={onRange} />
-          <Stage onRehearse={onRehearse} onRange={onRange} />
+          <Stage
+            onRehearse={onRehearse}
+            onRange={onRange}
+            onObstacles={onObstacles}
+          />
         </main>
         <Transport />
         {/* Outside the list, which hides when a phone turns sideways. */}
         {ranging && (
           <RangeDialog opener={rangeOpener} onClose={() => range(false)} />
+        )}
+        {placing && (
+          <ObstacleDialog
+            opener={obstacleOpener}
+            onClose={() => placeObstacles(false)}
+          />
         )}
       </Activity>
       {rehearsing && <RehearsalView onExit={() => rehearse(false)} />}

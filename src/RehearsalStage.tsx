@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { clamp, start, useEditor } from "./editor";
 import { stageSettings } from "./formations";
 import type { Facing, Formation, Point, Routine, Wing } from "./model";
+import { ObstacleLayer } from "./ObstacleLayer";
 import { pathPoint } from "./paths";
 import { facingLabels } from "./SelectionTools";
 import { staysOff } from "./selection";
@@ -172,6 +173,7 @@ export function RehearsalView({
                 backgroundSize: `${(100 * step) / width}% ${(100 * step) / depth}%`,
               }}
             >
+              <ObstacleLayer obstacles={data.obstacles} mirrored={mirrored} />
               {places.map(
                 ({ state }, i) => state !== "waiting" && marker(i, "rehearsalDancer"),
               )}

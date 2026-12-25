@@ -7,6 +7,7 @@ Compare against the **Documented ArrangeUs behavior** column in the [original fe
 | Feature | What Tanzraum adds | Status |
 | --- | --- | --- |
 | Stage measurements | Set width and depth in metres, read a dancer's distance from the edges and rotate groups in physical proportions. | Live |
+| Obstacle checks | ArrangeUs documents stage props. Tanzraum checks dancer centers against fixed props and restricted zones, links warnings to first contact and accounts for obstacles in formation suggestions. ArrangeUs coverage of these checks is **unverified**. | Live |
 | Formation suggestions | Assign dancers to preset positions to reduce travel, then rank options by warnings, distinctness and distance. | Live |
 | Routine checks | Set minimum spacing and maximum average speed. Jump to tight formations, close passes or trips that exceed the speed setting. | Live |
 | Curved route measurements | See length and average speed while bending a path. Check when two dancers actually come close during simultaneous movement. | Live |

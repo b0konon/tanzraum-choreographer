@@ -1,9 +1,18 @@
 import { moveProgress } from "./timing";
 import { closestPass, isCubic, motion, pathLength, pathPoint } from "./paths";
-import type { Point, Stage, Formation, MoveTiming, PathControl } from "./model";
+import { containsPoint, firstContact } from "./obstacleGeometry";
+import type {
+  Obstacle,
+  Point,
+  Stage,
+  Formation,
+  MoveTiming,
+  PathControl,
+} from "./model";
 type Layout = { name: string; points: Point[] };
-type Issue = {
-  kind: "speed" | "spacing" | "collision";
+export type Issue = {
+  kind: "speed" | "spacing" | "collision" | "obstacle";
+  obstacleId?: string;
   i: number;
   j?: number;
   distance: number;
@@ -295,6 +304,7 @@ export function inspectMove(
   stage: Stage,
   controls?: Formation["controls"],
   timings?: Formation["timings"],
+  obstacles?: Obstacle[],
 ) {
   const issues: Issue[] = [];
   let max = 0,
@@ -315,6 +325,22 @@ export function inspectMove(
     const span = timing[1] - timing[0];
     if (distance > seconds * span * stage.speed + 1e-8)
       issues.push({ kind: "speed", i, distance, t: timing[0] });
+    for (const obstacle of obstacles ?? []) {
+      const initial = onstage(p) && containsPoint(obstacle, p);
+      const contact = initial
+        ? 0
+        : seconds > 0 && span > 0 && next?.[i]
+          ? firstContact(obstacle, p, to, control)
+          : null;
+      if (contact !== null)
+        issues.push({
+          kind: "obstacle",
+          obstacleId: obstacle.id,
+          i,
+          distance: 0,
+          t: initial ? 0 : timing[0] + span * contact,
+        });
+    }
     const edge = (entering: boolean) =>
       timing[0] + span * edgeTime(p, to, control, entering);
     return {
@@ -356,17 +382,45 @@ export function inspectMove(
 export function recommend(
   form: Pick<Formation, "points" | "travel" | "wings">,
   stage: Stage,
+  obstacles?: Obstacle[],
 ) {
   const active = form.points.filter((_, i) => !form.wings?.[i]);
   if (!active.length) return [];
   return shapes(active.length, stage)
     .map(({ name, points }) => {
       const assigned = matchPositions(active, points, stage);
-      const move = inspectMove(active, assigned, form.travel, stage);
-      const arrival = inspectMove(assigned, null, 0, stage);
+      // Score each dancer/obstacle pair once. Leaving an existing conflict
+      // is fine, but remaining inside still counts as an arrival conflict.
+      const move = inspectMove(
+        active,
+        assigned,
+        form.travel,
+        stage,
+        undefined,
+        undefined,
+        obstacles,
+      );
+      const arrival = inspectMove(
+        assigned,
+        null,
+        0,
+        stage,
+        undefined,
+        undefined,
+        obstacles,
+      );
+      const occupied = new Set(
+        arrival.issues
+          .filter((w) => w.kind === "obstacle")
+          .map((w) => `${w.i}:${w.obstacleId}`),
+      );
       const warnings =
-        move.issues.filter((w) => w.kind !== "spacing").length +
-        arrival.issues.length;
+        move.issues.filter(
+          (w) =>
+            w.kind !== "spacing" &&
+            (w.kind !== "obstacle" ||
+              (w.t > 0 && !occupied.has(`${w.i}:${w.obstacleId}`))),
+        ).length + arrival.issues.length;
       let index = 0;
       return {
         name,

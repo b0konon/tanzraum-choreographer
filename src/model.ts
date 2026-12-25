@@ -69,7 +69,20 @@ export function groupError(
   return null;
 }
 
+// Center and full dimensions in stage percentages, fixed across formations.
+export type Obstacle = {
+  id: string;
+  name: string;
+  kind: "prop" | "zone";
+  shape: "rect" | "ellipse";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 export interface Routine {
+  obstacles?: Obstacle[];
   groups?: DancerGroup[]; // Shared by all formations. Absent means none.
   markers?: SongMarker[];
   title: string;
