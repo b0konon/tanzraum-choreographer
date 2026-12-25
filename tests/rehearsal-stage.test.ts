@@ -1,7 +1,7 @@
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import { directions, sample } from "../src/model";
+import { directions, sample, type Point } from "../src/model";
 import { pathPoint } from "../src/paths";
 import {
   dancerPlace,
@@ -163,4 +163,18 @@ test("the connected stage opens on the editor's current formation", () => {
   );
   expect(count(html, /class="rehearsalDancer"/g)).toBe(8);
   expect(tag(html, 0)).toContain("left:12%;top:13%");
+});
+
+test("S-curves carry dancers on stage, through the wings and mirrored", () => {
+  const { from, to } = routine();
+  const bends: [Point, Point] = [[30, 90], [70, 5]];
+  from.controls = from.points.map(() => bends);
+  const at = (i: number, t: number, mirrored = false) =>
+    dancerPlace(from, to, i, t, mirrored).point;
+  expect(at(3, 0.25)).toEqual(pathPoint(from.points[3], to.points[3], bends, 0.25));
+  // Mia enters from the left wing and Leo leaves to the right one.
+  expect(at(0, 0.25)).toEqual(pathPoint([-10, from.points[0][1]], to.points[0], bends, 0.25));
+  expect(at(1, 0.75)).toEqual(pathPoint(from.points[1], [110, to.points[1][1]], bends, 0.75));
+  const [x, y] = at(3, 0.6);
+  expect(at(3, 0.6, true)).toEqual([100 - x, y]);
 });

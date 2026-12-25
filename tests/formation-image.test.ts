@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { graphemes, printable, textOn, wrapText } from "../src/canvasText";
 import { drawFormation, formationPng } from "../src/formationImage";
 import { sample, type Point, type Routine } from "../src/model";
+import { pathPoint } from "../src/paths";
 import { setWing } from "../src/wings";
 
 type Text = { value: string; x: number; y: number; w: number; size: number; color: string };
@@ -240,6 +241,26 @@ test("paths follow their curves and are optional", () => {
       points.some(([a, b]) => Math.hypot(a - x, b - y) < 3),
     ),
   ).toBe(true);
+});
+
+test("exported S-curves bend both ways", () => {
+  const data = winged(),
+    [from, to] = data.forms;
+  from.points[4] = [10, 50];
+  to.points[4] = [90, 50];
+  from.controls = from.points.map((_, i) =>
+    i === 4 ? [[40, 5], [60, 95]] : null,
+  );
+  const log = draw(data, { paths: true }),
+    [floor] = log.rects;
+  for (const t of [0.3, 0.7]) {
+    const [x, y] = at(floor, pathPoint([10, 50], [90, 50], from.controls![4], t));
+    expect(
+      log.lines.some(({ points }) =>
+        points.some(([a, b]) => Math.hypot(a - x, b - y) < 3),
+      ),
+    ).toBe(true);
+  }
 });
 
 test("a highlighted dancer stands out from the rest", () => {

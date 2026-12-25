@@ -91,10 +91,35 @@ export function arrange(points: Point[], ids: number[], operation: Operation) {
   return result;
 }
 
-export type Transform = { angle: number; flipX: boolean; flipY: boolean };
-export const identity: Transform = { angle: 0, flipX: false, flipY: false };
+// Each dancer takes the spot of the one `steps` later in the order of `ids`,
+// wrapping around. Negative steps go back.
+export function cycle(points: Point[], ids: number[], steps: number) {
+  const result = points.map(([x, y]): Point => [x, y]);
+  const count = ids.length;
+  ids.forEach((id, k) => {
+    const [x, y] = points[ids[(((k + steps) % count) + count) % count]];
+    result[id] = [x, y];
+  });
+  return result;
+}
 
-// Reflect in the selection's bounding box, then rotate clockwise in metres.
+export type Transform = {
+  angle: number;
+  flipX: boolean;
+  flipY: boolean;
+  scaleX: number; // Across the stage as previewed, so after rotation.
+  scaleY: number;
+};
+export const identity: Transform = {
+  angle: 0,
+  flipX: false,
+  flipY: false,
+  scaleX: 1,
+  scaleY: 1,
+};
+
+// Reflect in the selection's bounding box, rotate clockwise in metres, then
+// stretch along the stage axes, all around the center of that box.
 // Reject the whole preview if it would distort the group at a stage edge.
 export function transformGroup(
   points: Point[],
@@ -102,22 +127,26 @@ export function transformGroup(
   stage: Stage,
   transform: Transform,
 ): Point[] | null {
-  if (ids.length < 2) return points;
+  const { angle, flipX, flipY, scaleX, scaleY } = transform;
+  const neutral =
+    !angle && !flipX && !flipY && scaleX === 1 && scaleY === 1;
+  // Rounding below would otherwise nudge points nobody meant to move.
+  if (ids.length < 2 || neutral) return points;
   const center = (axis: 0 | 1) => {
     const values = ids.map((i) => points[i][axis]);
     return (Math.min(...values) + Math.max(...values)) / 2;
   };
   const cx = center(0),
     cy = center(1);
-  const radians = (transform.angle * Math.PI) / 180;
+  const radians = (angle * Math.PI) / 180;
   const cos = Math.cos(radians),
     sin = Math.sin(radians);
   const result = points.slice();
   for (const i of ids) {
-    const dx = (points[i][0] - cx) * stage.width * (transform.flipX ? -1 : 1);
-    const dy = (points[i][1] - cy) * stage.depth * (transform.flipY ? -1 : 1);
-    const x = cx + (dx * cos - dy * sin) / stage.width;
-    const y = cy + (dx * sin + dy * cos) / stage.depth;
+    const dx = (points[i][0] - cx) * stage.width * (flipX ? -1 : 1);
+    const dy = (points[i][1] - cy) * stage.depth * (flipY ? -1 : 1);
+    const x = cx + ((dx * cos - dy * sin) * scaleX) / stage.width;
+    const y = cy + ((dx * sin + dy * cos) * scaleY) / stage.depth;
     if (x < -1e-8 || x > 100 + 1e-8 || y < -1e-8 || y > 100 + 1e-8) return null;
     result[i] = [
       Math.min(100, Math.max(0, +x.toFixed(10))),

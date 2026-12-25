@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, type PointerEvent } from "react";
-import { Button, type SymbolName } from "./shared";
+import { Button, Icon, type SymbolName } from "./shared";
 import { edit, open, select, set, clamp, useEditor } from "./editor";
 import {
   movable,
@@ -8,6 +8,7 @@ import {
   setLocked,
   setFacing,
   arrange,
+  cycle,
   translate,
   inBox,
   type Operation,
@@ -19,6 +20,7 @@ import {
 import type { Facing, Formation, Point, Stage, Wing } from "./model";
 import { setWing } from "./wings";
 import { RipplePicker } from "./RippleTools";
+import "./group-tools.css";
 
 type Gesture = {
   id: number;
@@ -180,6 +182,220 @@ export function WingPicker({ form, ids, disabled }: {
   );
 }
 
+const percent = (scale: number) => Math.round(scale * 100);
+const axes = [
+  ["both", "Both", "Width and depth together"],
+  ["x", "Width", "Width, across the stage"],
+  ["y", "Depth", "Depth, front to back"],
+] as const;
+
+export function StretchControls({ transform, onChange }: {
+  transform: Transform;
+  onChange: (next: Transform) => void;
+}) {
+  const [axis, pick] = useState<(typeof axes)[number][0]>("both");
+  const { scaleX, scaleY } = transform;
+  const width = percent(scaleX),
+    depth = percent(scaleY);
+  return (
+    <>
+      <div className="segments" role="group" aria-label="Stretch direction">
+        {axes.map(([value, text, label]) => (
+          <Button
+            key={value}
+            data-axis={value}
+            title={label}
+            aria-pressed={axis === value}
+            onClick={() => pick(value)}
+          >
+            {text}
+          </Button>
+        ))}
+      </div>
+      <input
+        type="range"
+        min="25"
+        max="300"
+        step="5"
+        aria-label={
+          { both: "Width and depth", x: "Width", y: "Depth" }[axis] +
+          " in percent"
+        }
+        value={axis === "y" ? depth : width}
+        onChange={(e) => {
+          const scale = e.target.valueAsNumber / 100;
+          onChange({
+            ...transform,
+            scaleX: axis === "y" ? scaleX : scale,
+            scaleY: axis === "x" ? scaleY : scale,
+          });
+        }}
+      />
+      <output>
+        {axis === "both" && width !== depth
+          ? `${width} × ${depth}%`
+          : `${axis === "y" ? depth : width}%`}
+      </output>
+    </>
+  );
+}
+
+function RotateControls({ transform, onChange }: {
+  transform: Transform;
+  onChange: (next: Transform) => void;
+}) {
+  return (
+    <>
+      <Button
+        title="Mirror left to right"
+        aria-label="Mirror left to right"
+        symbol="flip-vertical-2"
+        aria-pressed={transform.flipX}
+        onClick={() => onChange({ ...transform, flipX: !transform.flipX })}
+      />
+      <Button
+        title="Mirror front to back"
+        aria-label="Mirror front to back"
+        symbol="flip-horizontal-2"
+        aria-pressed={transform.flipY}
+        onClick={() => onChange({ ...transform, flipY: !transform.flipY })}
+      />
+      <Button
+        title="Rotate 90° counterclockwise"
+        symbol="rotate-ccw"
+        onClick={() =>
+          onChange({
+            ...transform,
+            angle:
+              transform.angle < -90
+                ? transform.angle + 270
+                : transform.angle - 90,
+          })
+        }
+      />
+      <input
+        type="range"
+        min="-180"
+        max="180"
+        aria-label="Rotation in degrees"
+        value={transform.angle}
+        onChange={(e) =>
+          onChange({ ...transform, angle: e.target.valueAsNumber })
+        }
+      />
+      <output>{transform.angle}°</output>
+      <Button
+        title="Rotate 90° clockwise"
+        symbol="rotate-cw"
+        onClick={() =>
+          onChange({
+            ...transform,
+            angle:
+              transform.angle > 90
+                ? transform.angle - 270
+                : transform.angle + 90,
+          })
+        }
+      />
+    </>
+  );
+}
+
+// Give a more specific hint when enlarging the selection.
+const stretched = ({ scaleX, scaleY }: Transform) => scaleX > 1 || scaleY > 1;
+
+export function TransformBar({
+  transform,
+  outside,
+  onChange,
+  onCancel,
+  onApply,
+}: {
+  transform: Transform;
+  outside: boolean;
+  onChange: (next: Transform) => void;
+  onCancel: () => void;
+  onApply: () => void;
+}) {
+  const [stretching, show] = useState(false);
+  const Controls = stretching ? StretchControls : RotateControls;
+  return (
+    <div className="transformBar" role="group" aria-label="Transform">
+      <div className="segments" role="group" aria-label="Transform tools">
+        <Button aria-pressed={!stretching} onClick={() => show(false)}>
+          Rotate
+        </Button>
+        <Button aria-pressed={stretching} onClick={() => show(true)}>
+          Stretch
+        </Button>
+      </div>
+      <div className="transformControls">
+        <Controls transform={transform} onChange={onChange} />
+      </div>
+      <Button onClick={onCancel}>Cancel</Button>
+      <Button className="primary" disabled={outside} onClick={onApply}>
+        Apply
+      </Button>
+      {outside && stretched(transform) && (
+        <div className="outsideStage" role="alert">
+          Outside stage · Try a smaller size
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CycleBar({
+  names,
+  steps,
+  onTurn,
+  onCancel,
+  onApply,
+}: {
+  names: string[]; // In cycling order.
+  steps: number; // Positive is forward.
+  onTurn: (steps: number) => void;
+  onCancel: () => void;
+  onApply: () => void;
+}) {
+  const order = [...names, names[0]].join(" → ");
+  const spots = Math.abs(steps);
+  // A full round puts everyone back where they started.
+  const turn = (by: number) => onTurn((steps + by) % names.length);
+  return (
+    <div className="transformBar" role="group" aria-label="Cycle positions">
+      <div className="transformControls">
+        <Button
+          title="Everyone takes the previous dancer's spot"
+          symbol="chevron-left"
+          onClick={() => turn(-1)}
+        >
+          Back
+        </Button>
+        <div className="cycleStatus">
+          <strong aria-live="polite">
+            {spots
+              ? `${spots} spot${spots > 1 ? "s" : ""} ${steps > 0 ? "forward" : "back"}`
+              : `Cycle ${names.length} dancers`}
+          </strong>
+          <span title={order}>{order}</span>
+        </div>
+        <Button
+          title="Everyone takes the next dancer's spot"
+          onClick={() => turn(1)}
+        >
+          Forward
+          <Icon name="chevron-right" />
+        </Button>
+      </div>
+      <Button onClick={onCancel}>Cancel</Button>
+      <Button className="primary" disabled={!spots} onClick={onApply}>
+        Apply
+      </Button>
+    </div>
+  );
+}
+
 export function useSelection(
   form: Formation,
   stage: Stage,
@@ -188,18 +404,23 @@ export function useSelection(
 ) {
   const { points } = form;
   const [transform, change] = useState<Transform | null>(null);
+  const [steps, turn] = useState<number | null>(null);
+  const previewing = transform !== null || steps !== null;
   const [ids, choose] = useState<number[] | null>(null);
   const [drag, gesture] = useState<Gesture | null>(null);
   const index = useEditor((s) => s.index),
     playing = useEditor((s) => s.playing),
-    panel = useEditor((s) => s.panel);
-  useEffect(() => {
+    panel = useEditor((s) => s.panel),
+    dancers = useEditor((s) => s.data.dancers);
+  const stop = () => {
     change(null);
-  }, [points]);
+    turn(null);
+  };
+  useEffect(stop, [points]);
   const active = ids !== null;
   const all = onStage(form);
   const exit = () => {
-    change(null);
+    stop();
     choose(null);
     gesture(null);
   };
@@ -213,10 +434,10 @@ export function useSelection(
     if (panel !== null) return;
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        if (transform) change(null);
+        if (previewing) stop();
         else exit();
       }
-      if (transform) return;
+      if (previewing) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
         e.preventDefault();
         select(index);
@@ -225,7 +446,7 @@ export function useSelection(
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [index, form, panel, transform]);
+  }, [index, form, panel, previewing]);
 
   const selected = ids?.filter((i) => i < points.length) ?? [];
   const free = movable(form, selected),
@@ -234,10 +455,24 @@ export function useSelection(
   const fixed = (i: number) => !movable(form, [i]).length;
   const transformed = transform
     ? transformGroup(points, free, stage, transform)
-    : points;
+    : steps !== null
+      ? cycle(points, free, steps)
+      : points;
   let visible = selected,
     preview = transformed ?? points,
-    box = null;
+    box =
+      steps !== null && transformed ? (
+        <div className="cycleOrder">
+          {free.map((i, k) => (
+            <b
+              key={i}
+              style={{ left: transformed[i][0] + "%", top: transformed[i][1] + "%" }}
+            >
+              {k + 1}
+            </b>
+          ))}
+        </div>
+      ) : null;
   if (drag?.current) {
     const [x, y] = drag.origin,
       [a, b] = drag.current;
@@ -275,7 +510,7 @@ export function useSelection(
       });
   };
   function begin(e: PointerEvent<HTMLDivElement>) {
-    if (transform || drag || e.button !== 0 || !e.isPrimary) return;
+    if (previewing || drag || e.button !== 0 || !e.isPrimary) return;
     const target = (e.target as Element).closest<HTMLElement>(".person");
     const marker = target ? Number(target.dataset.index) : null;
     const add = e.shiftKey || e.metaKey || e.ctrlKey;
@@ -324,72 +559,27 @@ export function useSelection(
     else open(drag.marker);
   }
   const toolbar = transform ? (
-    <div className="transformBar" role="group" aria-label="Rotate and mirror">
-      <div className="transformControls">
-        <Button
-          title="Mirror left to right"
-          aria-label="Mirror left to right"
-          symbol="flip-vertical-2"
-          aria-pressed={transform.flipX}
-          onClick={() => change({ ...transform, flipX: !transform.flipX })}
-        />
-        <Button
-          title="Mirror front to back"
-          aria-label="Mirror front to back"
-          symbol="flip-horizontal-2"
-          aria-pressed={transform.flipY}
-          onClick={() => change({ ...transform, flipY: !transform.flipY })}
-        />
-        <Button
-          title="Rotate 90° counterclockwise"
-          symbol="rotate-ccw"
-          onClick={() =>
-            change({
-              ...transform,
-              angle:
-                transform.angle < -90
-                  ? transform.angle + 270
-                  : transform.angle - 90,
-            })
-          }
-        />
-        <input
-          type="range"
-          min="-180"
-          max="180"
-          aria-label="Rotation in degrees"
-          value={transform.angle}
-          onChange={(e) =>
-            change({ ...transform, angle: e.target.valueAsNumber })
-          }
-        />
-        <output>{transform.angle}°</output>
-        <Button
-          title="Rotate 90° clockwise"
-          symbol="rotate-cw"
-          onClick={() =>
-            change({
-              ...transform,
-              angle:
-                transform.angle > 90
-                  ? transform.angle - 270
-                  : transform.angle + 90,
-            })
-          }
-        />
-      </div>
-      <Button onClick={() => change(null)}>Cancel</Button>
-      <Button
-        className="primary"
-        disabled={!transformed}
-        onClick={() => {
-          if (transformed) commit(transformed);
-          change(null);
-        }}
-      >
-        Apply
-      </Button>
-    </div>
+    <TransformBar
+      transform={transform}
+      outside={!transformed}
+      onChange={change}
+      onCancel={stop}
+      onApply={() => {
+        if (transformed) commit(transformed);
+        stop();
+      }}
+    />
+  ) : steps !== null ? (
+    <CycleBar
+      names={free.map((i) => dancers[i].name)}
+      steps={steps}
+      onTurn={turn}
+      onCancel={stop}
+      onApply={() => {
+        commit(preview);
+        stop();
+      }}
+    />
   ) : active ? (
     <div className="selectionBar" role="group" aria-label="Selection tools">
       <strong aria-live="polite">{visible.length} selected</strong>
@@ -455,8 +645,8 @@ export function useSelection(
         )}
         {free.length >= 2 && (
           <Button
-            title="Rotate and mirror"
-            aria-label="Rotate and mirror"
+            title="Rotate, mirror and stretch"
+            aria-label="Transform: rotate, mirror and stretch"
             symbol="rotate-cw"
             onClick={() => {
               select(index);
@@ -464,6 +654,20 @@ export function useSelection(
             }}
           >
             <span>Transform</span>
+          </Button>
+        )}
+        {free.length >= 3 && (
+          <Button
+            id="cycle"
+            title="Cycle positions in the order selected"
+            aria-label="Cycle positions"
+            symbol="cycle-positions"
+            onClick={() => {
+              select(index);
+              turn(0);
+            }}
+          >
+            <span>Cycle</span>
           </Button>
         )}
         {!selected.length && (
@@ -496,8 +700,8 @@ export function useSelection(
   ) : null;
   return {
     toolbar,
-    transforming: !!transform,
-    outside: !transformed,
+    transforming: previewing,
+    outside: !transformed && !!transform && !stretched(transform),
     active,
     visible,
     preview,
@@ -508,7 +712,7 @@ export function useSelection(
         : undefined,
     // Tap one waiting dancer or a whole wing. Taps toggle while selecting.
     pickWaiting: (who: number[]) => {
-      if (transform || drag) return;
+      if (previewing || drag) return;
       select(index);
       set({ highlight: [] });
       choose(
@@ -523,7 +727,7 @@ export function useSelection(
       choose([]);
     },
     keyboard: (i: number) =>
-      !transform && (active ? choose(toggle(selected, i)) : open(i)),
+      !previewing && (active ? choose(toggle(selected, i)) : open(i)),
     events: {
       onPointerDown: begin,
       onPointerMove: move,

@@ -164,7 +164,15 @@ export function validateRoutine(p: Routine) {
         (f.controls === undefined ||
           (Array.isArray(f.controls) &&
             f.controls.length === f.points.length &&
-            f.controls.every((v) => v === null || validPoint(v)))) &&
+            f.controls.every(
+              (v) =>
+                v === null ||
+                validPoint(v) ||
+                (Array.isArray(v) &&
+                  v.length === 2 &&
+                  validPoint(v[0]) &&
+                  validPoint(v[1])),
+            ))) &&
         f.points.every(validPoint),
     )
   )

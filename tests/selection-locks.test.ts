@@ -5,6 +5,7 @@ import { removeDancer, sample } from "../src/model";
 import { library, projectFiles, validateRoutine } from "../src/storage";
 import {
   arrange,
+  cycle,
   identity,
   movable,
   setLocked,
@@ -26,6 +27,8 @@ test("locked dancers stay selectable but are excluded from movement and geometry
     arrange(points, ids, "spaceX"),
     arrange(points, movable(form, [0, 1, 2]), "swap"),
     transformGroup(points, ids, stage, { ...identity, flipX: true }),
+    transformGroup(points, ids, stage, { ...identity, scaleX: 0.5 }),
+    cycle(points, ids, 1),
   ]) {
     expect(result?.[0]).toEqual(points[0]);
     expect(result?.[3]).toEqual(points[3]);

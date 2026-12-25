@@ -1,4 +1,5 @@
 export type Point = [number, number];
+export type PathControl = Point | [Point, Point];
 export interface Stage {
   width: number;
   depth: number;
@@ -17,7 +18,7 @@ export interface Formation {
   name: string;
   note: string;
   points: Point[];
-  controls?: (Point | null)[]; // Outgoing Bézier handles in stage %, null for straight.
+  controls?: (PathControl | null)[]; // Outgoing Bézier handles in stage %, null for straight.
   locked?: boolean[]; // Same roster order as points. Absent means all unlocked.
   duration: number;
   travel: number;

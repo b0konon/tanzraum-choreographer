@@ -4,6 +4,7 @@ import {
   inBox,
   translate,
   arrange,
+  cycle,
   transformGroup,
   identity,
   snapDelta,
@@ -129,4 +130,83 @@ test("snap to edges on partial grid cells", () => {
   expect(
     snapDelta([50, 50], [49, 49], { ...stage, width: 12.5, depth: 5.25 }, 1),
   ).toEqual([50, 50]);
+});
+test("stretching scales each stage axis around the center of the selection", () => {
+  const scaled = (change: Partial<typeof identity>) =>
+    transformGroup(group, [0, 1, 2], stage, { ...identity, ...change });
+  expect(scaled({ scaleX: 2 })).toEqual([
+    [30, 50],
+    [70, 50],
+    [50, 70],
+    [90, 90],
+  ]);
+  expect(scaled({ scaleY: 0.5 })).toEqual([
+    [40, 55],
+    [60, 55],
+    [50, 65],
+    [90, 90],
+  ]);
+  expect(scaled({ scaleX: 0.5, scaleY: 2 })).toEqual([
+    [45, 40],
+    [55, 40],
+    [50, 80],
+    [90, 90],
+  ]);
+});
+test("width still means across the stage after a quarter turn", () => {
+  // The pair is 2.4 m apart across, so turning makes it 2.4 m deep.
+  const turned = { ...identity, angle: 90 };
+  expect(
+    transformGroup(group, [0, 1], stage, { ...turned, scaleX: 3 }),
+  ).toEqual(transformGroup(group, [0, 1], stage, turned));
+  expect(
+    transformGroup(group, [0, 1], stage, { ...turned, scaleY: 2 })?.slice(0, 2),
+  ).toEqual([
+    [50, 10],
+    [50, 90],
+  ]);
+});
+test("stretching may reach the stage edge but not pass it", () => {
+  const stretch = (scaleX: number) =>
+    transformGroup(group, [0, 1], stage, { ...identity, scaleX });
+  expect(stretch(5)?.slice(0, 2)).toEqual([
+    [0, 50],
+    [100, 50],
+  ]);
+  expect(stretch(5.05)).toBeNull();
+  // A turn that only fits once the group is pulled together.
+  const turn = { ...identity, angle: 90 };
+  expect(transformGroup(points, [0, 1], stage, turn)).toBeNull();
+  expect(
+    transformGroup(points, [0, 1], stage, { ...turn, scaleY: 0.25 }),
+  ).not.toBeNull();
+});
+test("a neutral transform changes nothing, not even rounding", () => {
+  const thirds: Point[] = [
+    [100 / 3, 200 / 3],
+    [200 / 3, 100 / 7],
+  ];
+  expect(transformGroup(thirds, [0, 1], stage, identity)).toEqual(thirds);
+});
+test("cycling follows selection order and wraps in both directions", () => {
+  const before = structuredClone(points);
+  const order = [3, 0, 2];
+  // 3 takes 0's spot, 0 takes 2's and 2 takes 3's.
+  expect(cycle(points, order, 1)).toEqual([
+    [25, 90],
+    [80, 40],
+    [30, 35],
+    [10, 20],
+  ]);
+  expect(cycle(points, order, -1)).toEqual([
+    [30, 35],
+    [80, 40],
+    [10, 20],
+    [25, 90],
+  ]);
+  expect(cycle(cycle(points, order, 1), order, -1)).toEqual(points);
+  expect(cycle(points, order, 2)).toEqual(cycle(points, order, -1));
+  expect(cycle(points, order, -4)).toEqual(cycle(points, order, -1));
+  expect(cycle(points, order, 3)).toEqual(points);
+  expect(points).toEqual(before);
 });

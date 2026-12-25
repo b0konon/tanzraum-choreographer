@@ -1,3 +1,4 @@
+import { pathMoves } from "./paths";
 import { ink, setDirection, setFont, wrapText } from "./canvasText";
 import { drawFormation } from "./formationImage";
 import type { PdfLayout } from "./exportFiles";
@@ -29,14 +30,10 @@ function cue(
       return `Stay offstage · ${from} wing now, ${to} wing at ${clock(end)}`;
     return `${from ? "Wait in the " + from + " wing" : "Hold onstage"} until ${clock(end)}`;
   }
-  const [x, y] = form.points[who];
-  const control = form.controls?.[who];
   if (
     !from &&
     !to &&
-    next.points[who][0] === x &&
-    next.points[who][1] === y &&
-    (!control || (control[0] === x && control[1] === y))
+    !pathMoves(form.points[who], next.points[who], form.controls?.[who])
   )
     return `Hold position until ${clock(end)}`;
   const [a, b] = form.timings?.[who] ?? [0, 1];

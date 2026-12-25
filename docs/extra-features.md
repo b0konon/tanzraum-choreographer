@@ -35,7 +35,7 @@ The [official tutorials](https://arrangeus.app/tutorials/) document the followin
 | Desktop keyboard shortcuts | Unverified | Mac availability does not establish shortcut support. |
 | Installable offline web editor | Different platform | The [official FAQ](https://arrangeus.app/) describes a web version as planned. Native offline capability is a separate question. |
 
-**Corrections to the original comparison.** ArrangeUs also assigns dancers to nearby preset positions and has stage distance labels in grid units. Compare Tanzraum’s warning-based ranking, travel optimization and physical measurements specifically. ArrangeUs documents two-control-point curves as well as single bends. Tanzraum currently uses one bend per move.
+**Corrections to the original comparison.** ArrangeUs also assigns dancers to nearby preset positions and has stage distance labels in grid units. Compare Tanzraum’s warning-based ranking, travel optimization and physical measurements specifically. ArrangeUs documents two-control-point curves as well as single bends. Tanzraum now supports both curve types, stretching and compression, and cycling selected positions. These are shared features.
 
 ## Already in the baseline
 

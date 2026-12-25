@@ -4,8 +4,13 @@
 #routes .chosen path {
   stroke-width: 4;
 }
+#routes .pathTether {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
 /* A 44px touch target around a smaller visible handle. */
-#pathHandle {
+.pathHandle {
   position: absolute;
   z-index: 3;
   width: 44px;
@@ -17,12 +22,17 @@
   border-radius: 50%;
   background: none;
   touch-action: none;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
   -webkit-touch-callout: none;
   cursor: grab;
 }
-#pathHandle::before {
+.pathHandle::before {
   content: "";
   position: absolute;
+  z-index: -1; /* Behind the number on an S-curve's handles. */
   inset: 10px;
   border: 4px solid var(--dancer);
   border-radius: 50%;
@@ -31,16 +41,16 @@
     0 0 0 2px var(--ink),
     0 2px 6px #23253e60;
 }
-#pathHandle:active {
+.pathHandle:active {
   transform: none;
 }
-#pathHandle.dragging {
+.pathHandle.dragging {
   cursor: grabbing;
 }
-#pathHandle.dragging::before {
+.pathHandle.dragging::before {
   inset: 7px;
 }
-#pathHandle:focus-visible {
+.pathHandle:focus-visible {
   outline: 2px solid var(--accent);
 }
 .pathing .person {
@@ -102,6 +112,9 @@
   color: var(--accent);
   background: var(--soft);
 }
+#straighten svg {
+  display: none;
+}
 #paths {
   font-size: 13px;
 }
@@ -120,6 +133,12 @@
     min-width: 44px;
     min-height: 44px;
     padding-inline: 8px;
+  }
+  #straighten svg {
+    display: block;
+  }
+  #straighten span {
+    display: none;
   }
   .pathPick {
     flex: 1;

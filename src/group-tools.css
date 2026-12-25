@@ -1,0 +1,105 @@
+.segments {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.segments button {
+  padding-inline: 8px;
+  background: var(--soft);
+  color: var(--accent);
+}
+.segments [aria-pressed="true"] {
+  background: var(--primary);
+  color: white;
+}
+/* Outranks the shared hover color, which would hide the white label. */
+:is(.segments, .transformControls) button[aria-pressed="true"]:enabled {
+  background: var(--primary);
+}
+/* Wide enough for uneven scales, so the slider doesn't move mid-drag. */
+.segments ~ output {
+  min-width: 46px;
+  white-space: nowrap;
+}
+/* Straddles the top of the stage like the stage's own warning. */
+.transformBar > .outsideStage {
+  top: 100%;
+  transform: translateX(-50%);
+}
+.cycleStatus {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.35;
+}
+.cycleStatus strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.cycleStatus :is(strong, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cycleStatus span {
+  color: var(--note);
+  font-size: 12px;
+}
+/* The order sits over each marker's initial. Names stay readable below. */
+.cycleOrder b {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  transform: translate(-50%, -50%);
+  background: #24253b;
+  color: white;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  .transformBar > .segments {
+    margin-right: auto;
+  }
+  .transformBar button {
+    min-height: 44px;
+  }
+  .segments button {
+    min-width: 44px;
+    padding-inline: 5px;
+  }
+  .cycleStatus ~ button,
+  .transformControls:has(.cycleStatus) > button {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}
+/* Tablets lose room to the formation list, so the controls move below. */
+@media (min-width: 761px) and (max-width: 880px) and (min-height: 511px) {
+  .transformBar:has(> .segments) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 3px;
+  }
+  .transformBar > .segments {
+    margin-right: auto;
+  }
+  .segments + .transformControls {
+    order: 3;
+    flex: 0 0 100%;
+  }
+}
+/* Slightly narrower icons keep Cycle from adding a row on small phones. */
+@media (max-width: 411px) {
+  .selectionBar:has(#cycle) {
+    column-gap: 2px;
+  }
+  .selectionBar:has(#cycle) .groupActions > button:has(> svg) {
+    min-width: 40px;
+  }
+}

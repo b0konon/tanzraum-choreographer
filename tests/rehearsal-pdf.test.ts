@@ -124,3 +124,16 @@ it("avoids false travel cues for holds, instant changes and final wing waits", a
   for (const call of vi.mocked(drawFormation).mock.calls)
     expect(call[4]).toEqual({ focus: 0, paths: false });
 });
+
+it("distinguishes stationary cubic paths from loops in personal cues", async () => {
+  const pages = fixture(),
+    data = sample();
+  const [a, b, c] = data.forms;
+  const point = a.points[0];
+  b.points[0] = c.points[0] = point;
+  a.controls = [[point, point]];
+  b.controls = [[point, [0, 0]]];
+  await rehearsalPdf(data, { layout: "personal", focus: 0, paths: true });
+  expect(pages[0]).toContain("Hold position until 0:08.00");
+  expect(pages[1].join(" ")).toContain("Depart");
+});

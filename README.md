@@ -124,18 +124,25 @@ The first part keeps the note and holds still. The second begins at the playhead
 
 Choose **Select** (dashed square with a pointer) above the stage. Tap dancers to toggle them or drag a rectangle from empty floor to select the markers inside. Tap empty floor to clear, or use **All**. Drag any unlocked selected dancer to move the group. The first marker to reach an edge stops the group on that axis.
 
-- Two selected dancers can swap positions.
+- Two selected dancers can swap positions. With three or more, use **Cycle**.
 - **Row** and **Column** align dancers at the midpoint of their vertical or horizontal range. Check for overlaps after alignment.
 - With three or more dancers, **Space X** and **Space Y** distribute the group evenly between the outermost positions on that axis.
 - Use **Done** or Escape to exit. On desktop, Shift-click to toggle a dancer, Shift-drag to add a rectangle, or press Ctrl/Command+A to select everyone on stage.
 
-Choose **Transform** (curved arrow) with at least two dancers selected. Mirror left/right or front/back, rotate with the slider in one-degree increments, or use the quarter-turn arrows. Mirroring happens before rotation around the center of the selection's bounding box. The preview uses physical metres. If a dancer would leave the stage, change the angle or cancel and reposition the group. **Apply** commits the preview in one undo step.
+Choose **Transform** (curved arrow) with at least two dancers selected. The preview uses physical metres and keeps the center of the selection's bounding box in place. The two tabs work together, so you can switch between them before applying:
+
+- **Rotate:** mirror left/right or front/back, rotate with the slider in one-degree increments, or use the quarter-turn arrows. Mirroring happens before rotation.
+- **Stretch:** spread the group out or pull it together, from 25% to 300% in steps of 5%. **Width** runs across the stage and **Depth** from front to back, even after a rotation. **Both** sets them to the same size.
+
+If a dancer would leave the stage, choose a smaller size or another angle, or cancel and reposition the group. Stretching doesn't check the space between dancers, so look at the routine warnings after pulling a group together. **Apply** commits the whole preview in one undo step.
+
+Choose **Cycle** (three linked dots) with at least three dancers selected to pass their positions around. Numbers on the markers show the order, which is the order you tapped them. **All** and a dragged rectangle use the order of the cast. **Forward** moves everyone to the next number's spot and the last dancer to the first. **Back** goes the other way. Tap more than once to move several spots, then **Apply** to keep the result as one undo step. To change the order, cancel, then **Clear** and tap the dancers again. Locked dancers and those in a wing get no number and stay where they are.
 
 Choose **Lock** to pin the selected dancers in this formation. Padlocks mark fixed positions. Group moves and position tools use only unlocked dancers. Select just the pinned dancers and choose **Unlock** to move them again. Duplicating a formation copies its locks.
 
-Toggle **Snap** (magnet below the stage) for individual and group drags. It starts off. The grabbed dancer snaps to the displayed grid measured from the top left. The rest of the group follows by the same amount, with stage boundaries taking priority. Hiding the grid turns snapping off. Snapping leaves rotations and spacing tools unchanged.
+Toggle **Snap** (magnet below the stage) for individual and group drags. It starts off. The grabbed dancer snaps to the displayed grid measured from the top left. The rest of the group follows by the same amount, with stage boundaries taking priority. Hiding the grid turns snapping off. Snapping doesn't affect **Transform**, **Cycle** or the spacing tools.
 
-Select one or more dancers and tap **Facing**. Pick one of eight arrows as seen on the floor (↓ toward the audience, ↑ toward the back), or tap **Clear** in the center to remove the direction. A small pointer marks each facing. Position locks still allow turns. Moving, swapping or transforming positions leaves each dancer’s facing unchanged. Playback keeps the current facing until the next formation starts.
+Select one or more dancers and tap **Facing**. Pick one of eight arrows as seen on the floor (↓ toward the audience, ↑ toward the back), or tap **Clear** in the center to remove the direction. A small pointer marks each facing. Position locks still allow turns. Moving, swapping, cycling or transforming positions leaves each dancer’s facing unchanged. Playback keeps the current facing until the next formation starts.
 
 Duplicating a formation copies its directions. New dancers and older projects start with no facing set. Directions are included in local saves and exported files.
 
@@ -159,13 +166,24 @@ Choose **Paths & timing** (route icon above the stage) to shape how each dancer 
 
 - The handle marks where the dancer will be halfway through their own move. It has limited reach near the stage edges.
 - Everyone leaves and arrives together until you set individual timing. Scrub the timeline or press play to check the timing. If you pause mid-move, dragging the handle also moves the dancer, which helps when you're fixing a close pass.
-- **Straighten** resets the chosen dancer's path. Each drag or reset takes one undo step. Press Escape during a drag to cancel it.
-- With a keyboard, focus the handle and use the arrow keys. Add Shift for larger steps.
+- **Straighten** (a circular arrow on small screens) resets the chosen dancer's path. Each drag or reset takes one undo step. Press Escape during a drag to cancel it.
+- With a keyboard, focus a handle and use the arrow keys. Add Shift for larger steps.
 - **Done** returns to normal editing and keeps the paths visible. Reopen **Paths & timing** and choose **Hide** to remove them.
 
-Curves need travel time and a following formation. Position locks don't prevent curving. Snap doesn't apply to the handle. Moving a dancer keeps the curve's bend point fixed on the floor, so check the path again after repositioning.
+### S-curves
 
-Duplicating a formation gives the copy its outgoing curves. Inserting, removing or reordering formations straightens any path whose destination changes. Curves are included in local saves and exported files.
+Tap **S-curve** to shape the chosen dancer's path with two handles, for example to weave between two others.
+
+- Handle **1** pulls the first half of the path towards it and handle **2** the second half. A thin line ties each one to its end of the path. Drag them to opposite sides for an S, or to the same side for a rounder bend.
+- Adding the second handle keeps the path as it was until you drag. Near a wing it can shift slightly, because handles stay on the floor.
+- On a short move the handles start close together. Drag one away to reach the other.
+- Tap **S-curve** again to go back to one handle. The path becomes a single bend through the same halfway point, or straight if the S was even. Undo brings the S-curve back.
+
+### Good to know
+
+Curves need travel time and a following formation. Position locks don't prevent curving. Snap doesn't apply to the handles. Moving a dancer keeps the curve's handles fixed on the floor, so check the path again after repositioning.
+
+Duplicating a formation gives the copy its outgoing curves. Inserting, removing or reordering formations straightens any path whose destination changes. Curves are included in local saves, rehearsal mode and exported files. Copies of Tanzraum from before S-curves can't open a project that uses them.
 
 ## Individual timing
 

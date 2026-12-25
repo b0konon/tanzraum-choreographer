@@ -1,3 +1,4 @@
+import { pathMoves } from "./paths";
 import type { Formation, MoveTiming } from "./model";
 import { timingStep } from "./timingEditing";
 import { stagePoints } from "./wings";
@@ -32,13 +33,7 @@ export function planRipple(
   const movers = [...new Set(ids)].filter((i) => {
     if (!Number.isInteger(i) || !from[i] || !to[i]) return false;
     if (form.wings?.[i] && next.wings?.[i]) return false;
-    const [x, y] = from[i];
-    const control = form.controls?.[i];
-    return (
-      x !== to[i][0] ||
-      y !== to[i][1] ||
-      (control != null && (x !== control[0] || y !== control[1]))
-    );
+    return pathMoves(from[i], to[i], form.controls?.[i]);
   });
   if (order !== "selection") {
     const axis = order === "left" || order === "right" ? 0 : 1;

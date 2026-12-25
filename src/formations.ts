@@ -1,6 +1,6 @@
 import { moveProgress } from "./timing";
-import { closestPass, motion, pathLength } from "./paths";
-import type { Point, Stage, Formation, MoveTiming } from "./model";
+import { closestPass, isCubic, motion, pathLength, pathPoint } from "./paths";
+import type { Point, Stage, Formation, MoveTiming, PathControl } from "./model";
 type Layout = { name: string; points: Point[] };
 type Issue = {
   kind: "speed" | "spacing" | "collision";
@@ -198,15 +198,36 @@ export function matchPositions(
 type Motion = ReturnType<typeof motion>;
 const onstage = ([x]: Point) => x >= 0 && x <= 100;
 
-// With an onstage control and exactly one wing endpoint, the path crosses
+function mapControl(
+  control: PathControl | null | undefined,
+  transform: (point: Point) => Point,
+): PathControl | undefined {
+  if (!control) return undefined;
+  return isCubic(control)
+    ? [transform(control[0]), transform(control[1])]
+    : transform(control);
+}
+
+// With onstage controls and exactly one wing endpoint, the path crosses
 // that edge once. Locate it in the original move's time coordinates.
-function edgeTime(path: Motion, width: number, entering: boolean) {
+function edgeTime(
+  from: Point,
+  to: Point,
+  control: PathControl | null | undefined,
+  entering: boolean,
+) {
+  // Measure from the relevant edge to keep tiny offsets near x=100
+  // when a curve approaches the boundary with zero horizontal velocity.
+  const right = (entering ? from : to)[0] > 100;
+  const offset = ([x, y]: Point): Point => [right ? 100 - x : x, y];
+  const a = offset(from),
+    b = offset(to),
+    handles = mapControl(control, offset);
   let lo = 0,
     hi = 1;
   for (let i = 0; i < 52; i++) {
     const t = (lo + hi) / 2;
-    const x = path.x + t * (path.vx + t * path.ax);
-    if ((x >= 0 && x <= width) === entering) hi = t;
+    if (pathPoint(a, b, handles, t)[0] >= 0 === entering) hi = t;
     else lo = t;
   }
   return (lo + hi) / 2;
@@ -217,12 +238,14 @@ function segment(p: Motion, start: number, end: number) {
   if (start === 0 && end === 1) return p;
   const span = end - start;
   return {
-    x: p.x + start * (p.vx + start * p.ax),
-    y: p.y + start * (p.vy + start * p.ay),
-    vx: span * (p.vx + 2 * start * p.ax),
-    vy: span * (p.vy + 2 * start * p.ay),
-    ax: span * span * p.ax,
-    ay: span * span * p.ay,
+    x: p.x + start * (p.vx + start * (p.ax + start * p.bx)),
+    y: p.y + start * (p.vy + start * (p.ay + start * p.by)),
+    vx: span * (p.vx + start * (2 * p.ax + 3 * start * p.bx)),
+    vy: span * (p.vy + start * (2 * p.ay + 3 * start * p.by)),
+    ax: span * span * (p.ax + 3 * start * p.bx),
+    bx: span ** 3 * p.bx,
+    ay: span * span * (p.ay + 3 * start * p.by),
+    by: span ** 3 * p.by,
   };
 }
 
@@ -236,7 +259,7 @@ function during(move: Move, start: number, end: number) {
   );
 }
 
-// Between consecutive starts and finishes each path is quadratic or still.
+// Between consecutive starts and finishes each path is polynomial.
 // Include the boundaries themselves, where a minimum need not be smooth.
 function closestOnstage(a: Move, b: Move, start: number, end: number) {
   const cuts = [...a.timing, ...b.timing]
@@ -255,8 +278,8 @@ function closestOnstage(a: Move, b: Move, start: number, end: number) {
       best = { t: lo + (hi - lo) * pass.t, distance: pass.distance };
     if (hi === end) {
       final = Math.hypot(
-        p.x - q.x + (p.vx - q.vx) + (p.ax - q.ax),
-        p.y - q.y + (p.vy - q.vy) + (p.ay - q.ay),
+        p.x - q.x + (p.vx - q.vx) + (p.ax - q.ax) + (p.bx - q.bx),
+        p.y - q.y + (p.vy - q.vy) + (p.ay - q.ay) + (p.by - q.by),
       );
       if (final < best.distance) best = { t: hi, distance: final };
     }
@@ -283,7 +306,7 @@ export function inspectMove(
     const path = motion(
       metric(p, stage),
       metric(to, stage),
-      control ? metric(control, stage) : undefined,
+      mapControl(control, (point) => metric(point, stage)),
     );
     const distance = pathLength(path);
     total += distance;
@@ -293,7 +316,7 @@ export function inspectMove(
     if (distance > seconds * span * stage.speed + 1e-8)
       issues.push({ kind: "speed", i, distance, t: timing[0] });
     const edge = (entering: boolean) =>
-      timing[0] + span * edgeTime(path, stage.width, entering);
+      timing[0] + span * edgeTime(p, to, control, entering);
     return {
       path,
       timing,

@@ -370,7 +370,7 @@ function Stage({ onRehearse }: Opener) {
               <div className="label back">Backstage</div>
               {selection.outside && (
                 <div className="outsideStage" role="alert">
-                  Outside stage · Try a smaller angle
+                  Outside stage · Adjust size or angle
                 </div>
               )}
               <div
@@ -447,7 +447,7 @@ function Stage({ onRehearse }: Opener) {
                     );
                   })}
                 </div>
-                {pathing.handle}
+                {pathing.handles}
               </div>
               <div className="label front">Audience</div>
             </div>

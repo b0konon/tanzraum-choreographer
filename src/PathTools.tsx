@@ -7,9 +7,16 @@ import {
 } from "react";
 import { edit, get, open, seek, set, useEditor } from "./editor";
 import { inspectMove } from "./formations";
-import type { Formation, Point, Routine, Stage } from "./model";
-import { bendThrough, holds, setControl } from "./pathEditing";
-import { pathPoint } from "./paths";
+import type { Formation, PathControl, Point, Routine, Stage } from "./model";
+import {
+  bendThrough,
+  holds,
+  onFloor,
+  sameControl,
+  setControl,
+  toggleSCurve,
+} from "./pathEditing";
+import { isCubic, pathPoint } from "./paths";
 import { staysOff } from "./selection";
 import { stagePoints } from "./wings";
 import { TimingBar, useTiming } from "./TimingTools";
@@ -23,9 +30,25 @@ type Dancers = Routine["dancers"];
 // An uncommitted curve. Keyboard adjustments have no pointer.
 type Draft = {
   form: Formation;
-  control: Point | null;
-  pointer?: { id: number; start: Point; grab: Point; moved: boolean };
+  control: PathControl | null;
+  pointer?: {
+    id: number;
+    which: Which;
+    start: Point;
+    grab: Point;
+    moved: boolean;
+  };
 };
+type Which = 0 | 1; // A path with one handle only has the first.
+
+function route([x, y]: Point, [a, b]: Point, control?: PathControl | null) {
+  const curve = isCubic(control)
+    ? `C${control[0].join(" ")} ${control[1].join(" ")} `
+    : control
+      ? `Q${control[0]} ${control[1]} `
+      : "L";
+  return `M${x} ${y}${curve}${a} ${b}`;
+}
 
 export function PathLayer({
   points,
@@ -55,7 +78,7 @@ export function PathLayer({
         }
       >
         <path
-          d={`M${x} ${y}${control ? `Q${control[0]} ${control[1]} ` : "L"}${a} ${b}`}
+          d={route([x, y], next[i], control)}
           fill="none"
           stroke={color}
           strokeWidth="2"
@@ -63,6 +86,20 @@ export function PathLayer({
           vectorEffect="non-scaling-stroke"
         />
         <circle cx={a} cy={b} r=".7" fill={color} />
+        {/* The two handles sit beside the path, so tie each to its end. */}
+        {chosen === i &&
+          isCubic(control) &&
+          control.map(([u, v], end) => (
+            <line
+              key={end}
+              className="pathTether"
+              x1={end ? a : x}
+              y1={end ? b : y}
+              x2={u}
+              y2={v}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
       </g>
     );
   });
@@ -78,6 +115,7 @@ export function PathBar({
   stage,
   who,
   onPick,
+  onSCurve,
   onReset,
   onHide,
   onDone,
@@ -91,13 +129,16 @@ export function PathBar({
   stage: Stage;
   who: number;
   onPick: (i: number) => void;
+  onSCurve?: () => void;
   onReset: () => void;
   onHide: () => void;
   onDone: () => void;
 }) {
   const control = controls?.[who],
-    targets = next && stagePoints(next);
-  let status;
+    targets = next && stagePoints(next),
+    double = isCubic(control);
+  let status,
+    curvable = false;
   if (!next || !targets) status = "Last formation. There is no move to adjust.";
   else if (!form.travel)
     status = (
@@ -111,6 +152,7 @@ export function PathBar({
   else if (!control && holds(points[who], targets[who]))
     status = "Stays in place. Pick another dancer.";
   else {
+    curvable = true;
     const { max } = inspectMove(
       [points[who]],
       [targets[who]],
@@ -124,6 +166,7 @@ export function PathBar({
     status = (
       <>
         {!control && "Drag the handle to curve · "}
+        {double && "Drag 1 and 2 to shape · "}
         {meters(max)} in {seconds(time)} ·{" "}
         <span className={speed > stage.speed + 1e-8 ? "warn" : ""}>
           {speed.toFixed(2)} m/s
@@ -133,7 +176,8 @@ export function PathBar({
   }
   const note = (i: number) => {
     if (next && staysOff(form, next, i)) return " (offstage)";
-    const notes = [controls?.[i] && "curved", timings?.[i] && "timed"];
+    const curve = controls?.[i];
+    const notes = [curve && (isCubic(curve) ? "S-curve" : "curved"), timings?.[i] && "timed"];
     const text = notes.filter(Boolean).join(", ");
     return text && ` (${text})`;
   };
@@ -165,12 +209,28 @@ export function PathBar({
       </label>
       <span className="pathStatus">{status}</span>
       <Button
+        id="sCurve"
+        className={double ? "active" : ""}
+        title={
+          double
+            ? "Go back to one handle at the middle of the path"
+            : "Shape this path with two handles"
+        }
+        aria-pressed={double}
+        disabled={!curvable}
+        onClick={onSCurve}
+      >
+        S-curve
+      </Button>
+      <Button
         id="straighten"
+        symbol="rotate-ccw"
+        aria-label="Straighten"
         title="Reset this dancer to a straight path"
         disabled={!next || !control}
         onClick={onReset}
       >
-        Straighten
+        <span>Straighten</span>
       </Button>
       <Button id="hidePaths" title="Hide paths" onClick={onHide}>
         Hide
@@ -247,10 +307,10 @@ export function usePathTools({
   }
   const control = controls?.[who] ?? null;
 
-  function commit(value: Point | null) {
+  function commit(value: PathControl | null) {
     setDraft(null);
     const old = form.controls?.[who] ?? null;
-    if (value?.[0] === old?.[0] && value?.[1] === old?.[1]) return;
+    if (sameControl(value, old)) return;
     // Edits rewind to the start of the formation. Stay at the inspected
     // moment instead, so a close pass can be adjusted in view.
     const { time } = get();
@@ -268,15 +328,52 @@ export function usePathTools({
     form.travel > 0 &&
     !staysOff(form, next, who) &&
     (!!control || !!draft || !holds(from, to));
-  let handle = null;
+  let handles = null;
   if (active && !playing && travels) {
-    const middle = pathPoint(from, to, control, 0.5);
+    // One handle sits on the path at the halfway point. Two are the curve's
+    // own control points, each pulling one half its way.
+    const double = isCubic(control);
+    const spots = double ? control : [pathPoint(from, to, control, 0.5)];
+    const id = (which: number) => (which ? "pathHandle2" : "pathHandle");
+    const place = (which: Which, point: Point): PathControl | null => {
+      if (!isCubic(control)) return bendThrough(from, to, point);
+      const moved = onFloor(point);
+      return which ? [control[0], moved] : [moved, control[1]];
+    };
     const at = (e: PointerEvent<HTMLButtonElement>): Point => {
       const r = e.currentTarget.parentElement!.getBoundingClientRect();
       return [
         ((e.clientX - r.left) * 100) / r.width,
         ((e.clientY - r.top) * 100) / r.height,
       ];
+    };
+    const grab = (e: PointerEvent<HTMLButtonElement>) => {
+      if (draft?.pointer || e.button !== 0 || !e.isPrimary) return;
+      // Touch targets can overlap on a short path. Take the nearest handle,
+      // not the one that happens to be on top.
+      const reach = (which: number) => {
+        const r = document.getElementById(id(which))!.getBoundingClientRect();
+        return Math.hypot(
+          e.clientX - r.left - r.width / 2,
+          e.clientY - r.top - r.height / 2,
+        );
+      };
+      const over = e.currentTarget.id === id(1) ? 1 : 0;
+      const which: Which =
+        double && reach(over ? 0 : 1) < reach(over) ? (over ? 0 : 1) : over;
+      const [x, y] = at(e);
+      document.getElementById(id(which))!.setPointerCapture(e.pointerId);
+      setDraft({
+        form,
+        control,
+        pointer: {
+          id: e.pointerId,
+          which,
+          start: [e.clientX, e.clientY],
+          grab: [x - spots[which][0], y - spots[which][1]],
+          moved: false,
+        },
+      });
     };
     // Null until the pointer has clearly moved, so a tap changes nothing.
     const follow = (e: PointerEvent<HTMLButtonElement>): Draft | null => {
@@ -288,7 +385,7 @@ export function usePathTools({
       const [a, b] = at(e);
       return {
         form,
-        control: bendThrough(from, to, [
+        control: place(pointer.which, [
           a - pointer.grab[0],
           b - pointer.grab[1],
         ]),
@@ -298,77 +395,74 @@ export function usePathTools({
     const release = (e: PointerEvent) => {
       if (draft?.pointer?.id === e.pointerId) setDraft(null);
     };
-    const nudge = (e: KeyPress) => {
+    const nudge = (e: KeyPress, which: Which) => {
       const step = steps[e.key];
       if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       e.stopPropagation();
       if (draft?.pointer) return;
-      const size = e.shiftKey ? 5 : 1;
+      const size = e.shiftKey ? 5 : 1,
+        [x, y] = spots[which];
       setDraft({
         form,
-        control: bendThrough(from, to, [
-          middle[0] + step[0] * size,
-          middle[1] + step[1] * size,
-        ]),
+        control: place(which, [x + step[0] * size, y + step[1] * size]),
       });
     };
-    handle = (
-      <button
-        type="button"
-        id="pathHandle"
-        className={draft?.pointer ? "dragging" : ""}
-        aria-label={`Curve ${dancers[who].name}'s path. Drag or use the arrow keys.`}
-        style={
-          {
-            "--dancer": dancers[who].color,
-            left: middle[0] + "%",
-            top: middle[1] + "%",
-          } as CSSProperties
-        }
-        onPointerDown={(e) => {
-          if (draft?.pointer || e.button !== 0 || !e.isPrimary) return;
-          const [x, y] = at(e);
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setDraft({
-            form,
-            control,
-            pointer: {
-              id: e.pointerId,
-              start: [e.clientX, e.clientY],
-              grab: [x - middle[0], y - middle[1]],
-              moved: false,
-            },
-          });
-        }}
-        onPointerMove={(e) => {
-          const moved = follow(e);
-          if (moved) setDraft(moved);
-        }}
-        onPointerUp={(e) => {
-          const moved = follow(e);
-          if (moved) commit(moved.control);
-          else release(e);
-        }}
-        onPointerCancel={release}
-        onLostPointerCapture={release}
-        onKeyDown={nudge}
-        // Holding a key makes one undo step.
-        onKeyUp={(e) => {
-          if (steps[e.key] && draft && !draft.pointer) commit(draft.control);
-        }}
-        onBlur={() => {
-          if (draft && !draft.pointer) commit(draft.control);
-        }}
-      />
-    );
+    const name = dancers[who].name;
+    handles = spots.map(([x, y], n) => {
+      const which = n as Which;
+      return (
+        <button
+          key={which}
+          type="button"
+          id={id(which)}
+          className={
+            "pathHandle" + (draft?.pointer?.which === which ? " dragging" : "")
+          }
+          aria-label={
+            (double
+              ? `${which ? "Second" : "First"} curve handle for ${name}'s path.`
+              : `Curve ${name}'s path.`) + " Drag or use the arrow keys."
+          }
+          style={
+            {
+              "--dancer": dancers[who].color,
+              left: x + "%",
+              top: y + "%",
+            } as CSSProperties
+          }
+          onPointerDown={grab}
+          onPointerMove={(e) => {
+            const moved = follow(e);
+            if (moved) setDraft(moved);
+          }}
+          onPointerUp={(e) => {
+            const moved = follow(e);
+            if (moved) commit(moved.control);
+            else release(e);
+          }}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
+          onKeyDown={(e) => nudge(e, which)}
+          // Holding a key makes one undo step.
+          onKeyUp={(e) => {
+            if (steps[e.key] && draft && !draft.pointer) commit(draft.control);
+          }}
+          onBlur={() => {
+            if (draft && !draft.pointer) commit(draft.control);
+          }}
+        >
+          {double && which + 1}
+        </button>
+      );
+    });
   }
   return {
     active,
     who,
     controls,
     timings: timing.timings,
-    handle,
+    handles,
     pick: choose,
     // Optionally for one dancer, whether or not they have a move.
     enter: (chosen?: number) => {
@@ -390,6 +484,9 @@ export function usePathTools({
           {...{ form, next, controls, points, dancers, stage, who }}
           timings={timing.timings}
           onPick={choose}
+          onSCurve={() => {
+            if (to) commit(toggleSCurve(from, to, control));
+          }}
           onReset={() => commit(null)}
           onHide={() => {
             setMode(false);

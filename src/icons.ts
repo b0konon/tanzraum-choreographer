@@ -47,6 +47,8 @@ export const icons = {
     '<rect width="14" height="6" x="5" y="16" rx="2" />\n  <rect width="10" height="6" x="7" y="2" rx="2" />\n  <path d="M2 12h20" />',
   "align-horizontal-justify-center":
     '<rect width="6" height="14" x="2" y="5" rx="2" />\n  <rect width="6" height="10" x="16" y="7" rx="2" />\n  <path d="M12 2v20" />',
+  "cycle-positions":
+    '<circle cx="12" cy="5" r="2.5" />\n  <circle cx="19" cy="18" r="2.5" />\n  <circle cx="5" cy="18" r="2.5" />\n  <path d="m14.5 9 2.7 4.7" />\n  <path d="M15 18H9.5" />\n  <path d="m11.5 16-2 2 2 2" />\n  <path d="m6.8 13.7 2.7-4.7" />',
   "arrow-left-right":
     '<path d="M8 3 4 7l4 4" />\n  <path d="M4 7h16" />\n  <path d="m16 21 4-4-4-4" />\n  <path d="M20 17H4" />',
   "square-dashed-mouse-pointer":
