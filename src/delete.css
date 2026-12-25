@@ -72,3 +72,16 @@ main > section {
   margin-left: 6px;
   color: var(--accent);
 }
+/* Two sentences need the whole width, so the buttons go below. */
+@media (max-width: 479px) {
+  .deletedNotice.long {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+    width: calc(100% - 16px);
+  }
+  .deletedNotice.long [role="status"] {
+    flex: 0 0 100%;
+    padding: 9px 14px 0 0;
+  }
+}

@@ -16,6 +16,16 @@ Click the project title and choose **Language → Deutsch** or **English**. On a
 
 Tippe auf den Projekttitel und wähle unter **Sprache** die gewünschte Sprache. Auf kleinen Bildschirmen im Querformat öffnest du zuerst **⋯ → Projekte**. Tanzraum merkt sich deine Wahl in diesem Browser, sofern lokales Speichern erlaubt ist. Die Sprache gilt auch für neue Ausdrucke und Videos. Bereits gespeicherte Namen, Notizen und Anweisungen bleiben unverändert.
 
+## First steps
+
+The very first time Tanzraum opens, it offers three ways to begin: start a new choreography, look at the example, or open a `.tanzraum` file someone sent. The welcome doesn't come back once you choose or close it. If you already have projects, you never see it.
+
+The first project you create gets a short checklist under the header: music, names, opening positions, next formation and rehearsal. Tap a step to go to the right place. Steps tick themselves off as you work, in any order, and Undo unticks them. The arrow shows or hides the list of steps, and the X closes the checklist. Reopen it for any project with **Projects → Show getting started**. Progress is kept in this browser, not in the project file. On the shortest phones, the row with stage size, notes and warnings is hidden while the checklist is open. With a phone held sideways or the stage expanded, the checklist waits until there is room again.
+
+The example, “Example: First Light”, is a 40 second routine for six dancers without music. It uses curved paths, individual timing, sections, counts and step cues, and it has no warnings. Its texts use the language chosen when it was added. **Projects → Add sample project** adds a new copy. An older sample you already have stays as it is.
+
+**Dancers → Enter names** shows all names in one form, which is quicker than editing dancers one by one.
+
 ## Using an iPad
 
 For offline use, host the contents of the built `dist` directory over HTTPS, for example on GitHub Pages. Open the site in Safari, use Share → Add to Home Screen, then open Tanzraum from its icon while still online. After the first successful cache installation, it can open offline. Test by closing and reopening in airplane mode before rehearsal. Keep using the same installed app for your projects.
@@ -30,7 +40,7 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 
 ## Rehearsal walkthrough
 
-1. Play the silent sample. Drag the timeline to preview a transition, or pinch it to zoom in. Use the repeat button to loop the selected formation.
+1. Play the silent example. Drag the timeline to preview a transition, or pinch it to zoom in. Use the repeat button to loop the selected formation.
 2. Drag a dancer to reposition them. Tap one to edit their name or color for the entire routine.
 3. Drag **Travel** or **End** below the timeline to change timing, or tap the pencil to type exact times or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
 4. Use + to copy positions into a new formation. Tap **Paths & timing** (route icon) to curve the paths to the next formation and choose when each dancer moves.
@@ -145,9 +155,19 @@ On phones, tap **…** beside the formation strip for **Duplicate formation**, *
 
 ### Delete a formation
 
-Select the formation and choose **Delete formation** below the formation list, in the **…** menu on phones, or in the **⋯** menu above the stage when the list is hidden. It's also at the bottom of the pencil dialog. With a keyboard, press Delete or Backspace on the selected formation in the list. Deleting pauses playback and selects the formation that follows.
+Select the formation and choose **Delete formation** below the formation list, in the **…** menu on phones, or in the **⋯** menu above the stage when the list is hidden. It's also at the bottom of the pencil dialog. With a keyboard, press Delete or Backspace on the selected formation in the list. Deleting pauses playback.
 
-A message names the deleted formation and offers **Undo** for about 10 seconds. After that, the usual **Undo** still restores everything in one step. Later formations start earlier by the length of the deleted one. Music, sections, bookmarks, cues and counts keep their times in the song. A routine needs at least one formation, so the last one can't be deleted.
+A message names the deleted formation and offers **Undo** for about 10 seconds. After that, the usual **Undo** still restores everything in one step. Music, sections, bookmarks, cues and counts keep their times in the song. A routine needs at least one formation, so you can't delete the only one left.
+
+**With a song loaded**, later formations keep their start times, so the choreography stays in step with the music:
+
+- The formation before the deleted one lasts longer and fills the gap. Its dancers then move on at the moment the deleted formation's dancers would have, with the same travel time. Curved paths and individual timings of that move are reset.
+- If you delete the first formation, the next one starts at 0:00 and fills the gap.
+- If you delete the last formation, the routine gets shorter.
+
+The playhead stays at the same time in the song, and the formation there is selected. After deleting the last formation, the new last one is selected at its start. A formation can last at most one hour. If filling the gap would take longer, later formations start earlier and the message says so.
+
+**Without a song**, later formations start earlier by the length of the deleted one, and the formation that follows is selected.
 
 ### Split a formation
 
@@ -450,7 +470,7 @@ Personal PDFs (ZIP) and videos wait for **Create ZIP** or **Create video**, and 
 
 ## Development
 
-React renders the editor. Zustand manages edits, history and playback state. Dexie stores the existing version 1 IndexedDB database and fflate handles archives. The version 1 file format is a stored ZIP containing manifest.json, choreography.json and optionally audio/original. The manifest records the original file name, type and size. Local IDs and autosave revisions stay on the device.
+React renders the editor. Zustand manages edits, history and playback state. Dexie stores the existing version 1 IndexedDB database and fflate handles archives. The welcome and checklist (`src/guide.ts`) keep their state in local storage. The checklist itself reads the project, so nothing extra is saved with it. Only the example carries an `example` flag, which renaming removes. The version 1 file format is a stored ZIP containing manifest.json, choreography.json and optionally audio/original. The manifest records the original file name, type and size. Local IDs and autosave revisions stay on the device.
 
 Vite generates the offline worker and its cache identifier from the production build. An updated worker waits until someone taps **Update** or every app window is closed. The build id is the commit's short SHA, with a plus sign if the working tree had uncommitted changes to the app, and the date is the commit's date, so building a commit again gives the same files. The development server does not install a worker. If you previously ran the static prototype on the same origin, unregister its old worker in browser developer tools and reload without clearing IndexedDB.
 

@@ -1,0 +1,348 @@
+/* Welcome */
+.welcomeIntro {
+  margin: 0 0 2px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.welcomeIntro:focus {
+  outline: none;
+}
+.choice {
+  width: 100%;
+  min-height: 64px;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  text-align: left;
+  white-space: normal;
+}
+.choice > svg {
+  color: var(--accent);
+}
+.choice > svg:last-child {
+  color: var(--muted);
+}
+.choice > span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.choice b {
+  font-size: 15px;
+  font-weight: 620;
+}
+.choice em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 450;
+  color: var(--muted);
+}
+.choice ~ .hint {
+  margin: 0;
+}
+@media (max-width: 360px) {
+  .choice {
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .choice > svg:last-child {
+    display: none;
+  }
+  .welcomeIntro {
+    font-size: 14px;
+  }
+}
+#welcomeNew {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+
+/* In the page's flow, so it never covers the stage or the timeline. */
+.guide {
+  position: relative;
+  flex: none;
+  padding: 0 14px 0 24px;
+  background: var(--selected);
+  border-bottom: 1px solid var(--edge);
+}
+.guideNow {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 58px;
+}
+.guide button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.guideCount {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--soft);
+}
+.guideText {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+}
+button.guideText {
+  padding: 4px 8px;
+  margin-left: -8px;
+}
+button.guideText > svg {
+  color: var(--accent);
+}
+.guideText > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.guideText b {
+  font-size: 14px;
+  font-weight: 620;
+}
+.guideText em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 450;
+  line-height: 1.25;
+  color: var(--note);
+}
+.guideAction {
+  flex: none;
+  font-size: 13px;
+  color: white;
+  background: var(--primary);
+  padding: 0 16px;
+}
+@media (hover: hover) {
+  .guideAction:hover:enabled {
+    background: #5331c5;
+  }
+}
+.guide :is(#guideSteps, #guideClose) {
+  flex: none;
+  padding: 0;
+  color: var(--control);
+}
+#guideSteps.open svg {
+  rotate: 180deg;
+}
+.guideSteps {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.guideSteps li {
+  flex: 1 0 auto;
+}
+.guideSteps button {
+  width: 100%;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  background: var(--surface);
+}
+.guideSteps svg {
+  width: 17px;
+  color: var(--rule);
+}
+.guideSteps .done {
+  color: var(--muted);
+}
+.guideSteps .done svg {
+  color: var(--accent);
+}
+.guideSteps [aria-current] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.guideSteps [aria-current] svg {
+  color: var(--accent);
+}
+/* Side by side where there is width but little height. */
+@media (min-width: 761px) {
+  .guideSteps {
+    margin-right: 10px;
+  }
+}
+@media (min-width: 1100px) {
+  .guide:has(.guideSteps) {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .guide:has(.guideSteps) .guideNow {
+    flex: 1;
+    min-width: 0;
+  }
+  .guideSteps {
+    order: -1;
+    flex: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 760px) {
+  .guide {
+    padding: 0 4px 0 12px;
+  }
+  .guideNow {
+    gap: 2px 8px;
+  }
+  .guideText em {
+    font-size: 12px;
+  }
+  .guideAction {
+    padding: 0 12px;
+  }
+}
+/* No room without a header, and small screens need the stage for the tool or
+   message at hand. The guide comes back afterwards. */
+.expanded .guide {
+  display: none;
+}
+@media (max-height: 510px) {
+  .guide {
+    display: none;
+  }
+}
+/* The shortest phones only have room for one more line. The row below the stage
+   makes way for it until the guide is closed. */
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 600px) {
+  .guideNow {
+    min-height: 44px;
+  }
+  .guideText em {
+    display: none;
+  }
+  body:not(.expanded) .guide ~ main .stageInfo {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  body:has(
+      .selectionBar,
+      .transformBar,
+      .moveTools,
+      .saveRecovery,
+      .updateNotice.shown
+    )
+    .guide {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  body:has(.saveRecovery, .updateNotice.shown)
+    .guide
+    :is(.guideSteps, #guideSteps) {
+    display: none;
+  }
+}
+.pointedOut {
+  border-radius: 10px;
+  outline: 3px solid #ee8340;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #people .person.flash {
+    animation: flash 2.7s step-end;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pointedOut {
+    animation: pointOut 1.3s 3;
+  }
+  @keyframes pointOut {
+    50% {
+      outline-color: transparent;
+    }
+  }
+}
+
+.card#nextCard {
+  border-style: dashed;
+  color: var(--accent);
+}
+.card#nextCard svg {
+  width: 19px;
+  height: 19px;
+  background: none;
+}
+.card#nextCard em {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .card#nextCard {
+    width: 112px;
+    justify-content: center;
+  }
+  .card#nextCard b {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+#fields > .hint:has(+ .nameList) {
+  margin: 0;
+}
+.nameList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nameList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nameList i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  color: white;
+}
+.nameList input {
+  min-height: 44px;
+  margin: 0;
+}
+
+.explained {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.explained b::after {
+  content: ":";
+}
+.explained p {
+  margin: 0;
+}
+.explained ul {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

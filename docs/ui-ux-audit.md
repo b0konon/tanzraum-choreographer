@@ -32,6 +32,8 @@ The fix in `src/VideoFields.tsx` prevents React from treating the return value o
 
 All three reviewers saw 26 warnings in the editable sample and found counts and cues difficult to locate on smaller screens. The predicted confusion needs validation with a first-time choreographer.
 
+Item 1 is implemented locally as phase 3. A first visit starts with a welcome (new choreography, example or received file). The first own project gets a dismissible checklist, and the new example has no warnings. Items 2 to 5 are open, apart from a single pointer to sections, cues and counts at the end of the checklist and a plain explanation of each kind of warning in **Check routine**. Whether the path works for someone without a technical background still needs the test with the dance group below.
+
 1. Label the sample, remove unexplained collisions and expose New project and Import. Offer a dismissible path through music, cast, opening positions, next formation and rehearsal.
 2. Put sections, cues and counts together under a visible timeline control. Distinguish grid snapping from playhead snapping. Make background settings and versions easier to find.
 3. Keep Duplicate, Split and Copy range available in one compact phone menu. Preserve stage orientation in landscape and test larger dancer hit areas with dense formations.

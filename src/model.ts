@@ -168,6 +168,7 @@ export type StageBackground = {
 };
 
 export interface Routine {
+  example?: boolean; // The example the app comes with, until it is renamed.
   background?: StageBackground;
   obstacles?: Obstacle[];
   groups?: DancerGroup[]; // Shared by all formations. Absent means none.
@@ -250,6 +251,7 @@ export const line = (n: number, y: number): Point[] =>
     n === 1 ? 50 : 9 + (i * 82) / (n - 1),
     y,
   ]);
+/** The routine older versions started with. Only tests still build on it. */
 export function sample(): Routine {
   const layouts: Point[][] = [
     [

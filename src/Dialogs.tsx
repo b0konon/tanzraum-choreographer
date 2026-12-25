@@ -13,7 +13,7 @@ import {
   seek,
   set,
   start,
-  switchProject,
+  addProject,
   useEditor,
   changeTrack,
 } from "./editor";
@@ -29,13 +29,16 @@ import { Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
 import { deleteFormation, useDeleteReason } from "./DeleteTools";
 import { SplitField } from "./SplitTools";
-import { library, type Crew } from "./storage";
+import type { Crew } from "./storage";
+import { projectStarted } from "./guide";
+import { NameDancers } from "./NameDancers";
+import { Welcome } from "./Welcome";
 import { CastDialog } from "./CastDialog";
 import { CrewManager } from "./CrewManager";
 import { CrewPicker } from "./CrewPicker";
 import { obstacleKinds } from "./ObstacleLayer";
 import { PresetLibrary } from "./PresetLibrary";
-import { newRoutine, numberedDancers } from "./newRoutine";
+import { joiningPoint, newRoutine, numberedDancers } from "./newRoutine";
 import { draftOf, StageFields, stageOf } from "./StageFields";
 import { StageLibrary } from "./StageLibrary";
 import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
@@ -78,7 +81,8 @@ const needed = (distance: number, stage: Stage) =>
 function Quality({ findings }: { findings: Report }) {
   const data = useEditor((s) => s.data),
     stage = stageSettings(data);
-  const [expanded, expand] = useState(false);
+  const [expanded, expand] = useState(false),
+    kinds = new Set(findings.flat().map(({ kind }) => kind));
   return (
     <Modal
       title={tr("Check routine")}
@@ -115,6 +119,39 @@ function Quality({ findings }: { findings: Report }) {
               "Props and restricted zones are checked against the center of each dancer only, so leave extra room around them.",
             )}
       </div>
+      {kinds.size > 0 && (
+        <div className="explained">
+          <p>
+            {tr(
+              "Warnings are hints. You can keep a formation that works in rehearsal.",
+            )}
+          </p>
+          <ul>
+            {kinds.has("collision") && (
+              <li>
+                <b>{tr("Possible collision")}</b>{" "}
+                {tr(
+                  "Two dancers get too close on the way. Under Paths & timing, curve one path or let one of them start later.",
+                )}
+              </li>
+            )}
+            {kinds.has("spacing") && (
+              <li>
+                <b>{tr("Tight spacing")}</b>{" "}
+                {tr("Two dancers stand very close. Move them apart.")}
+              </li>
+            )}
+            {kinds.has("speed") && (
+              <li>
+                <b>{tr("Too fast")}</b>{" "}
+                {tr(
+                  "The way is long for the time. Give the formation more travel seconds or shorten the way.",
+                )}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
       <div className="report">
         {!findings.some((group) => group.length) && (
           <p>{tr("No issues found at these limits.")}</p>
@@ -608,17 +645,14 @@ function NewProject() {
     <Modal
       title={tr("New project")}
       label={tr("Create project")}
-      submit={(fields) =>
-        switchProject(() =>
-          library.create({
-            data: newRoutine({
-              title: nameOf(fields),
-              stage: stageFrom(fields),
-              dancers: crew?.dancers ?? numberedDancers(num(fields, "size")),
-            }),
-          }),
-        )
-      }
+      submit={async (fields) => {
+        const data = newRoutine({
+          title: nameOf(fields),
+          stage: stageFrom(fields),
+          dancers: crew?.dancers ?? numberedDancers(num(fields, "size")),
+        });
+        if (await addProject(() => ({ data }))) projectStarted();
+      }}
     >
       <Name label={tr("Project title")} value={tr("Untitled")} />
       <CrewPicker crew={crew} choose={choose} />
@@ -773,6 +807,8 @@ export function Dialogs({ findings }: { findings: Report }) {
   switch (panel) {
     case "transition":
       return null; // Stage owns the path editor.
+    case "welcome":
+      return <Welcome />;
     case "project":
       return <Projects />;
     case "export":
@@ -793,7 +829,10 @@ export function Dialogs({ findings }: { findings: Report }) {
           label={tr("Save")}
           submit={(fields) =>
             edit((d) => {
-              d.title = nameOf(fields);
+              const title = nameOf(fields);
+              // With a name of its own, it's nobody's example anymore.
+              if (title !== d.title) delete d.example;
+              d.title = title;
             })
           }
         >
@@ -813,6 +852,13 @@ export function Dialogs({ findings }: { findings: Report }) {
             onClick={() => open(data.dancers.length)}
           >
             {tr("Add dancer")}
+          </Button>
+          <Button
+            id="nameDancers"
+            symbol="pencil"
+            onClick={() => open("names")}
+          >
+            {tr("Enter names")}
           </Button>
           <Button
             id="castVariation"
@@ -837,6 +883,8 @@ export function Dialogs({ findings }: { findings: Report }) {
           <CrewManager />
         </Modal>
       );
+    case "names":
+      return <NameDancers />;
     case "castVariation":
       return <CastDialog />;
     default: {
@@ -853,10 +901,7 @@ export function Dialogs({ findings }: { findings: Report }) {
               };
               if (!dancer)
                 d.forms.forEach((f) => {
-                  f.points.push([
-                    5 + (i % 8) * 12,
-                    95 - (Math.floor(i / 8) % 5) * 19,
-                  ]);
+                  f.points.push(joiningPoint(i));
                   f.wings?.push(null);
                   f.locked?.push(false);
                   f.facing?.push(null);

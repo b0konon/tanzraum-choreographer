@@ -413,6 +413,11 @@ export const de = {
   Later: "Später",
   "Delete formation": "Formation löschen",
   "Delete formation {0}, {1}": "Formation löschen: {0}, {1}",
+  "“{0}” now lasts longer.": "„{0}“ dauert jetzt länger.",
+  "“{0}” now lasts longer, so later formations stay in time.":
+    "„{0}“ dauert jetzt länger, damit spätere Formationen im Takt bleiben.",
+  "“{0}” now lasts one hour, the maximum, so later formations start earlier.":
+    "„{0}“ dauert jetzt eine Stunde, das Maximum. Spätere Formationen beginnen daher früher.",
   "New project": "Neues Projekt",
   "Project title": "Projekttitel",
   Untitled: "Ohne Titel",
@@ -1482,4 +1487,96 @@ export const de = {
     "Tanzraum wurde in einem anderen Tab aktualisiert. Aktualisiere auch hier.",
   "Tanzraum was updated in another tab. Close this window and tap Update, then try again.":
     "Tanzraum wurde in einem anderen Tab aktualisiert. Schließe dieses Fenster, tippe auf „Aktualisieren“ und versuche es dann noch einmal.",
+  "Example: First Light": "Beispiel: Erstes Licht",
+  "Duo": "Duo",
+  "Arrow": "Pfeil",
+  "Final pose": "Schlussbild",
+  "Intro": "Intro",
+  "Verse": "Strophe",
+  "Chorus": "Refrain",
+  "Everyone faces the audience. Hold the first eight counts.":
+    "Alle schauen zum Publikum. Die ersten acht Zählzeiten halten.",
+  "Ava dances in front. Then Ava and Noah circle around each other.":
+    "Ava tanzt vorn. Danach umkreisen sich Ava und Noah.",
+  "Turn inward and look at each other.":
+    "Nach innen drehen und einander ansehen.",
+  "Shoulder to shoulder. Wait for each other.":
+    "Schulter an Schulter. Wartet aufeinander.",
+  "Hold until everyone is still.": "Halten, bis alle ruhig stehen.",
+  "Breathe in and lift your arms": "Einatmen und die Arme heben",
+  "Walk to the front": "Nach vorn gehen",
+  "Clap on 5 and 7": "Auf 5 und 7 klatschen",
+  "Half turn": "Halbe Drehung",
+  "Arm wave from left to right": "Armwelle von links nach rechts",
+  "Welcome to Tanzraum": "Willkommen bei Tanzraum",
+  "Plan where everyone in your dance group stands and how you get from one formation to the next.":
+    "Plane, wo in deiner Tanzgruppe alle stehen und wie ihr von einer Formation zur nächsten kommt.",
+  "Start a new choreography": "Neue Choreografie beginnen",
+  "With your own group, step by step": "Mit deiner Gruppe, Schritt für Schritt",
+  "Look at the example": "Beispiel ansehen",
+  "A short routine to play and try things out":
+    "Ein kurzer Ablauf zum Abspielen und Ausprobieren",
+  "Open a file from someone": "Zugeschickte Datei öffnen",
+  "A .tanzraum file you were sent":
+    "Eine .tanzraum-Datei, die du bekommen hast",
+  "This browser can’t save projects right now. Use Export before you close the page to keep your work.":
+    "Dieser Browser kann gerade keine Projekte speichern. Sichere deine Arbeit mit „Export“, bevor du die Seite schließt.",
+  "Your projects are saved only on this device. Export makes a backup you can keep somewhere else or send.":
+    "Deine Projekte werden nur auf diesem Gerät gespeichert. Mit „Export“ machst du eine Sicherung, die du woanders ablegen oder verschicken kannst.",
+  "Names": "Namen",
+  "Opening positions": "Startpositionen",
+  "Import your music": "Musik importieren",
+  "Tap here and choose a song. It can wait, too.":
+    "Tippe hier und wähle ein Lied. Das geht auch später.",
+  "Name your dancers": "Namen eintragen",
+  "Tap here and enter who dances.": "Tippe hier und trag ein, wer mittanzt.",
+  "Set the opening positions": "Startpositionen festlegen",
+  "Drag everyone to where they start.": "Zieh alle dorthin, wo sie anfangen.",
+  "Set the new positions": "Neue Positionen festlegen",
+  "Drag everyone to where they go next.":
+    "Zieh alle dorthin, wo sie als Nächstes stehen.",
+  "Add the next formation": "Nächste Formation hinzufügen",
+  "Tap here, then drag everyone to their new places.":
+    "Tippe hier und zieh dann alle an ihre neuen Plätze.",
+  "Rehearse your routine": "Ablauf proben",
+  "Tap here, then press play.":
+    "Tippe hier und drück dann auf Play.",
+  "This is an example": "Das ist ein Beispiel",
+  "Press play, try anything out, then start your own.":
+    "Spiel es ab, probier alles aus und leg dann selbst los.",
+  "Well done!": "Geschafft!",
+  "Next up: sections, cues and counts for the details.":
+    "Für Details gibt es Abschnitte, Schritte und Zählzeiten.",
+  "All steps done": "Alles erledigt",
+  "Have fun rehearsing! Export makes a backup.":
+    "Viel Spaß beim Proben! „Export“ macht eine Sicherung.",
+  "Example": "Beispiel",
+  "Getting started": "Erste Schritte",
+  "Show getting started": "Erste Schritte anzeigen",
+  "{0} of {1} steps done": "{0} von {1} Schritten erledigt",
+  "Start my own": "Eigene beginnen",
+  "Show me": "Zeigen",
+  "Show all steps": "Alle Schritte anzeigen",
+  "Hide the steps": "Schritte ausblenden",
+  "All steps": "Alle Schritte",
+  "Close. You can reopen it under Projects.":
+    "Schließen. Unter „Projekte“ kannst du es wieder öffnen.",
+  "done": "erledigt",
+  "Dancers’ names": "Namen der Tänzer",
+  "Save names": "Namen speichern",
+  "Leave a field empty to keep the number.":
+    "Lass ein Feld leer, um die Nummer zu behalten.",
+  "Name of dancer {0}": "Name von Tänzer {0}",
+  "Enter names": "Namen eintragen",
+  "Where do you go from here?": "Wohin geht ihr danach?",
+  "Warnings are hints. You can keep a formation that works in rehearsal.":
+    "Warnungen sind nur Hinweise. Klappt eine Stelle in der Probe, lass sie einfach so.",
+  "Two dancers get too close on the way. Under Paths & timing, curve one path or let one of them start later.":
+    "Zwei Tänzer kommen sich unterwegs zu nah. Bieg unter „Wege & Zeiten“ einen Weg oder lass einen von beiden später starten.",
+  "Two dancers stand very close. Move them apart.":
+    "Zwei Tänzer stehen sehr dicht beieinander. Schieb sie etwas auseinander.",
+  "Too fast": "Zu schnell",
+  "The way is long for the time. Give the formation more travel seconds or shorten the way.":
+    "Der Weg ist für die Zeit zu lang. Gib der Formation mehr Wechselzeit oder verkürze den Weg.",
+  Name: "Name",
 };

@@ -12,6 +12,11 @@ export function openingPoints(count: number) {
     );
   return points;
 }
+/** Where a dancer who joins a routine as number `i` first stands. */
+export const joiningPoint = (i: number): Point => [
+  5 + (i % 8) * 12,
+  95 - (Math.floor(i / 8) % 5) * 19,
+];
 export const numberedDancers = (count: number): Routine["dancers"] =>
   Array.from({ length: count }, (_, i) => ({
     name: String(i + 1),

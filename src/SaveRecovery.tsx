@@ -1,5 +1,6 @@
 import { tr } from "./i18n";
 import { open, saveAsCopy, useEditor } from "./editor";
+import { keepGuide } from "./guide";
 import "./save-recovery.css";
 
 export function SaveRecovery() {
@@ -20,7 +21,7 @@ export function SaveRecovery() {
           " " + tr("For audio, select “Include original file” in Export.")}
       </div>
       <div className="saveRecoveryActions">
-        <button disabled={busy} onClick={() => void saveAsCopy()}>
+        <button disabled={busy} onClick={() => void keepGuide(saveAsCopy)}>
           {tr("Save as copy")}
         </button>
         <button disabled={busy} onClick={() => open("export")}>

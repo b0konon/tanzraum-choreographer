@@ -2,6 +2,7 @@ import { tr } from "./i18n";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { edit, get, historyStep, useEditor } from "./editor";
+import { planGap } from "./fillGap";
 import type { Routine } from "./model";
 import { Button } from "./shared";
 import { ExplainedButton } from "./SplitTools";
@@ -10,6 +11,7 @@ import "./delete.css";
 type News = {
   kind: "deleted" | "restored" | "refused";
   name: string;
+  effect?: string; // How the song's timing was kept.
   data: Routine; // It only applies until the next change.
 };
 export const useNews = create<{ news: News | null }>(() => ({ news: null }));
@@ -20,17 +22,51 @@ const reasonFor = (count: number) =>
 export const useDeleteReason = () =>
   useEditor((s) => reasonFor(s.data.forms.length));
 
-/** Deletes the selected formation. The next one, or a new last one, follows. */
+/**
+ * Deletes the selected formation. With a song, a neighbor fills the gap and the
+ * playhead stays. Otherwise the next one, or a new last one, is selected.
+ */
 export function deleteFormation() {
-  const { data, index } = get(),
-    { name } = data.forms[index],
-    refused = reasonFor(data.forms.length) !== undefined;
+  const { data, index, track } = get(),
+    { forms } = data,
+    { name } = forms[index],
+    refused = reasonFor(forms.length) !== undefined,
+    gap = track && !refused ? planGap(forms, index) : null;
   if (!refused)
-    edit((d, i) => {
-      d.forms.splice(i, 1);
-    });
+    edit(
+      (d, i) => {
+        if (gap)
+          Object.assign(d.forms[gap.index], {
+            duration: gap.duration,
+            travel: gap.travel,
+          });
+        d.forms.splice(i, 1);
+      },
+      gap ? "playhead" : index,
+    );
+  let effect;
+  if (gap) {
+    const filler = forms[gap.index].name,
+      later = forms.length > Math.max(index, gap.index) + 1;
+    effect = !later
+      ? tr("“{0}” now lasts longer.", filler)
+      : gap.short
+        ? tr(
+            "“{0}” now lasts one hour, the maximum, so later formations start earlier.",
+            filler,
+          )
+        : tr(
+            "“{0}” now lasts longer, so later formations stay in time.",
+            filler,
+          );
+  }
   useNews.setState({
-    news: { kind: refused ? "refused" : "deleted", name, data: get().data },
+    news: {
+      kind: refused ? "refused" : "deleted",
+      name,
+      effect,
+      data: get().data,
+    },
   });
 }
 
@@ -92,9 +128,19 @@ export function DeletedNotice() {
       ?.focus({ preventScroll: true });
   }, [news]);
   return (
-    <div ref={box} className={"deletedNotice" + (shown ? " shown" : "")}>
+    <div
+      ref={box}
+      className={
+        "deletedNotice" +
+        (shown ? " shown" : "") +
+        (shown?.kind === "deleted" && shown.effect ? " long" : "")
+      }
+    >
       <span role="status">
-        {shown?.kind === "deleted" && tr("Deleted “{0}”.", shown.name)}
+        {shown?.kind === "deleted" &&
+          [tr("Deleted “{0}”.", shown.name), shown.effect]
+            .filter(Boolean)
+            .join(" ")}
         {shown?.kind === "restored" && tr("Restored.")}
         {shown?.kind === "refused" && reasonFor(1)}
       </span>

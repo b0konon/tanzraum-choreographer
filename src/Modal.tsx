@@ -14,7 +14,7 @@ export function Modal({
   disabled = false,
 }: {
   title: string;
-  label?: string;
+  label?: string | null; // Null leaves the closing to the content.
   children: ReactNode;
   submit?: (fields: FormData) => void;
   wide?: boolean;
@@ -56,9 +56,11 @@ export function Modal({
           <Button id="close" title={tr("Close")} symbol="x" onClick={close} />
         </div>
         <div id="fields">{children}</div>
-        <button id="submit" className="primary" disabled={disabled}>
-          {label}
-        </button>
+        {label !== null && (
+          <button id="submit" className="primary" disabled={disabled}>
+            {label}
+          </button>
+        )}
       </form>
     </dialog>
   );

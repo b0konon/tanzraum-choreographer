@@ -36,6 +36,8 @@ import { moveProgress } from "./timing";
 import { RehearsalView } from "./RehearsalView";
 import { Transport, togglePlay, usePlayback } from "./Transport";
 import { Dialogs } from "./Dialogs";
+import { GettingStarted } from "./GettingStarted";
+import { rehearsalStarted } from "./guide";
 import { DeleteButton, DeletedNotice, deleteFormation } from "./DeleteTools";
 import { SplitButton } from "./SplitTools";
 import { RangeButton, RangeDialog } from "./RangeTools";
@@ -337,6 +339,20 @@ function Sidebar({ onRange }: RangeOpener) {
             </span>
           </Button>
         ))}
+        {/* A single formation goes nowhere, so say what comes next. */}
+        {data.forms.length === 1 && (
+          <Button
+            id="nextCard"
+            className="card"
+            symbol="plus"
+            onClick={() => open("add")}
+          >
+            <span>
+              <b>{tr("Next formation")}</b>
+              <em>{tr("Where do you go from here?")}</em>
+            </span>
+          </Button>
+        )}
       </div>
       {compact && (
         <Button
@@ -785,7 +801,12 @@ export function App() {
     planOpener = useRef<HTMLButtonElement>(null);
   usePlayback();
   useEffect(() => {
-    if (!rehearsing) opener.current?.focus();
+    if (rehearsing || !opener.current) return;
+    // The checklist moves on during the rehearsal it opened.
+    (opener.current.isConnected
+      ? opener.current
+      : document.getElementById("guideNext")
+    )?.focus();
   }, [rehearsing]);
   useEffect(() => {
     if (rehearsing || ranging || placing || picturing || planning) return;
@@ -814,6 +835,7 @@ export function App() {
   }, [busy]);
   const onRehearse = (from: HTMLButtonElement) => {
     opener.current = from;
+    rehearsalStarted();
     rehearse(true);
   };
   const onRange = (from: HTMLButtonElement) => {
@@ -837,6 +859,7 @@ export function App() {
       {/* Hiding keeps the editor's view as it was but stops its shortcuts. */}
       <Activity mode={rehearsing ? "hidden" : "visible"}>
         <Header onRehearse={onRehearse} onPlans={onPlans} />
+        <GettingStarted onRehearse={onRehearse} />
         <main>
           <Sidebar onRange={onRange} />
           <Stage

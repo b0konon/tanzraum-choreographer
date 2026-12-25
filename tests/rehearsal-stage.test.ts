@@ -2,6 +2,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { directions, sample, type Point } from "../src/model";
+import { useEditor } from "../src/editor";
 import { pathPoint } from "../src/paths";
 import {
   dancerPlace,
@@ -158,6 +159,7 @@ test("tapping chooses a dancer, and tapping again shows everyone", () => {
 });
 
 test("the connected stage opens on the editor's current formation", () => {
+  useEditor.getInitialState().data = sample();
   const html = renderToStaticMarkup(
     createElement(RehearsalStage, { mirrored: false, focus: null, onFocus: () => {} }),
   );

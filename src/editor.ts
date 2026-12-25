@@ -1,6 +1,7 @@
 import { language, tr } from "./i18n";
 import { create } from "zustand";
-import { sample, type Formation, type Routine, type Loaded } from "./model";
+import { example } from "./example";
+import type { Formation, Loaded, Project, Routine } from "./model";
 import {
   library,
   validateRoutine,
@@ -9,6 +10,7 @@ import {
 } from "./storage";
 
 export type Panel =
+  | "welcome"
   | "project"
   | "newProject"
   | "rename"
@@ -19,6 +21,7 @@ export type Panel =
   | "transition"
   | "suggest"
   | "cast"
+  | "names"
   | "castVariation"
   | "edit"
   | "add"
@@ -55,7 +58,7 @@ const initialLoops = {
   rangeLoop: false,
 };
 export const useEditor = create<State>(() => ({
-  data: sample(),
+  data: example(),
   rangeClipboard: null,
   index: 0,
   past: [],
@@ -338,21 +341,58 @@ export async function deleteProject(row: ListedProject) {
     else open(null);
   });
 }
+function reportFailure(error: unknown) {
+  alert(error instanceof Error ? error.message : tr("Cannot open project"));
+}
+/** Resolves to whether the other project is open now. */
 export async function switchProject(operation: () => Promise<Loaded>) {
-  if (get().busy) return;
+  if (get().busy) return false;
   try {
     await replaceProject(operation);
+    return true;
   } catch (error) {
-    alert(error instanceof Error ? error.message : tr("Cannot open project"));
+    reportFailure(error);
+    return false;
+  }
+}
+/**
+ * Adds a project and opens it. Without storage it takes the place of the
+ * example as long as nobody has changed that.
+ */
+export async function addProject(load: () => Promise<Project> | Project) {
+  const { data, past, track, busy } = get();
+  if (active || !data.example || past.length || track)
+    return switchProject(async () => library.create(await load()));
+  if (busy) return false;
+  set({ busy: true });
+  try {
+    const project = await load();
+    try {
+      activate(await library.create(project));
+    } catch {
+      show(project.data, project.track ?? null);
+      saveFailure(Error(tr("Local storage unavailable.")));
+    }
+    return true;
+  } catch (error) {
+    reportFailure(error);
+    return false;
+  } finally {
+    set({ busy: false });
   }
 }
 function activate(row: Loaded) {
   active = row;
   storedGeneration = generation;
+  show(row.data, row.track);
+  set({ status: "Saved locally", unsaved: false, saveError: null });
+}
+/** Starts over with another routine. */
+function show(data: Routine, track: File | null) {
   set({
-    data: row.data,
+    data,
     rangeClipboard: null,
-    track: row.track,
+    track,
     duration: 0,
     peaks: [],
     ...initialLoops,
@@ -363,26 +403,31 @@ function activate(row: Loaded) {
     highlight: [],
     panel: null,
     playing: false,
-    status: "Saved locally",
-    unsaved: false,
-    saveError: null,
   });
 }
+/** Opens the last project and says what it found. */
 export async function init() {
-  let initial = sample();
+  let initial = example(),
+    legacy: string | null = null,
+    created = false,
+    stored = true;
   try {
-    const legacy = localStorage.getItem("tanzraum-v1");
+    legacy = localStorage.getItem("tanzraum-v1");
     if (legacy) initial = validateRoutine(JSON.parse(legacy));
   } catch {}
   try {
-    activate(await library.initialize(initial));
+    const { created: first, ...row } = await library.initialize(initial);
+    created = !!first;
+    activate(row);
   } catch {
+    stored = false;
     active = undefined;
     set({ data: initial, track: null });
     saveFailure(Error(tr("Local storage unavailable.")));
   } finally {
     set({ busy: false });
   }
+  return { created, stored, legacy: legacy !== null };
 }
 /** Waits for every edit made so far. False if any of them isn't stored. */
 export async function flushEdits() {

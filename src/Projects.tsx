@@ -3,6 +3,7 @@ import { DamagedArchiveError } from "./archiveIntegrity";
 import { useState, useEffect } from "react";
 import {
   open,
+  addProject,
   switchProject,
   deleteProject,
   listProjects,
@@ -10,7 +11,8 @@ import {
   useEditor,
 } from "./editor";
 import { library, projectFiles, type ListedProject } from "./storage";
-import { sample } from "./model";
+import { example } from "./example";
+import { showGuide } from "./guide";
 import { Button, Mini } from "./shared";
 import { Modal } from "./Modal";
 import { Versions, VersionsButton } from "./Versions";
@@ -40,6 +42,18 @@ export function AppVersion() {
     </div>
   );
 }
+/** Opens a file as a new project. Resolves to whether that worked. */
+export const importProject = (file: File) =>
+  addProject(() =>
+    projectFiles.open(file).catch((error) => {
+      if (error instanceof DamagedArchiveError) throw error;
+      throw Error(
+        tr(
+          "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.",
+        ),
+      );
+    }),
+  );
 export function Projects() {
   const title = useEditor((s) => s.data.title);
   const [rows, load] = useState<ListedProject[]>([]),
@@ -105,18 +119,7 @@ export function Projects() {
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file)
-              switchProject(async () => {
-                const project = await projectFiles.open(file).catch((error) => {
-                  if (error instanceof DamagedArchiveError) throw error;
-                  throw Error(
-                    tr(
-                      "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.",
-                    ),
-                  );
-                });
-                return library.create(project);
-              });
+            if (file) void importProject(file);
           }}
         />
       </div>
@@ -194,9 +197,19 @@ export function Projects() {
       <Button
         id="reset"
         symbol="rotate-ccw"
-        onClick={() => switchProject(() => library.create({ data: sample() }))}
+        onClick={() => switchProject(() => library.create({ data: example() }))}
       >
         {tr("Add sample project")}
+      </Button>
+      <Button
+        id="showGuide"
+        symbol="list-ordered"
+        onClick={() => {
+          showGuide();
+          open(null);
+        }}
+      >
+        {tr("Show getting started")}
       </Button>
       <AppVersion />
     </Modal>

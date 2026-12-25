@@ -6,6 +6,7 @@ import { SaveRecovery } from "./SaveRecovery";
 import { UpdateNotice } from "./UpdateNotice";
 import { startUpdates } from "./updates";
 import { init, warnBeforeUnload } from "./editor";
+import { greet } from "./guide";
 import "./style.css";
 
 window.addEventListener("beforeunload", warnBeforeUnload);
@@ -21,7 +22,7 @@ function Studio() {
   );
 }
 createRoot(document.getElementById("root")!).render(<Studio />);
-void init();
+void init().then(greet);
 if (new URLSearchParams(location.search).has("touchlog"))
   void import("./touchLog").then((log) => log.showTouchLog());
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

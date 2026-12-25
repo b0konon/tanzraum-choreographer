@@ -12,6 +12,7 @@ import {
   markerError,
   normalizePlan,
   type DancerGroup,
+  type Loaded,
   type Routine,
   type Row,
   type Project,
@@ -229,11 +230,12 @@ export function createLibrary(name: string) {
         await requireCrew(id);
         await crews.delete(id);
       }),
-    initialize: (initial: Routine) =>
+    initialize: (initial: Routine): Promise<Loaded & { created?: true }> =>
       write(async () => {
         const active = await preferences.get("active");
         if (active) return read(active);
-        return create({ data: initial });
+        // Someone's very first project.
+        return { ...(await create({ data: initial })), created: true };
       }),
     open: (id: number) =>
       write(async () => {
