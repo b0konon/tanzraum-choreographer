@@ -1,4 +1,11 @@
-import { useMemo, useRef, useState, type ComponentProps } from "react";
+import {
+  Fragment,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import {
   edit,
   open,
@@ -397,10 +404,56 @@ function Suggest() {
     </Modal>
   );
 }
+// Each of these closes the form without saving it.
+const leaving = "#close, #earlier, #later, #splitHere, #remove";
+/** Asks before a form closes with unsaved changes, however it is closed. */
+export function guardForm(form: HTMLFormElement) {
+  const dialog = form.closest("dialog")!,
+    listening = new AbortController(),
+    options = { capture: true, signal: listening.signal };
+  const typed = () => JSON.stringify([...new FormData(form)]),
+    initial = typed();
+  const mayLeave = () =>
+    typed() === initial || confirm("Discard your changes to this formation?");
+  function leave(e: Event) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (mayLeave()) close();
+  }
+  form.addEventListener(
+    "click",
+    (e) => {
+      if ((e.target as Element).closest(leaving) && !mayLeave())
+        e.stopPropagation();
+    },
+    options,
+  );
+  // Handled here because a browser may ignore a second refusal to close.
+  dialog.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape") leave(e);
+    },
+    options,
+  );
+  dialog.addEventListener("cancel", leave, options);
+  // The back gesture on a phone can close it without asking at all.
+  dialog.addEventListener(
+    "close",
+    (e) => {
+      dialog.showModal();
+      leave(e);
+    },
+    options,
+  );
+  return () => listening.abort();
+}
 function EditFormation({ add }: { add: boolean }) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
-    f = data.forms[index];
+    f = data.forms[index],
+    note = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => guardForm(note.current!.form!), []);
   function move(delta: number) {
     edit((d, i) => {
       const [current] = d.forms.splice(i, 1);
@@ -461,6 +514,7 @@ function EditFormation({ add }: { add: boolean }) {
       <label>
         Rehearsal note
         <textarea
+          ref={note}
           id="cue"
           name="cue"
           rows={3}
@@ -573,6 +627,103 @@ function StageDimensions() {
     </>
   );
 }
+type TrackChange = "replace" | "remove";
+/** Undo doesn't cover the track, so losing it takes a second step. */
+export function MusicFields({
+  name,
+  asking,
+  ask,
+  last,
+}: {
+  name: string;
+  asking: TrackChange | null;
+  ask: (change: TrackChange | null) => void;
+  last?: TrackChange; // Gets the focus back.
+}) {
+  if (asking)
+    return (
+      // The keys give each step new buttons, so the focus moves along.
+      <Fragment key="ask">
+        <p id="trackWarning" style={{ overflowWrap: "anywhere" }}>
+          {asking === "replace" ? "Replace" : "Remove"} “{name}”? Undo can’t
+          bring it back.
+        </p>
+        <Button
+          id="keepTrack"
+          autoFocus
+          aria-describedby="trackWarning"
+          onClick={() => ask(null)}
+        >
+          Keep track
+        </Button>
+        {asking === "replace" ? (
+          // Its own tap, since browsers only open the file picker right after one.
+          <Button
+            id="confirmReplace"
+            symbol="music-2"
+            className="danger"
+            onClick={() => {
+              close();
+              document.getElementById("audioFile")?.click();
+            }}
+          >
+            Choose new track
+          </Button>
+        ) : (
+          <Button
+            id="confirmRemove"
+            symbol="trash-2"
+            className="danger"
+            onClick={() => changeTrack(null)}
+          >
+            Remove track
+          </Button>
+        )}
+      </Fragment>
+    );
+  return (
+    <Fragment key="choose">
+      <Button
+        id="changeTrack"
+        symbol="music-2"
+        autoFocus={last === "replace"}
+        onClick={() => ask("replace")}
+      >
+        Replace track
+      </Button>
+      <Button
+        id="remove"
+        symbol="trash-2"
+        autoFocus={last === "remove"}
+        onClick={() => ask("remove")}
+      >
+        Remove track
+      </Button>
+      <small>
+        Music is saved locally with this project. Include it in an export to
+        transfer it to another device.
+      </small>
+    </Fragment>
+  );
+}
+function Music() {
+  const name = useEditor((s) => s.track?.name ?? "");
+  const [asking, choose] = useState<TrackChange | null>(null),
+    [last, remember] = useState<TrackChange>();
+  return (
+    <Modal title="Music">
+      <MusicFields
+        name={name}
+        asking={asking}
+        last={last}
+        ask={(change) => {
+          if (change) remember(change);
+          choose(change);
+        }}
+      />
+    </Modal>
+  );
+}
 export function Dialogs({ findings }: { findings: Report }) {
   const panel = useEditor((s) => s.panel);
   const data = useEditor((s) => s.data);
@@ -608,31 +759,7 @@ export function Dialogs({ findings }: { findings: Report }) {
     case "dimensions":
       return <StageDimensions />;
     case "music":
-      return (
-        <Modal title="Music">
-          <Button
-            id="changeTrack"
-            symbol="music-2"
-            onClick={() => {
-              close();
-              document.getElementById("audioFile")?.click();
-            }}
-          >
-            Replace track
-          </Button>
-          <Button
-            id="remove"
-            symbol="trash-2"
-            onClick={() => changeTrack(null)}
-          >
-            Remove track
-          </Button>
-          <small>
-            Music is saved locally with this project. Include it in an export to
-            transfer it to another device.
-          </small>
-        </Modal>
-      );
+      return <Music />;
     case "cast":
       return (
         <Modal title="Dancers">

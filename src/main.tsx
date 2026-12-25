@@ -1,9 +1,16 @@
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { init } from "./editor";
+import { SaveRecovery } from "./SaveRecovery";
+import { init, warnBeforeUnload } from "./editor";
 import "./style.css";
 
-createRoot(document.getElementById("root")!).render(<App />);
+window.addEventListener("beforeunload", warnBeforeUnload);
+createRoot(document.getElementById("root")!).render(
+  <>
+    <SaveRecovery />
+    <App />
+  </>,
+);
 void init();
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker

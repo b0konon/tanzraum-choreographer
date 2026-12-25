@@ -1,5 +1,6 @@
 import type { ExportOptions } from "./exportFiles";
 import type { Routine } from "./model";
+import { withWebmDuration } from "./webmDuration";
 
 type VideoOptions = Extract<ExportOptions, { format: "video" }>;
 
@@ -162,7 +163,8 @@ export async function recordVideo(
     );
     await Promise.race([interrupted, stopped]);
     if (!chunks.length) throw Error("The browser recorded an empty video.");
-    return new Blob(chunks, { type: mimeType.split(";")[0] });
+    const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
+    return blob.type === "video/webm" ? withWebmDuration(blob, total) : blob;
   } finally {
     signal?.removeEventListener("abort", cancel);
     document.removeEventListener("visibilitychange", visibility);

@@ -1,3 +1,5 @@
+import { routineRevision } from "./routineRevision";
+import { countAt } from "./counts";
 import { pathMoves } from "./paths";
 import { ink, setDirection, setFont, wrapText } from "./canvasText";
 import { cueLabel } from "./cues";
@@ -10,6 +12,7 @@ import { staysOff } from "./selection";
 import { loadBackground } from "./stageBackground";
 
 type Options = {
+  revision?: string;
   layout: PdfLayout;
   focus: number | null;
   paths: boolean;
@@ -67,7 +70,7 @@ export async function rehearsalPdf(
   data: Routine,
   options: Options,
 ): Promise<Blob> {
-  const { layout, paths } = options;
+  const { layout, paths, revision = routineRevision(data) } = options;
   const focus = layout === "personal" ? options.focus : null;
   if (layout === "personal" && (focus === null || !data.dancers[focus]))
     throw new Error("Choose a dancer for the personal PDF.");
@@ -126,7 +129,8 @@ export async function rehearsalPdf(
     text(data.title, margin, 75, 22, body, ink, 750);
     rule(89);
     rule(788);
-    text(data.title, margin, 809, 10, body - 100, muted);
+    text(data.title, margin, 809, 10, body - 190, muted);
+    text(revision, width - margin - 165, 809, 10, 95, muted);
   }
   function diagram(index: number, x: number, y: number, w: number, h: number) {
     ctx.save();
@@ -141,6 +145,8 @@ export async function rehearsalPdf(
     ctx.restore();
   }
 
+  const counts = focus === null ? [] : (data.counts ?? []);
+  let countIndex = 0;
   let start = 0;
   try {
     for (const [i, form] of data.forms.entries()) {
@@ -221,20 +227,27 @@ export async function rehearsalPdf(
               : step.start > end - 1e-9
                 ? "After final formation"
                 : "";
-          const tall = (Math.max(rows.length, status ? 2 : 1) - 1) * 16;
+          const mark = countAt(data, step.start);
+          const details = [
+            status,
+            mark ? `Last mark: ${mark.count} at ${clock(mark.time)}` : "",
+          ].filter(Boolean);
+          const tall = Math.max(rows.length - 1, details.length) * 16;
           if (!n) y += 41;
           // Whole cues move to the next page. Only one that is taller than a
           // page is split, and it starts at the top.
           if (y + tall > bottom && y > top)
             await turnPage("STEP CUES" + (n ? "   /   CONTINUED" : ""));
-          else if (!n)
-            text("STEP CUES", margin, y - 23, 10, body, accent, 750);
+          else if (!n) text("STEP CUES", margin, y - 23, 10, body, accent, 750);
           let last = y;
           const times = () => {
             const span = clock(step.start) + " – " + clock(step.end);
             text(span, margin, y, 11, 125, accent, 700);
-            if (status) text(status, margin, y + 16, 10, 125, muted, 600);
-            last = y + (status ? 16 : 0);
+            last = y;
+            for (const detail of details) {
+              last += 16;
+              text(detail, margin, last, 10, 125, muted, 600);
+            }
           };
           times();
           for (const [k, { line, name }] of rows.entries()) {
@@ -248,13 +261,44 @@ export async function rehearsalPdf(
           }
           y = Math.max(y, last) + 26;
         }
+        // Each recorded mark belongs to one formation, including song tails.
+        const firstCount = countIndex;
+        while (countIndex < counts.length) {
+          const mark = counts[countIndex];
+          if (next && mark.time >= end - 1e-9) break;
+          setFont(ctx, 12, 500);
+          const lines = mark.note
+            ? wrapText(ctx, mark.note, stepWidth).lines
+            : [];
+          const first = countIndex === firstCount;
+          if (first) y += 41;
+          if (y + Math.max(0, lines.length - 1) * 16 > bottom)
+            await turnPage(
+              first ? "MARKED COUNTS" : "MARKED COUNTS   /   CONTINUED",
+            );
+          else if (first)
+            text("MARKED COUNTS", margin, y - 23, 10, body, accent, 750);
+          const label = `${clock(mark.time)} · Count ${mark.count}`;
+          text(label, margin, y, 11, 125, accent, 700);
+          for (const [k, line] of lines.entries()) {
+            if (k) y += 16;
+            if (y > bottom) {
+              await turnPage("MARKED COUNTS   /   CONTINUED");
+              text(label, margin, y, 11, 125, accent, 700);
+            }
+            text(line, stepX, y, 12, stepWidth);
+          }
+          y += 22;
+          countIndex++;
+        }
+        const hasEntries = steps.length > 0 || countIndex > firstCount;
         const note = form.note.trim();
-        if (!steps.length || note) {
+        if (!hasEntries || note) {
           setFont(ctx, 12, 500);
           const lines = wrapText(ctx, form.note, body).lines;
           y += 41;
           // After cues, the heading needs room for the first lines of the note.
-          if (steps.length && y + (Math.min(lines.length, 2) - 1) * 18 > bottom)
+          if (hasEntries && y + (Math.min(lines.length, 2) - 1) * 18 > bottom)
             await turnPage("REHEARSAL NOTES");
           else text("REHEARSAL NOTES", margin, y - 23, 10, body, accent, 750);
           for (const line of lines) {

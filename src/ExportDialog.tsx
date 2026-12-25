@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   batchIndices,
   BatchProgress,
@@ -19,8 +26,8 @@ import { personalCues } from "./personalCues";
 import { Button, Icon, type SymbolName } from "./shared";
 import { useScreenWakeLock } from "./useRehearsalSession";
 import {
+  MusicChoice,
   videoLength,
-  VideoMusic,
   VideoProgress,
   videoStatus,
 } from "./VideoFields";
@@ -62,42 +69,42 @@ const formats: Choice<ExportChoice["format"]>[] = [
     value: "pdf",
     symbol: "file-text",
     name: "PDF",
-    about: "The whole routine to print or read. Can't be edited.",
+    about: "To print or read, not to edit. Only the Personal layout has step cues and counts.",
   },
   {
     value: "batch",
     symbol: "users-round",
     name: "Personal PDFs (ZIP)",
-    about: "A separate cue sheet for everyone in the cast, or only those you pick.",
+    about: "A cue sheet for each dancer you pick, with notes, step cues and counts.",
   },
   {
     value: "png",
     symbol: "image",
     name: "PNG image",
-    about: "The current formation with its times and note.",
+    about: "The current formation with its times and note. No step cues or counts.",
   },
   {
     value: "video",
     symbol: "monitor-play",
     name: "Video",
-    about: "The whole routine in motion, silent or with your music.",
+    about: "Formations in motion with marked counts. No step cues or rehearsal notes. Ends with the final formation.",
   },
 ];
 const layouts: Choice<PdfLayout>[] = [
   {
     value: "overview",
     name: "Overview",
-    about: "Four formations on each page, without notes.",
+    about: "Four formations on each page. No notes, step cues or counts.",
   },
   {
     value: "detailed",
     name: "Detailed",
-    about: "One formation on each page, with its notes.",
+    about: "One formation on each page, with its notes. No step cues or counts.",
   },
   {
     value: "personal",
     name: "Personal",
-    about: "A cue sheet for one dancer, with diagrams, travel, notes and their step cues.",
+    about: "A cue sheet for one dancer, with diagrams, travel, notes, their step cues and counts.",
   },
 ];
 
@@ -139,12 +146,14 @@ function Choices<T extends string>({
   name,
   value,
   choices,
+  detail,
   onChange,
 }: {
   legend: string;
   name: string;
   value: T;
   choices: Choice<T>[];
+  detail?: ReactNode; // Belongs to the selected choice and follows it.
   onChange: (value: T) => void;
 }) {
   const id = useId();
@@ -152,22 +161,25 @@ function Choices<T extends string>({
     <fieldset className="exportChoices">
       <legend>{legend}</legend>
       {choices.map((choice) => (
-        <label key={choice.value}>
-          <input
-            type="radio"
-            name={name}
-            value={choice.value}
-            checked={value === choice.value}
-            aria-labelledby={id + choice.value}
-            aria-describedby={id + choice.value + "About"}
-            onChange={() => onChange(choice.value)}
-          />
-          {choice.symbol && <Icon name={choice.symbol} />}
-          <span>
-            <b id={id + choice.value}>{choice.name}</b>
-            <span id={id + choice.value + "About"}>{choice.about}</span>
-          </span>
-        </label>
+        <Fragment key={choice.value}>
+          <label>
+            <input
+              type="radio"
+              name={name}
+              value={choice.value}
+              checked={value === choice.value}
+              aria-labelledby={id + choice.value}
+              aria-describedby={id + choice.value + "About"}
+              onChange={() => onChange(choice.value)}
+            />
+            {choice.symbol && <Icon name={choice.symbol} />}
+            <span>
+              <b id={id + choice.value}>{choice.name}</b>
+              <span id={id + choice.value + "About"}>{choice.about}</span>
+            </span>
+          </label>
+          {value === choice.value && detail}
+        </Fragment>
       ))}
     </fieldset>
   );
@@ -193,19 +205,32 @@ export function ExportFields({
         name="exportFormat"
         value={format}
         choices={formats}
+        // Next to its format, so that it is seen without scrolling to the end.
+        detail={
+          format === "project"
+            ? track && (
+                <MusicChoice
+                  id="include"
+                  name="Include original file"
+                  about="Without it, this backup has no music. Keep your own copy of the file."
+                  track={track}
+                  checked={include}
+                  onChange={(include) => onChange({ include })}
+                />
+              )
+            : format === "video" && (
+                <MusicChoice
+                  id="videoMusic"
+                  name="Include music"
+                  about="Without it, the video is silent."
+                  track={track}
+                  checked={music}
+                  onChange={(music) => onChange({ music })}
+                />
+              )
+        }
         onChange={(format) => onChange({ format })}
       />
-      {format === "project" && track && (
-        <label className="include">
-          <input
-            type="checkbox"
-            id="include"
-            checked={include}
-            onChange={(e) => onChange({ include: e.target.checked })}
-          />
-          Include original file · {track.name}
-        </label>
-      )}
       {format === "pdf" && (
         <Choices
           legend="Layout"
@@ -248,13 +273,6 @@ export function ExportFields({
             </p>
           )}
         </div>
-      )}
-      {format === "video" && (
-        <VideoMusic
-          track={track}
-          checked={music}
-          onChange={(music) => onChange({ music })}
-        />
       )}
       {format !== "project" && format !== "video" && (
         <label className="include">

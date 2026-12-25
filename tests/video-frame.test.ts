@@ -1,3 +1,4 @@
+import { routineRevision } from "../src/routineRevision";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { sample, type Point, type Routine } from "../src/model";
 import { dancerPlace } from "../src/RehearsalStage";
@@ -197,7 +198,7 @@ test("the floor keeps the stage's proportions inside the frame", async () => {
 test("shows the title, formation, move and time", async () => {
   const { frame, scenery } = await prepare(sample());
   expect(scenery.texts.map((t) => t.value)).toEqual(
-    expect.arrayContaining(["Midnight Motion", "BACKSTAGE", "AUDIENCE"]),
+    expect.arrayContaining(["Midnight Motion", "BACKSTAGE", "AUDIENCE", routineRevision(sample())]),
   );
   expect(frame(4.99).shown).toEqual(
     expect.arrayContaining(["Opening V", "Formation 1 of 6"]),

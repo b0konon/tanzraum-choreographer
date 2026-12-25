@@ -1,3 +1,4 @@
+import { routineRevision } from "../src/routineRevision";
 import { unzipSync } from "fflate";
 import { afterEach, expect, it, vi } from "vitest";
 import { createExport } from "../src/exportFiles";
@@ -28,7 +29,15 @@ it("stores personal PDFs sequentially in roster order with unique safe names", a
   expect(file.type).toBe("application/zip");
   expect(file.name).toBe("_Show_ - personal PDFs.zip");
   expect(vi.mocked(rehearsalPdf).mock.calls).toEqual(
-    [1, 4].map((focus) => [data, { layout: "personal", focus, paths: false }]),
+    [1, 4].map((focus) => [
+      data,
+      {
+        layout: "personal",
+        focus,
+        paths: false,
+        revision: routineRevision(data),
+      },
+    ]),
   );
   expect(onProgress.mock.calls).toEqual([
     [1, 2],

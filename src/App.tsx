@@ -40,6 +40,7 @@ import { ObstacleButton, ObstacleDialog } from "./ObstacleEditor";
 import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
 import { PlanDialog, PlansButton } from "./PlanDialog";
 import { BackdropImage, gridStep, StageGrid } from "./StageBackdrop";
+import "./compact.css";
 
 type Opener = { onRehearse: (from: HTMLButtonElement) => void };
 type PlansOpener = { onPlans: (from: HTMLButtonElement) => void };
@@ -150,13 +151,90 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
     </header>
   );
 }
+/** What the header and formation list offer, for where they are hidden. */
+function StageMenu() {
+  const undo = useEditor((s) => s.past.length),
+    redo = useEditor((s) => s.future.length),
+    menu = useRef<HTMLDivElement>(null);
+  const show = (panel: "project" | "add" | "export") => {
+    // Put the menu away before the dialog takes over.
+    menu.current?.hidePopover();
+    open(panel);
+  };
+  return (
+    <>
+      <Button
+        id="stageMenuOpen"
+        title="Projects, undo, add and export"
+        aria-label="More"
+        symbol="ellipsis"
+        popoverTarget="stageMenu"
+      />
+      <div
+        id="stageMenu"
+        ref={menu}
+        popover="auto"
+        role="group"
+        aria-label="Project tools"
+      >
+        <Button
+          id="projectShort"
+          symbol="folder-open"
+          onClick={() => show("project")}
+        >
+          Projects
+        </Button>
+        <Button id="addShort" symbol="plus" onClick={() => show("add")}>
+          Add formation
+        </Button>
+        {/* These leave the menu open to step several times. */}
+        <Button
+          id="undoShort"
+          symbol="undo-2"
+          disabled={!undo}
+          onClick={() => historyStep()}
+        >
+          Undo
+        </Button>
+        <Button
+          id="redoShort"
+          symbol="redo-2"
+          disabled={!redo}
+          onClick={() => historyStep(true)}
+        >
+          Redo
+        </Button>
+        <Button
+          id="exportShort"
+          symbol="download"
+          onClick={() => show("export")}
+        >
+          Export
+        </Button>
+      </div>
+    </>
+  );
+}
 function Sidebar({ onRange }: RangeOpener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index);
   const selected = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [index, data]);
+  useEffect(() => {
+    // A hidden list can't scroll, so catch up when it comes back.
+    let shown = true;
+    const observer = new ResizeObserver(([entry]) => {
+      const visible = entry.contentRect.height > 0;
+      if (visible && !shown)
+        selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      shown = visible;
+    });
+    observer.observe(list.current!);
+    return () => observer.disconnect();
+  }, []);
   return (
     <aside>
       <div className="heading">
@@ -169,7 +247,7 @@ function Sidebar({ onRange }: RangeOpener) {
           onClick={() => open("add")}
         />
       </div>
-      <div id="list">
+      <div id="list" ref={list}>
         {data.forms.map((f, i) => (
           <Button
             key={i}
@@ -370,6 +448,7 @@ function Stage({
                   expand(document.body.classList.toggle("expanded"))
                 }
               />
+              <StageMenu />
             </>
           )}{" "}
         </div>

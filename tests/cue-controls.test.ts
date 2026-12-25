@@ -10,6 +10,7 @@ import {
   findCueProblem,
   newCueDraft,
   readTarget,
+  sameDraft,
   targetValue,
   type CueDraft,
 } from "../src/CueControls";
@@ -49,8 +50,10 @@ const list = () =>
       onDone: nothing,
     }),
   );
-const form = (initial: CueDraft) =>
-  renderToStaticMarkup(createElement(CueForm, { initial, onSaved: nothing }));
+const form = (draft: CueDraft) =>
+  renderToStaticMarkup(
+    createElement(CueForm, { draft, onChange: nothing, onSaved: nothing }),
+  );
 
 beforeEach(() => state(undefined, { time: 0, index: 0 }));
 
@@ -82,6 +85,23 @@ test("problems name the field and the way out", () => {
   const late = { start: at(60), end: at(62) };
   expect(problem(late, cue({ start: 60, end: 62 }))).toBeNull();
   expect(problem(late, cue({ start: 60, end: 63 }))?.field).toBe("end");
+});
+
+test("a draft counts as changed once saving it would make a difference", () => {
+  const initial = draft();
+  expect(sameDraft(initial, draft())).toBe(true);
+  expect(sameDraft(initial, draft({ text: "Arms up " }))).toBe(true);
+  expect(
+    sameDraft(initial, draft({ start: { text: "0:10", value: 10 } })),
+  ).toBe(true);
+  for (const part of [
+    { text: "Arms down" },
+    { text: "" },
+    { target: "dancer:0" },
+    { start: at(10.5) },
+    { end: at(NaN) },
+  ])
+    expect(sameDraft(initial, draft(part))).toBe(false);
 });
 
 test("a new cue starts at the playhead and stays within the song", () => {

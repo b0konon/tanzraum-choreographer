@@ -1,0 +1,129 @@
+/* The header and formation list are hidden in the expanded stage and on a
+   phone held sideways. This menu takes over their buttons. */
+#stageMenuOpen {
+  display: none;
+}
+.expanded #stageMenuOpen {
+  display: flex;
+}
+#stageMenu {
+  position: fixed;
+  inset: 50px 14px auto auto;
+  margin: 0;
+  padding: 6px;
+  max-height: calc(100dvh - 58px);
+  overflow-y: auto;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 12px 40px #24234030;
+}
+#stageMenu:popover-open {
+  display: grid;
+}
+#stageMenu button {
+  justify-content: flex-start;
+  min-width: 180px;
+  min-height: 44px;
+  font-size: 14px;
+}
+/* The toolbar is taller here. */
+@media (min-width: 761px) and (min-height: 741px) {
+  #stageMenu {
+    inset: 60px 24px auto auto;
+  }
+}
+@media (max-height: 510px) {
+  #stageMenuOpen {
+    display: flex;
+  }
+  /* A path has nothing to snap, and the stage needs the height. */
+  section:has(.moveTools) .stageInfo {
+    display: none;
+  }
+}
+/* Slightly narrower icons leave room for the formation's name. */
+@media (max-width: 540px) {
+  .expanded .tools > button:not(#edit) {
+    min-width: 36px;
+    padding: 0;
+  }
+}
+@media (max-width: 540px) and (max-height: 510px) {
+  .tools > button:not(#edit) {
+    min-width: 36px;
+    padding: 0;
+  }
+}
+/* The song buttons share the first column with the music in some layouts, and
+   would push it to a row of its own. */
+@media (min-width: 460px) and (max-width: 760px) {
+  footer #music {
+    grid-area: 1 / 1;
+  }
+}
+/* Small phones held upright: the stage comes first. */
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 700px) {
+  body header {
+    height: 48px;
+  }
+  main .tools {
+    min-height: 44px;
+  }
+  main #stageArea {
+    margin-block: 24px 34px;
+  }
+  main .back {
+    bottom: calc(100% + 4px);
+  }
+  main .front {
+    top: calc(100% + 14px);
+  }
+  main aside {
+    height: 72px;
+  }
+  main aside .card,
+  aside .addbox #split,
+  aside .addbox #range {
+    height: 56px;
+  }
+  main aside .card svg {
+    height: 26px;
+  }
+  main #list {
+    overflow-y: hidden;
+  }
+  main aside .card {
+    margin: 0;
+  }
+  /* A tool in use needs the stage more than the formation list. Previous and
+     next still change formations. */
+  main:has(.selectionBar, .transformBar, .moveTools) aside {
+    display: none;
+  }
+  /* Positions belong to a whole formation, so the timeline and its
+     buttons can wait too. */
+  body:has(.selectionBar, .transformBar) :is(#timeline, #zoom, #boundaryModes) {
+    display: none;
+  }
+  /* Timing keeps the ruler and formations to look at a moment of the move. */
+  section:has(.moveTools) .stageInfo,
+  body:has(.moveTools) :is(#markerLane, #cueLane, #countLane, #wave),
+  body:has(.moveTools) #loopBar ~ #timeline,
+  body:has(.moveTools):has(#loopBar) :is(#zoom, #boundaryModes) {
+    display: none;
+  }
+  /* Without the formation list, the loop row would cover the stage. */
+  body:not(.expanded):has(.selectionBar, .transformBar, .moveTools) #loopBar {
+    position: static;
+    padding: 0 0 6px;
+    border: none;
+  }
+}
+/* With marks to line up with as well, the shortest phones do without it. */
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 600px) {
+  #timeline :is(#markerLane, #cueLane, #countLane) ~ #wave {
+    display: none;
+  }
+}

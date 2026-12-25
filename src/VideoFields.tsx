@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { BatchProgress, type BatchPhase } from "./BatchExport";
 import { clock } from "./editor";
 import type { Routine } from "./model";
@@ -27,26 +28,43 @@ export function videoStatus(
   return `Takes about ${clock(Math.ceil(total))} to record. Keep this tab visible until it's done. ${sound}`;
 }
 
-/** Music is a choice of its own, apart from the one for project files. */
-export function VideoMusic({
+/** Offers to include the imported file. Projects and videos each have their own
+    choice, so allowing one never allows the other. */
+export function MusicChoice({
+  id,
+  name,
+  about,
   track,
   checked,
   onChange,
 }: {
+  id: string;
+  name: string;
+  about: string;
   track: File | null;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const ref = useRef<HTMLLabelElement>(null);
+  // Below the last format, it would open behind the status.
+  useEffect(() => ref.current?.scrollIntoView({ block: "nearest" }), []);
   return (
-    <label className="include">
+    <label className="musicChoice" ref={ref}>
       <input
         type="checkbox"
-        id="videoMusic"
+        id={id}
         checked={checked && !!track}
         disabled={!track}
+        aria-labelledby={id + "Name"}
+        aria-describedby={id + "About"}
         onChange={(e) => onChange(e.target.checked)}
       />
-      {track ? `Include music · ${track.name}` : "No music imported"}
+      <span>
+        <b id={id + "Name"}>
+          {track ? `${name} · ${track.name}` : "No music imported"}
+        </b>
+        <span id={id + "About"}>{track ? about : "The video will be silent."}</span>
+      </span>
     </label>
   );
 }

@@ -1,3 +1,4 @@
+import { routineRevision } from "../src/routineRevision";
 import { afterEach, expect, it, vi } from "vitest";
 import { sample, type StepCue } from "../src/model";
 import { rehearsalPdf } from "../src/rehearsalPdf";
@@ -68,7 +69,9 @@ function expectClean({ places }: ReturnType<typeof fixture>) {
     const spots = content.map(({ x, y }) => `${x} ${y}`);
     expect(new Set(spots).size).toBe(spots.length);
     // A heading is never the last thing on its page.
-    expect(content.at(-1)!.value).not.toMatch(/^(STEP CUES|REHEARSAL NOTES)/);
+    expect(content.at(-1)!.value).not.toMatch(
+      /^(STEP CUES|MARKED COUNTS|REHEARSAL NOTES)/,
+    );
   }
 }
 
@@ -79,6 +82,7 @@ it("groups four diagrams per A4 overview page with valid byte offsets across bin
     focus: null,
     paths: false,
   });
+  for (const page of pages) expect(page).toContain(routineRevision(sample()));
   expect(blob.type).toBe("application/pdf");
   const pdf = new TextDecoder("latin1").decode(await blob.arrayBuffer());
   expect(pdf).toMatch(/^%PDF-1.4/);
@@ -289,7 +293,7 @@ it("splits only a cue taller than a page, repeating its time", async () => {
   expectClean(pages);
 });
 
-it("changes nothing without a cue for the dancer or in the other layouts", async () => {
+it("updates only the shared revision when the layout or dancer excludes a cue", async () => {
   const data = sample();
   data.forms[1].note = "";
   const cues = [step("Turn", 1, 3, { dancer: 1 })];
@@ -298,8 +302,64 @@ it("changes nothing without a cue for the dancer or in the other layouts", async
     await rehearsalPdf(data, { layout, focus: 0, paths: true });
     const after = fixture();
     await rehearsalPdf({ ...data, cues }, { layout, focus: 0, paths: true });
-    expect(after.places).toEqual(before.places);
+    const revision = routineRevision({ ...data, cues });
+    expect(revision).not.toBe(routineRevision(data));
+    expect(after.places).toEqual(
+      before.places.map(page => page.map(spot =>
+        spot.value === routineRevision(data) ? { ...spot, value: revision } : spot,
+      )),
+    );
     if (layout !== "overview")
       expect(after[1]).toContain("REHEARSAL NOTES");
   }
+});
+
+it("prints only recorded counts and relates each step to its last mark in batch PDFs", async () => {
+  const { batchPdf } = await import("../src/batchPdf");
+  const pages = fixture(),
+    data = sample();
+  data.forms.length = 2;
+  data.counts = [
+    { id: "a", time: 1, count: 2, note: "Lift chin" },
+    { id: "b", time: 8, count: 7 },
+    { id: "c", time: 18, count: 1 },
+  ];
+  data.cues = [step("Before", 0, 1), step("Turn", 6, 9), step("Land", 8, 10)];
+  await batchPdf(data, { format: "batch", indices: [0, 1], paths: false });
+  const words = pages.flat();
+  expect(words.filter((word) => word.includes(" · Count "))).toEqual(
+    Array(2)
+      .fill(["0:01.00 · Count 2", "0:08.00 · Count 7", "0:18.00 · Count 1"])
+      .flat(),
+  );
+  expect(words.filter((word) => word === "Lift chin")).toHaveLength(2);
+  expect(words.join("|")).toContain("0:00.00 – 0:01.00|Everyone|Before");
+  expect(words.join("|")).toContain(
+    "From previous formation|Last mark: 2 at 0:01.00|Everyone|Turn",
+  );
+  expect(words.join("|")).toContain("Last mark: 7 at 0:08.00|Everyone|Land");
+  expectClean(pages);
+});
+
+it("paginates dense count notes before formation notes without dropping lines", async () => {
+  const pages = fixture(),
+    data = sample();
+  data.forms.length = 1;
+  data.forms[0].note = "Finish together";
+  data.counts = Array.from({ length: 60 }, (_, i) => ({
+    id: String(i),
+    time: i / 10,
+    count: 4,
+    note: `mark${i}\nsecond line`,
+  }));
+  await rehearsalPdf(data, { layout: "personal", focus: 0, paths: false });
+  expect(pages.length).toBeGreaterThan(3);
+  expect(pages.flat().filter((word) => word.startsWith("mark"))).toEqual(
+    data.counts.map((_, i) => `mark${i}`),
+  );
+  expect(pages.flat().filter((word) => word === "second line")).toHaveLength(
+    60,
+  );
+  expect(pages.at(-1)).toContain("Finish together");
+  expectClean(pages);
 });

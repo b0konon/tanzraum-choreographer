@@ -60,9 +60,14 @@ test("a video is silent until its own music option is chosen", () => {
 test("only the music option is offered, and only with imported music", () => {
   const html = render();
   expect(html).toContain("Include music · song.mp3");
+  expect(html).toContain("Without it, the video is silent.");
+  // Right below the format, which is the last one.
+  expect(html.indexOf('id="videoMusic"')).toBeGreaterThan(html.indexOf('value="video"'));
+  expect(html.indexOf('id="videoMusic"')).toBeLessThan(html.indexOf("</fieldset>"));
   expect(html).not.toMatch(/id="include"|exportPaths|exportDancer|exportLayout|batchRoster/);
   const silent = render({ music: true }, null);
   expect(silent).toContain("No music imported");
+  expect(silent).toContain("The video will be silent.");
   expect(checkbox(silent)).toContain("disabled");
   expect(checkbox(silent)).not.toContain("checked");
   expect(render({ format: "png" })).not.toContain("videoMusic");

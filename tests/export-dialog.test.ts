@@ -63,6 +63,38 @@ test("the dialog opens on the editable project and waits for its file", () => {
   });
 });
 
+/** What a control is called and described as. */
+const about = (html: string, id: string) =>
+  html.match(new RegExp(` id="${id}"[^>]*>([^<]*)`))?.[1];
+
+test("the music choice for a project sits right below it", () => {
+  const html = render();
+  const order = ['value="project"', 'id="include"', 'value="pdf"'].map((part) => html.indexOf(part));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order).not.toContain(-1);
+  expect(input(html, 'id="include"')).toMatch(/aria-labelledby="includeName" aria-describedby="includeAbout"/);
+  expect(about(html, "includeName")).toBe("Include original file · song.mp3");
+  expect(about(html, "includeAbout")).toContain("this backup has no music");
+  expect(render({}, source(0, null))).not.toContain('id="include"');
+});
+
+test("each format and layout says what it leaves out", () => {
+  const html = render({ format: "pdf" });
+  const says = (value: string) => {
+    const id = input(html, `value="${value}"`)!.match(/describedby="([^"]+)"/)![1];
+    return about(html, id);
+  };
+  expect(says("pdf")).toContain("Only the Personal layout has step cues and counts.");
+  expect(says("overview")).toContain("No notes, step cues or counts.");
+  for (const value of ["detailed", "png"])
+    expect(says(value)).toContain("No step cues or counts.");
+  for (const value of ["personal", "batch"])
+    expect(says(value)).toMatch(/notes, (their )?step cues and counts/);
+  expect(says("video")).toBe(
+    "Formations in motion with marked counts. No step cues or rehearsal notes. Ends with the final formation.",
+  );
+});
+
 test("every option is a labelled radio with its own description", () => {
   const html = render({ format: "pdf" });
   const radios = html.match(/<input type="radio"[^>]*>/g)!;

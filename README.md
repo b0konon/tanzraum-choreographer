@@ -55,7 +55,9 @@ The ruler, waveform, formations and playhead always share the same scale. In eac
 
 While playing, a zoomed view turns the page to follow the playhead. If you look elsewhere, it waits until the playhead comes into view or you press play again. Choosing a formation or a routine finding brings the playhead into view. Opening a project or changing its music fits the whole routine again. The zoom isn't saved.
 
-The timeline is hidden in the expanded stage and on very short screens, such as a phone held sideways.
+The timeline is hidden in the expanded stage and on very short screens, such as a phone held sideways. The header and formation list are hidden there too. Tap **⋯** above the stage for **Projects**, **Add formation**, **Undo**, **Redo** and **Export**. While you select dancers or edit paths, tap **Done** first.
+
+On small phones held upright, the formation list steps aside while you select dancers or edit paths, so the stage stays large enough to work on. Selecting also hides the timeline. Both come back when you tap **Done**.
 
 ### Looping a section (A–B)
 
@@ -100,7 +102,9 @@ Open **Counts** (under **Sections** on smaller screens) to add a count at the pl
 
 **In a step cue**, choose **Use a count…** under **Start** or **End** to copy the time of a marked count. Counts are listed by formation with their time and note. The cue keeps that time in seconds, so moving or deleting the count later doesn't change the cue. To follow a moved count, edit the cue and choose it again.
 
-Counts are saved with the project and included in exported project files. They hold fixed times in the song, so changing a formation's timing doesn't move them. PDFs and images don't show them.
+Counts are saved with the project and included in exported project files. They hold fixed times in the song, so changing a formation's timing doesn't move them.
+
+[Personal PDFs](#pdfs-and-images), alone or for the whole cast, list the marked counts with their notes. [Videos](#video) show them as they pass. Overview and detailed PDFs and images don't show counts.
 
 ### Changing times on the timeline
 
@@ -127,7 +131,7 @@ With a keyboard, Tab from the playhead to a handle. Enter on a numbered button m
 
 ### Split a formation
 
-Position the playhead during a hold and choose **Split at playhead** below the formation list, or **Split** beside it on phones. In the expanded stage or on a phone held sideways, use the pencil menu. Save any pending dialog edits first. Splitting pauses playback and closes the dialog without saving its fields.
+Position the playhead during a hold and choose **Split at playhead** below the formation list, or **Split** beside it on phones. In the expanded stage or on a phone held sideways, use the pencil menu. Save any pending dialog edits first. Splitting pauses playback. If you changed the fields, confirm that you want to discard those changes or cancel and save them first.
 
 You can split through the instant travel starts, or anywhere in the final formation, provided each part lasts at least 0.1 seconds. Tap a dimmed Split button for the reason it is unavailable.
 
@@ -333,9 +337,9 @@ Only positions change. Paths, timing, facing and the original project stay as th
 
 Tap the project title for **My projects**. Create a routine, open one, duplicate one with its music, or rename the current project. Deletion is permanent after confirmation. The last project cannot be deleted until another exists.
 
-Edits and original music files autosave in IndexedDB. A previous single-project save in this browser is copied into the library on first use. Editing the same project in two tabs can cause a save conflict. Export unsaved changes as a copy if warned.
+Edits and original music files autosave in IndexedDB. A previous single-project save in this browser is copied into the library on first use. Editing the same project in two tabs can cause a save conflict. If an **Unsaved changes** warning appears, choose **Save as copy** to keep your current edits and music in a separate project. The other tab’s saved project stays intact. If storage is full or unavailable, use **Export** and select **Include original file** to download a backup with music before leaving.
 
-- **Export → Download** saves a choreography-only `.tanzraum` file by default. Select **Include original file** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
+- **Export → Download** saves a choreography-only `.tanzraum` file by default. The file is then a backup without your music, so keep the original audio or video file as well. Select **Include original file** below **Tanzraum project** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
 - **Export** also makes [PDFs, images](#pdfs-and-images) and [videos](#video) for people who don't use Tanzraum.
 - **Share file** appears if the device supports sharing the generated file. Otherwise download it and share from Files.
 - On the receiving device, tap the title → **Import file**. Choose the download or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
@@ -351,23 +355,27 @@ Save a named restore point before a big change, such as reworking the chorus. Ta
 
 Versions are saved in this browser on this device. They aren't included in exported files or duplicated projects, and deleting a project deletes its versions too. Each one with music stores another copy of the file, so delete those you no longer need. A version is no backup against cleared site data. Export a project file for that.
 
-If your latest edits couldn't be saved, you can't save or restore a version. Export a backup first.
+If your latest edits couldn't be saved, use **Save as copy** before saving a version. To restore a version of the original project, reopen it from Projects.
 
 ### PDFs and images
+
+Compare the **Rev** code in the footer of a choreography PDF with the code below the clock in a video. All dancers get the same code for the same routine, even in a batch. A different code means the routine changed. The codes do not indicate which copy is newer and exclude the music file and dated rehearsal plans.
 
 Tap **Export** and choose a format. PDFs and images never include music and can't be opened as a project, so keep a `.tanzraum` file as your backup.
 
 | Format | What you get |
 | --- | --- |
-| **Tanzraum project** | The editable routine, with the original music file if you include it. |
-| **PDF · Overview** | Every formation with its times, four to an A4 page. No notes. |
-| **PDF · Detailed** | Every formation larger, with its times and rehearsal notes. Long notes continue on another page. |
-| **PDF · Personal** | A cue sheet for one dancer: formation diagrams with them highlighted, their travel, the rehearsal notes and their timed step cues. Choose the dancer first. |
-| **Personal PDFs (ZIP)** | A ZIP with a separate personal PDF for each dancer. Starts with the whole cast, or [choose who to include](#personal-pdfs-for-the-whole-cast). |
-| **PNG image** | The formation at the playhead, with its times and note. You can highlight one dancer. |
-| **Video** | The whole routine in motion, silent or with your music. See [Video](#video). |
+| **Tanzraum project** | The editable routine, with the original music file only if you include it. |
+| **PDF · Overview** | Every formation with its times, four to an A4 page. No notes, step cues or counts. |
+| **PDF · Detailed** | Every formation larger, with its times and rehearsal notes. Long notes continue on another page. No step cues or counts. |
+| **PDF · Personal** | A cue sheet for one dancer: formation diagrams with them highlighted, their travel, the rehearsal notes, their timed step cues and the marked counts. Choose the dancer first. |
+| **Personal PDFs (ZIP)** | A ZIP with a separate personal PDF for each dancer, including step cues and counts. Starts with the whole cast, or [choose who to include](#personal-pdfs-for-the-whole-cast). |
+| **PNG image** | The formation at the playhead, with its times and note. You can highlight one dancer. No step cues or counts. |
+| **Video** | The routine in motion with its marked counts, silent or with your music. No step cues or rehearsal notes. Ends with the final formation. See [Video](#video). |
 
-For each formation, a personal PDF says when the dancer leaves and arrives, enters, exits or holds. It also lists every step cue that overlaps the formation and is for the dancer, a group they belong to or everyone, with its start and end times. Cues that overlap each other are all listed. One that runs into the next formation is listed there again, marked **From previous formation**. Cues after the last formation appear with it, marked **After final formation**. Cues for other dancers and groups are left out. Below the menu, the dialog shows how many step cues the chosen dancer has. The other PDF layouts and images don't include step cues.
+For each formation, a personal PDF says when the dancer leaves and arrives, enters, exits or holds. It also lists every step cue that overlaps the formation and is for the dancer, a group they belong to or everyone, with its start and end times. Cues that overlap each other are all listed. One that runs into the next formation is listed there again, marked **From previous formation**. Cues after the last formation appear with it, marked **After final formation**. Cues for other dancers and groups are left out. Below the menu, the dialog shows how many step cues the chosen dancer has. The other PDF layouts and images don't include step cues or counts.
+
+Marked counts follow the step cues, listed under the formation they fall in with their time and note. Counts after the last formation are listed with it. They are the same for every dancer. If there is a marked count at or before a step cue's start, the cue also shows it as **Last mark**.
 
 #### Rehearsal plan PDFs
 
@@ -389,7 +397,7 @@ Make everyone's cue sheets in one go instead of exporting them one at a time.
 3. Tap **Create ZIP**. The PDFs are made one dancer after another. The dialog shows how many are done, and you can cancel.
 4. Tap **Download** or **Share file**, then unpack it and send each dancer their own file.
 
-Each PDF is the same as that dancer's **PDF · Personal**, with only the step cues for them, their groups and everyone. Diagrams still show the whole cast, and rehearsal notes appear in every PDF, so keep private remarks out of them.
+Each PDF is the same as that dancer's **PDF · Personal**, with only the step cues for them, their groups and everyone, and all marked counts. Diagrams still show the whole cast, and rehearsal notes and count notes appear in every PDF, so keep private remarks out of them.
 
 Filenames start with the dancer's number in the cast, such as `03 - Zoe - Midnight Motion.pdf`. Numbers stay the same when you include only some dancers, and dancers who share a name get separate files.
 
@@ -397,7 +405,7 @@ No ZIP is made if you cancel or if one of the PDFs fails. A large cast with a lo
 
 #### Video
 
-Record the routine as a 720p video, from the first formation to the end of the last one.
+Record the routine as a 720p video, from the first formation to the end of the last one. If the routine has [marked counts](#marked-counts), the video shows the latest one with its note. Step cues and rehearsal notes aren't included. For those, make a **PDF · Personal**.
 
 1. Tap **Export** and choose **Video**.
 2. Videos are silent by default. Select **Include music** to add the sound of your imported track. This choice is separate from **Include original file** for projects. If you imported a video, only its sound is used.
@@ -406,7 +414,7 @@ Record the routine as a 720p video, from the first formation to the end of the l
 
 Keep the Tanzraum tab visible until the recording is done. Switching to another tab or app, or locking the device, ends it without a video. Where the browser allows it, the screen stays on. The other options are locked while recording, and closing the dialog cancels it.
 
-The video ends with the last formation, even if the song goes on. If the song ends first, the rest is silent. Only share music you have permission to distribute.
+The video ends with the last formation, even if the song goes on, so counts after that point aren't shown. If the song ends first, the rest is silent. Only share music you have permission to distribute.
 
 You get an MP4 or a WebM file, depending on what the browser can record. Some devices and messaging apps don't play WebM. If the browser can't record video at all, the dialog says so. If a recording fails, no file is made and you can **Try again**. Including music can fail where a silent video works, for example if the browser can't decode the track.
 

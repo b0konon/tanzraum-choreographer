@@ -1,3 +1,4 @@
+import { routineRevision } from "./routineRevision";
 import {
   graphemes,
   mix,
@@ -578,6 +579,8 @@ export async function prepareVideoFrame(
     title = heading(data.title, 22, 650);
   setFont(pen, title.size, title.weight);
   text(pen, title.value, side, 24, lilac, "left");
+  setFont(pen, 16, 600);
+  text(pen, routineRevision(data), videoWidth - side, 90, dim, "right");
   setFont(pen, 40, 700);
   const digit = Math.max(
     ...Array.from("0123456789", (d) => pen.measureText(d).width),

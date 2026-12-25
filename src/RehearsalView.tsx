@@ -20,6 +20,8 @@ import {
 import { loopHint } from "./LoopControls";
 import { jumpMarker, loopMarker } from "./markers";
 import type { Routine } from "./model";
+import { pathMoves } from "./paths";
+import { staysOff } from "./selection";
 import {
   canMarkB,
   clearRange,
@@ -40,22 +42,42 @@ import "./rehearsalView.css";
 type Session = ReturnType<typeof useRehearsalSession>;
 
 /** What comes next, counted down in whole seconds. */
-export function nextCue(data: Routine, index: number, time: number) {
-  const next = data.forms[index + 1],
-    { duration, travel } = data.forms[index];
+export function nextCue(
+  data: Routine,
+  index: number,
+  time: number,
+  focus: number | null = null,
+) {
+  const form = data.forms[index],
+    next = data.forms[index + 1];
   if (!next) return "Last formation";
-  const edge = start(index, data) + duration,
+  const edge = start(index, data) + form.duration,
     seconds = (until: number) => Math.max(1, Math.ceil(until - time - 1e-6));
-  return time < edge - travel
-    ? `${next.name} in ${seconds(edge - travel)} s`
-    : `Moving to ${next.name} · ${seconds(edge)} s`;
+  if (
+    focus !== null &&
+    (staysOff(form, next, focus) ||
+      (!form.wings?.[focus] &&
+        !next.wings?.[focus] &&
+        !pathMoves(
+          form.points[focus],
+          next.points[focus],
+          form.controls?.[focus],
+        )))
+  )
+    return `${next.name} in ${seconds(edge)} s`;
+  const [a, b] = (focus === null ? null : form.timings?.[focus]) ?? [0, 1],
+    depart = edge - form.travel * (1 - a),
+    arrive = edge - form.travel * (1 - b);
+  if (time < depart) return `${next.name} in ${seconds(depart)} s`;
+  if (time < arrive) return `Moving to ${next.name} · ${seconds(arrive)} s`;
+  return `Hold for ${next.name} · ${seconds(edge)} s`;
 }
 
-function Cue() {
+function Cue({ focus }: { focus: number | null }) {
   const form = useEditor((s) => s.data.forms[s.index]),
     index = useEditor((s) => s.index),
     count = useEditor((s) => s.data.forms.length),
-    next = useEditor((s) => nextCue(s.data, s.index, s.time));
+    next = useEditor((s) => nextCue(s.data, s.index, s.time, focus));
   return (
     <div className="rehearseCue">
       <h1>
@@ -483,7 +505,7 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
         >
           <span>Exit</span>
         </Button>
-        <Cue />
+        <Cue focus={focus} />
         <RehearsalOptions
           session={session}
           focus={focus}

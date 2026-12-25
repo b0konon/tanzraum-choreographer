@@ -1,0 +1,45 @@
+.saveRecovery {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  max-height: 32dvh;
+  overflow: auto;
+  padding: 5px 10px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  border-bottom: 1px solid var(--danger);
+}
+.saveRecovery [role="alert"] {
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+}
+.saveRecovery strong {
+  color: var(--danger);
+  margin-right: 4px;
+}
+.saveRecovery button {
+  background: var(--surface);
+  border: 1px solid var(--input-edge);
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+.saveRecovery button:first-of-type {
+  background: var(--primary);
+  color: white;
+  border-color: transparent;
+}
+.saveRecovery button:first-of-type:hover:enabled {
+  background: #5331c5;
+}
+@media (max-width: 700px) {
+  .saveRecovery [role="alert"] {
+    flex: 1 1 180px;
+  }
+}
+.saveRecoveryActions {
+  display: flex;
+  gap: 8px;
+}

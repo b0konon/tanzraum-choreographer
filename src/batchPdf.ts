@@ -1,3 +1,4 @@
+import { routineRevision } from "./routineRevision";
 import { Zip, ZipPassThrough } from "fflate";
 import { exportName, type ExportOptions } from "./exportFiles";
 import type { Routine } from "./model";
@@ -29,6 +30,7 @@ export async function batchPdf(
     parts.push(chunk);
   });
   const digits = Math.max(2, String(data.dancers.length).length);
+  const revision = routineRevision(data);
   let completed = 0;
   for (const [focus, dancer] of data.dancers.entries()) {
     if (!selected.has(focus)) continue;
@@ -38,6 +40,7 @@ export async function batchPdf(
     try {
       const pdf = await rehearsalPdf(data, {
         layout: "personal",
+        revision,
         focus,
         paths,
       });

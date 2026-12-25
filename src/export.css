@@ -69,6 +69,24 @@
   font-size: 12px;
   line-height: 1.35;
 }
+/* Set in below the format it belongs to. */
+#fields .musicChoice {
+  margin-left: 20px;
+  /* Scrolls into view above the status, not behind it. */
+  scroll-margin-bottom: 110px;
+}
+/* Long filenames shouldn't push the explanation out of view. */
+.musicChoice b {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.musicChoice:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
 .exportFormation {
   margin: 0;
   overflow-wrap: anywhere;
@@ -92,7 +110,7 @@
   margin: 6px 0 0;
   overflow-wrap: anywhere;
 }
-#fields .include:has(#include, #exportPaths, #videoMusic) {
+#fields .include:has(#exportPaths) {
   min-height: 44px;
 }
 .include:has(:disabled) {
@@ -150,6 +168,18 @@
   margin-inline: -6px;
   padding: 6px;
   background: var(--surface);
+}
+/* On a phone held sideways, sharing goes beside the status to leave the options
+   more height. */
+@media (min-width: 460px) and (max-height: 510px) {
+  .exportResult:has(#shareFile) {
+    grid-template-columns: 1fr auto;
+    column-gap: 8px;
+  }
+  #shareFile {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
 }
 .batchRoster {
   min-width: 0;

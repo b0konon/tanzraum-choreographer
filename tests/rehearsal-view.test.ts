@@ -122,3 +122,23 @@ test("screen problems are explained only while the option is on", () => {
   expect(say(true, "unavailable")).toContain("This browser");
   expect(say(true, "denied")).toContain("low power mode");
 });
+
+test("following a dancer counts down to their departure and arrival", () => {
+  const data = sample();
+  const [form, next] = data.forms;
+  form.duration = 13;
+  form.travel = 4;
+  form.timings = [[0.5, 1]];
+  expect(view.nextCue(data, 0, 9)).toBe(`Moving to ${next.name} · 4 s`);
+  expect(view.nextCue(data, 0, 9, 0)).toBe(`${next.name} in 2 s`);
+  expect(view.nextCue(data, 0, 11, 0)).toBe(`Moving to ${next.name} · 2 s`);
+  form.timings = [[0.25, 0.75]];
+  expect(view.nextCue(data, 0, 10, 0)).toBe(`Moving to ${next.name} · 2 s`);
+  expect(view.nextCue(data, 0, 12, 0)).toBe(`Hold for ${next.name} · 1 s`);
+  next.points[0] = form.points[0];
+  expect(view.nextCue(data, 0, 10, 0)).toBe(`${next.name} in 3 s`);
+  next.wings = ["left"];
+  expect(view.nextCue(data, 0, 10, 0)).toBe(`Moving to ${next.name} · 2 s`);
+  form.wings = ["right"];
+  expect(view.nextCue(data, 0, 10, 0)).toBe(`${next.name} in 3 s`);
+});

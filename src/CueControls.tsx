@@ -38,6 +38,12 @@ export type CueDraft = {
   end: TimeEntry;
   target: string; // The value of the chosen option.
 };
+/** Whether saving either draft gives the same cue. */
+export const sameDraft = (a: CueDraft, b: CueDraft) =>
+  a.text.trim() === b.text.trim() &&
+  a.target === b.target &&
+  a.start.value === b.start.value &&
+  a.end.value === b.end.value;
 type Field = "text" | "target" | "start" | "end";
 type Problem = { field: Field; text: string };
 
@@ -267,16 +273,17 @@ const inputs = {
 };
 
 export function CueForm({
-  initial,
+  draft,
+  onChange,
   onSaved,
 }: {
-  initial: CueDraft;
+  draft: CueDraft;
+  onChange: (draft: CueDraft) => void;
   onSaved: (id: string) => void;
 }) {
   const data = useEditor((s) => s.data),
     total = useEditor(end);
-  const [draft, change] = useState(initial),
-    [tried, attempt] = useState(false),
+  const [tried, attempt] = useState(false),
     [refusal, refuse] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const previous = data.cues?.find((cue) => cue.id === draft.id),
@@ -284,7 +291,7 @@ export function CueForm({
     length = draft.end.value - draft.start.value;
   const update = (part: Partial<CueDraft>) => {
     refuse("");
-    change({ ...draft, ...part });
+    onChange({ ...draft, ...part });
   };
   useLayoutEffect(() => {
     // The on-screen keyboard would cover half of the form right away.
@@ -421,8 +428,12 @@ export function CueForm({
 
 function CueDialog() {
   const dialog = useRef<HTMLDialogElement>(null),
-    focusNext = useRef("");
-  const [draft, edit] = useState<CueDraft | null>(null),
+    focusNext = useRef(""),
+    leaving = useRef(false);
+  const [editing, edit] = useState<{
+      initial: CueDraft;
+      draft: CueDraft;
+    } | null>(null),
     [notice, notify] = useState<{ text: string; undo?: boolean } | null>(null);
   useLayoutEffect(() => {
     dialog.current?.showModal();
@@ -436,36 +447,58 @@ function CueDialog() {
     return () => window.removeEventListener("keydown", guard, true);
   }, []);
   useLayoutEffect(() => {
-    if (draft || !focusNext.current) return;
+    if (editing || !focusNext.current) return;
     (
       document.getElementById(focusNext.current) ??
       document.getElementById("addCue")
     )?.focus();
     focusNext.current = "";
   });
-  function begin(next: CueDraft) {
+  function begin(draft: CueDraft) {
     notify(null);
-    edit(next);
+    edit({ initial: draft, draft });
   }
   function back(focus: string, news: typeof notice = null) {
     focusNext.current = focus;
     notify(news);
     edit(null);
   }
-  const cancel = () => back(draft?.id ? "edit-cue-" + draft.id : "addCue");
-  const close = () => dialog.current?.close();
+  const draft = editing?.draft;
+  const mayLeave = () =>
+    !editing ||
+    sameDraft(editing.initial, editing.draft) ||
+    confirm("Discard your changes to this cue?");
+  const cancel = () => {
+    if (mayLeave()) back(draft?.id ? "edit-cue-" + draft.id : "addCue");
+  };
+  const close = () => {
+    if (!mayLeave()) return;
+    leaving.current = true;
+    dialog.current?.close();
+  };
   return (
     <dialog
       id="cueDialog"
       aria-labelledby="cueHeading"
       ref={dialog}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key !== "Escape" || !editing) return;
+        // Handled here because a browser may ignore a second refusal to close.
+        e.preventDefault();
+        cancel();
+      }}
       onCancel={(e) => {
-        if (!draft) return;
+        if (!editing) return;
         e.preventDefault();
         cancel();
       }}
       onClose={() => {
+        // The back gesture on a phone can close it without asking at all.
+        if (!leaving.current && !mayLeave()) {
+          dialog.current?.showModal();
+          return;
+        }
         showCues(false);
         // Phones hide the button. There, the list of sections led here.
         const opener = document.getElementById("cues");
@@ -497,9 +530,10 @@ function CueDialog() {
           onClick={close}
         />
       </div>
-      {draft ? (
+      {editing ? (
         <CueForm
-          initial={draft}
+          draft={editing.draft}
+          onChange={(draft) => edit({ ...editing, draft })}
           onSaved={(id) => back("cue-" + id, { text: "Saved." })}
         />
       ) : (

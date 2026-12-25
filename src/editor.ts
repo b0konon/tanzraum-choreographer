@@ -30,6 +30,8 @@ type State = Snapshot & {
   future: HistoryEntry[];
   track: File | null;
   status: string;
+  unsaved: boolean;
+  saveError: string | null;
   panel: Panel;
   paths: boolean;
   highlight: number[];
@@ -53,6 +55,8 @@ export const useEditor = create<State>(() => ({
   future: [],
   track: null,
   status: "Opening…",
+  unsaved: false,
+  saveError: null,
   panel: null,
   paths: false,
   highlight: [],
@@ -112,12 +116,36 @@ export function open(panel: Panel) {
 }
 let active: Loaded | undefined,
   pending = Promise.resolve(),
-  failed = false;
+  generation = 0,
+  storedGeneration = 0,
+  copying = false;
 export const activeId = () => active?.id;
+
+export function warnBeforeUnload(event: BeforeUnloadEvent) {
+  if (!get().unsaved) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function saveFailure(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  set({
+    unsaved: true,
+    status: "Export to save",
+    saveError: message.includes("another tab")
+      ? "This project changed in another tab."
+      : message || "Local save failed.",
+  });
+}
+
 function save() {
   const target = active,
+    ticket = ++generation,
     { data, track } = get();
-  set({ status: "Saving…" });
+  set({ unsaved: true, status: "Saving…" });
+  // Recovery takes its snapshot after draining the queue and checks again
+  // after creation. Never send intervening edits to the conflicted project.
+  if (copying) return;
   pending = pending.then(async () => {
     try {
       if (!target) throw Error("Local storage unavailable");
@@ -128,19 +156,46 @@ function save() {
         target.track !== track,
       );
       target.track = track;
-      failed = false;
-      if (data === get().data && track === get().track)
-        set({ status: "Saved locally" });
+      storedGeneration = ticket;
+      // Undo can reuse the same data and track while later writes still wait.
+      if (target === active && ticket === generation)
+        set({ status: "Saved locally", unsaved: false, saveError: null });
     } catch (error) {
-      set({ status: "Export to save" });
-      if (!failed)
-        alert(
-          (error instanceof Error ? error.message : "Save failed") +
-            ". Export a backup before leaving.",
-        );
-      failed = true;
+      if (target === active) saveFailure(error);
     }
   });
+}
+
+export async function saveAsCopy() {
+  if (get().busy || !get().saveError) return;
+  copying = true;
+  set({ busy: true, playing: false });
+  try {
+    await pending;
+    if (!get().unsaved) return;
+    const { data, track } = get(),
+      ticket = generation,
+      title = data.title.slice(0, 40).trimEnd() + " copy";
+    const copy = await library.create({ data: { ...data, title }, track });
+    // Keep history, selection and playback position. A late rename wins.
+    active = copy;
+    storedGeneration = ticket;
+    const latest = get().data;
+    const current = latest.title === data.title ? { ...latest, title } : latest;
+    copying = false;
+    if (ticket === generation) {
+      set({ data: current, status: "Saved locally", unsaved: false, saveError: null });
+    } else {
+      set({ data: current });
+      save();
+      await pending;
+    }
+  } catch (error) {
+    saveFailure(error);
+  } finally {
+    copying = false;
+    set({ busy: false });
+  }
 }
 function snapshot(time?: number): HistoryEntry {
   const { data, index } = get();
@@ -223,20 +278,31 @@ async function runProjectOperation(operation: () => Promise<void>) {
   set({ busy: true });
   try {
     await pending;
-    if (failed)
-      throw Error("Export your unsaved edits before reloading the library.");
+    if (get().unsaved)
+      throw Error("Save your unsaved edits as a copy before changing projects.");
     await operation();
   } finally {
     set({ busy: false });
   }
 }
 function replaceProject(operation: () => Promise<Loaded>) {
-  return runProjectOperation(async () => activate(await operation()));
+  return runProjectOperation(async () => {
+    const ticket = generation;
+    const next = await operation();
+    if (ticket !== generation)
+      throw Error("The project was edited while opening. Your edits are still here.");
+    activate(next);
+  });
 }
 export async function deleteProject(row: ListedProject) {
   const current = requireIdle();
   await runProjectOperation(async () => {
+    const ticket = generation;
     const next = await library.remove(row, current.id);
+    if (ticket !== generation && row.id === current.id) {
+      saveFailure(Error("The original project was deleted."));
+      return;
+    }
     if (row.id === current.id) activate(next);
     else open(null);
   });
@@ -251,6 +317,7 @@ export async function switchProject(operation: () => Promise<Loaded>) {
 }
 function activate(row: Loaded) {
   active = row;
+  storedGeneration = generation;
   set({
     data: row.data,
     rangeClipboard: null,
@@ -266,6 +333,8 @@ function activate(row: Loaded) {
     panel: null,
     playing: false,
     status: "Saved locally",
+    unsaved: false,
+    saveError: null,
   });
 }
 export async function init() {
@@ -277,9 +346,9 @@ export async function init() {
   try {
     activate(await library.initialize(initial));
   } catch {
-    failed = true;
-    set({ data: initial, status: "Export to save" });
-    alert("Local storage unavailable. Export before leaving.");
+    active = undefined;
+    set({ data: initial, track: null });
+    saveFailure(Error("Local storage unavailable."));
   } finally {
     set({ busy: false });
   }
@@ -313,9 +382,10 @@ export async function saveVersion(name: string): Promise<VersionInfo> {
   const target = requireIdle();
   // Taking a place in the save queue captures every edit made so far and none
   // made later, and reads the revision only after earlier saves have raised it.
+  const ticket = generation;
   const saved = pending.then(() => {
-    if (failed)
-      throw Error("Export your unsaved edits before saving a version.");
+    if (storedGeneration !== ticket)
+      throw Error("Save your unsaved edits as a copy before saving a version.");
     return library.saveVersion(target.id, target.revision, name);
   });
   pending = saved.then(
