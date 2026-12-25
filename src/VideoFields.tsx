@@ -58,7 +58,10 @@ export function MusicChoice({
 }) {
   const ref = useRef<HTMLLabelElement>(null);
   // Below the last format, it would open behind the status.
-  useEffect(() => ref.current?.scrollIntoView({ block: "nearest" }), []);
+  useEffect(() => {
+    // Some browsers return a Promise here. React expects only a cleanup function.
+    ref.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
     <label className="musicChoice" ref={ref}>
       <input
