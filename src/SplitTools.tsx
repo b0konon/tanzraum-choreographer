@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import { edit, fineClock, get, useEditor } from "./editor";
+import { Button } from "./shared";
+import { planSplit, splitFormation } from "./split";
+import "./split.css";
+
+const useReason = () =>
+  useEditor((s) => planSplit(s.data.forms, s.index, s.time).reason);
+
+export function splitAtPlayhead() {
+  const { data, index, time } = get();
+  // Playback may have reached a transition since the button was drawn.
+  if (planSplit(data.forms, index, time).reason !== undefined) return;
+  edit((d, i) => splitFormation(d, i, time), "playhead");
+}
+
+export function SplitButton() {
+  const reason = useReason();
+  const [asked, ask] = useState(0);
+  useEffect(() => {
+    if (!asked) return;
+    const timer = setTimeout(() => ask(0), 4000);
+    return () => clearTimeout(timer);
+  }, [asked]);
+  return (
+    <div className="split">
+      {/* Stays tappable to explain itself, since touch screens have no tooltips. */}
+      <Button
+        id="split"
+        symbol="square-split-horizontal"
+        title={reason ?? "Split this formation at the playhead"}
+        aria-label="Split formation at playhead"
+        aria-disabled={reason !== undefined}
+        onClick={() => {
+          if (reason !== undefined) ask(asked + 1);
+          else {
+            ask(0);
+            splitAtPlayhead();
+          }
+        }}
+      >
+        <span>
+          Split<i> at playhead</i>
+        </span>
+      </Button>
+      <p role="status">{asked > 0 && reason && <span>{reason}</span>}</p>
+    </div>
+  );
+}
+
+export function SplitField() {
+  const reason = useReason(),
+    time = useEditor((s) => fineClock(s.time, 2));
+  return (
+    <div className="splitField">
+      <Button
+        id="splitHere"
+        symbol="square-split-horizontal"
+        disabled={reason !== undefined}
+        aria-describedby="splitInfo"
+        onClick={splitAtPlayhead}
+      >
+        Split at playhead
+      </Button>
+      <div className="hint" id="splitInfo">
+        {reason ?? `Splits the hold at ${time}. Later formations keep their times.`}
+      </div>
+    </div>
+  );
+}

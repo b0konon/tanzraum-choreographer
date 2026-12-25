@@ -19,6 +19,7 @@ import { colors, line, removeDancer, type Point, type Stage } from "./model";
 import { Modal, Name, nameOf, num, close } from "./Modal";
 import { Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
+import { SplitField } from "./SplitTools";
 import { library } from "./storage";
 
 type Report = ReturnType<typeof inspectMove>["issues"][];
@@ -432,6 +433,7 @@ function EditFormation({ add }: { add: boolean }) {
               Later
             </Button>
           </div>
+          <SplitField />
           <Button
             id="remove"
             symbol="trash-2"

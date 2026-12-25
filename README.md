@@ -39,6 +39,20 @@ While playing, a zoomed view turns the page to follow the playhead. If you look 
 
 The timeline is hidden in the expanded stage and on very short screens, such as a phone held sideways.
 
+### Looping a section (A–B)
+
+Tap **A–B** beside the playback buttons to open a row for repeating any part of the routine, even across several formations. The row stays open while you play, seek and zoom. On small phones it covers the formation cards until you close it. Tap **A–B** again to put it away. The loop carries on without it.
+
+1. Move the playhead to where the section starts and tap **Set A**. You can also tap it while the music plays.
+2. Move on, or let it play, to where the section ends and tap **Set B**. The loop turns on right away. B has to be at least 0.1 s after A.
+
+- The buttons show both times. Tap one again to move that end to the playhead. Moving A past B clears B.
+- The timeline marks the section with A and B flags in the same scale as the music, so zoom in to check them against the waveform. A solid band means the loop is on, a dashed line means it's off. While playing, a zoomed view stays still if the whole section fits.
+- **Loop** turns repeating off and on without losing the marks. The X clears them.
+- You can still move the playhead anywhere while paused. Press play inside the section to continue from there, or outside it to start at A.
+
+The repeat button loops the selected formation instead. Only one of the two runs at a time. The marks belong to this session: they aren't saved or exported, and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The row works in the expanded stage and on a phone held sideways, where the timeline is hidden.
+
 ### Changing times on the timeline
 
 The two handles below the timeline belong to the outlined formation. That's the one at the playhead until you choose another:
@@ -61,6 +75,14 @@ The blocks and times update as you drag, in steps of 0.1 s unless a handle snaps
 Each drag takes one undo step and leaves the playhead at the same time. Escape or a second finger cancels it. If the new end falls before the playhead, the handles stay with the formation you changed until you move the playhead. Dragging a handle or tapping a numbered button pauses playback. Individual dancer timings scale with the travel time.
 
 With a keyboard, Tab from the playhead to a handle. Enter on a numbered button moves the handles and takes you to **End**. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. The End key moves Travel to the formation's end, and with **Shift later** off it moves End as late as possible. Keys don't snap to the playhead.
+
+### Split a formation
+
+Position the playhead during a hold and choose **Split at playhead** below the formation list, or **Split** beside it on phones. In the expanded stage or on a phone held sideways, use the pencil menu. Save any pending dialog edits first. Splitting pauses playback and closes the dialog without saving its fields.
+
+You can split through the instant travel starts, or anywhere in the final formation, provided each part lasts at least 0.1 seconds. Tap a dimmed Split button for the reason it is unavailable.
+
+The first part keeps the note and holds still. The second begins at the playhead with matching positions, facing, locks and wings. It inherits the outgoing paths and individual timings. Later cues stay in place. Undo reverses the split in one step.
 
 ## Editing a group
 

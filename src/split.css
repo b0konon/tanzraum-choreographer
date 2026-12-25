@@ -1,0 +1,66 @@
+aside .addbox {
+  display: grid;
+  gap: 8px;
+}
+.split {
+  position: relative;
+}
+#split,
+#splitHere {
+  width: 100%;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+#split i {
+  font-style: normal;
+}
+#split[aria-disabled="true"] {
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  cursor: default;
+}
+#split[aria-disabled="true"]:hover {
+  background: none;
+}
+.split p {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: calc(100% + 6px);
+  margin: 0;
+  pointer-events: none;
+}
+.split p span {
+  display: block;
+  width: 200px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--surface);
+  background: var(--ink);
+}
+.splitField .hint {
+  margin-top: 5px;
+  text-align: center;
+}
+/* On phones only Split joins the formation strip. */
+@media (max-width: 760px) {
+  aside .addbox {
+    flex: none;
+    align-content: center;
+    padding: 8px 8px 8px 3px;
+  }
+  aside #duplicate,
+  #split i {
+    display: none;
+  }
+  #split {
+    flex-direction: column;
+    gap: 4px;
+    width: 52px;
+    height: 78px;
+    padding: 0;
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,100 @@
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
+import { LoopControls, LoopRow } from "../src/LoopControls";
+import { fitView } from "../src/timeline";
+import { LoopMarks, loopView } from "../src/TimelineView";
+
+const row = (props: Partial<ComponentProps<typeof LoopRow>>) =>
+  renderToStaticMarkup(
+    createElement(LoopRow, {
+      a: null,
+      b: null,
+      active: false,
+      ready: false,
+      ...props,
+    }),
+  );
+const button = (html: string, id: string) =>
+  html.match(new RegExp(`<button[^>]*id="${id}".*?</button>`, "s"))![0];
+
+test("the formation repeat keeps its button beside the A–B one", () => {
+  const html = renderToStaticMarkup(createElement(LoopControls));
+  expect(button(html, "loop")).toContain('title="Loop current formation"');
+  expect(button(html, "abLoop")).toContain('aria-expanded="false"');
+  expect(button(html, "abLoop")).toContain("A–B");
+});
+
+test("the row leads from A to B to a running loop", () => {
+  const empty = row({});
+  expect(empty).toContain("Set A where the loop starts.");
+  expect(button(empty, "loopA")).toContain('aria-disabled="false"');
+  for (const id of ["loopB", "loopRange", "loopClear"])
+    expect(button(empty, id)).toContain('aria-disabled="true"');
+
+  const started = row({ a: 12.34, ready: true });
+  expect(started).toContain("then set B.");
+  expect(button(started, "loopA")).toContain("00:12.3");
+  expect(button(started, "loopB")).toContain('aria-disabled="false"');
+  expect(button(started, "loopRange")).toContain('aria-disabled="true"');
+  expect(button(started, "loopClear")).toContain('aria-disabled="false"');
+
+  const running = row({ a: 12.3, b: 18.6, active: true });
+  expect(running).toContain("Repeating 6.3 s");
+  expect(button(running, "loopB")).toContain("00:18.6");
+  expect(button(running, "loopRange")).toContain('aria-pressed="true"');
+});
+
+test("a loop that is off keeps both times and can start again", () => {
+  const off = row({ a: 12.3, b: 18.6 });
+  expect(button(off, "loopA")).toContain("00:12.3");
+  expect(button(off, "loopB")).toContain("00:18.6");
+  expect(button(off, "loopRange")).toContain('aria-pressed="false"');
+  expect(button(off, "loopRange")).toContain('aria-disabled="false"');
+  // Too early to move B, but its time isn't dimmed like an empty one.
+  expect(button(off, "loopB")).not.toContain("unset");
+});
+
+const marks = (props: Partial<ComponentProps<typeof LoopMarks>>) =>
+  renderToStaticMarkup(
+    createElement(LoopMarks, {
+      a: 12,
+      b: 24,
+      active: true,
+      view: fitView(48),
+      ...props,
+    }),
+  );
+
+test("markers follow the timeline's zoom", () => {
+  expect(marks({})).toContain('class="band" style="left:25%;width:25%"');
+  expect(marks({})).toContain('class="a" style="left:25%"');
+  expect(marks({})).toContain('class="b" style="left:50%"');
+  const zoomed = marks({ view: { start: 18, span: 12 } });
+  // A is out of view, so the band runs in from the edge.
+  expect(zoomed).toContain('style="left:0%;width:50%"');
+  expect(zoomed).not.toContain('class="a"');
+  expect(zoomed).toContain('class="b" style="left:50%"');
+  expect(marks({ view: { start: 30, span: 12 } })).not.toMatch(/band|<b/);
+  // The very ends of the routine still count as in view.
+  const whole = marks({ a: 0, b: 48 });
+  expect(whole).toContain('class="a" style="left:0%"');
+  expect(whole).toContain('class="b" style="left:100%"');
+});
+
+test("markers tell a waiting A and a loop that is off from a running one", () => {
+  const waiting = marks({ b: null, active: false });
+  expect(waiting).toContain('class="a"');
+  expect(waiting).not.toMatch(/band|class="b"/);
+  expect(marks({ active: false })).toContain('class="band off"');
+  expect(marks({ a: null, b: null, active: false })).not.toMatch(/band|<b/);
+});
+
+test("a playing loop that fits the view stays in one place", () => {
+  const view = { start: 10, span: 10 };
+  expect(loopView(view, 60, 10, 20)).toBeNull();
+  expect(loopView(view, 60, 14, 22)).toEqual({ start: 13, span: 10 });
+  expect(loopView(view, 60, 52, 60)).toEqual({ start: 50, span: 10 });
+  // Too long to fit, so the view turns pages as usual.
+  expect(loopView(view, 60, 10, 25)).toBeUndefined();
+});

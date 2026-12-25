@@ -29,11 +29,15 @@ type State = Snapshot & {
   time: number;
   playing: boolean;
   loop: boolean;
+  loopA: number | null;
+  loopB: number | null;
+  rangeLoop: boolean;
   speed: number;
   duration: number;
   peaks: number[];
   busy: boolean;
 };
+const initialLoops = { loop: false, loopA: null, loopB: null, rangeLoop: false };
 export const useEditor = create<State>(() => ({
   data: sample(),
   index: 0,
@@ -46,7 +50,7 @@ export const useEditor = create<State>(() => ({
   highlight: [],
   time: 0,
   playing: false,
-  loop: false,
+  ...initialLoops,
   speed: 1,
   duration: 0,
   peaks: [],
@@ -58,6 +62,16 @@ export const start = (i: number, data = get().data) =>
 const rangeEnd = (data: Routine) =>
   Math.max(start(data.forms.length, data), get().duration);
 export const end = () => rangeEnd(get().data);
+// Edits, history and media metadata can shorten the playable timeline.
+useEditor.subscribe((state, previous) => {
+  if (state.data === previous.data && state.duration === previous.duration) return;
+  const { loopA, loopB } = state;
+  const total = end();
+  if (state.time > total) seek(total);
+  if (loopA === null) return;
+  if (loopA > total) set({ loopA: null, loopB: null, rangeLoop: false });
+  else if (loopB !== null && loopB > total) set({ loopB: null, rangeLoop: false });
+});
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 export const clock = (t: number) =>
@@ -184,6 +198,7 @@ export function historyStep(redo = false) {
 export function changeTrack(track: File | null) {
   set({
     track,
+    ...initialLoops,
     panel: null,
     playing: false,
     index: 0,
@@ -212,6 +227,9 @@ function activate(row: Loaded) {
   set({
     data: row.data,
     track: row.track,
+    duration: 0,
+    peaks: [],
+    ...initialLoops,
     index: 0,
     time: 0,
     past: [],

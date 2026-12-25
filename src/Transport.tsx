@@ -4,14 +4,14 @@ import {
   set,
   useEditor,
   select,
-  seek,
   end,
-  start,
   clock,
   fineClock,
   open,
   changeTrack,
 } from "./editor";
+import { LoopControls } from "./LoopControls";
+import { runPlayback, togglePlay } from "./rehearsal";
 import { Button } from "./shared";
 import { buildPeaks } from "./timeline";
 import {
@@ -27,16 +27,7 @@ function mediaSource(track: File) {
     ? track.slice(0, track.size, "audio/webm")
     : track;
 }
-export function togglePlay() {
-  const { playing, time, loop, index } = get();
-  if (playing) {
-    set({ playing: false });
-    return;
-  }
-  if (time >= end() || (loop && time >= start(index + 1)))
-    seek(loop ? start(index) : 0);
-  set({ playing: true });
-}
+export { togglePlay };
 function usePlayback() {
   const playing = useEditor((s) => s.playing),
     speed = useEditor((s) => s.speed),
@@ -79,40 +70,7 @@ function usePlayback() {
   }, [speed]);
   useEffect(() => {
     if (!playing) return;
-    let last = performance.now(),
-      frame: number;
-    function sync() {
-      if (audio.src && get().time < audio.duration) {
-        audio.currentTime = get().time;
-        audio.playbackRate = get().speed;
-        audio.play().catch((error) => {
-          if (error.name !== "AbortError") {
-            set({ playing: false });
-            alert("Unable to play this track.");
-          }
-        });
-      }
-    }
-    function tick(now: number) {
-      const { time, speed, index, loop } = get();
-      const t =
-        audio.src && !audio.ended && !audio.paused
-          ? audio.currentTime
-          : time + ((now - last) * speed) / 1000;
-      last = now;
-      if (loop && t >= start(index + 1)) {
-        seek(start(index));
-        sync();
-      } else seek(t);
-      if (get().time >= end()) set({ playing: false });
-      else frame = requestAnimationFrame(tick);
-    }
-    sync();
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      audio.pause();
-    };
+    return runPlayback(audio);
   }, [playing, track]);
 }
 function CurrentTime() {
@@ -125,7 +83,6 @@ export function Transport() {
   const track = useEditor((s) => s.track);
   const playing = useEditor((s) => s.playing);
   const speed = useEditor((s) => s.speed);
-  const loop = useEditor((s) => s.loop);
   // Edits, undo and loaded tracks can all change the length.
   const total = useEditor(end),
     timeline = useViewport(total);
@@ -170,13 +127,7 @@ export function Transport() {
           }}
         />
         <div className="controls">
-          <Button
-            id="loop"
-            title="Loop current formation"
-            symbol="repeat-2"
-            className={loop ? "active" : ""}
-            onClick={() => set({ loop: !loop })}
-          />
+          <LoopControls />
           <Button
             id="prev"
             title="Previous formation"

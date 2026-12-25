@@ -24,6 +24,7 @@ import {
 } from "./editor";
 import { planBoundary, type BoundaryKind } from "./boundaries";
 import { BoundaryHandles } from "./BoundaryHandles";
+import { LoopBar } from "./LoopControls";
 import type { Formation, Routine } from "./model";
 import { Button, type SymbolName } from "./shared";
 import {
@@ -84,6 +85,16 @@ export function revealView(
   // Playback turns the page. A paused jump shows both sides of the cue.
   const lead = playing ? 0.1 : 0.5;
   return clampView({ ...view, start: time - lead * view.span }, total);
+}
+
+/**
+ * Keeps a playing loop in sight, so a zoomed view doesn't turn the page on
+ * every round. Undefined if the view is too short for it, null to stay put.
+ */
+export function loopView(view: Viewport, total: number, a: number, b: number) {
+  if (b - a > view.span + 1e-9) return undefined;
+  if (place(view, a) >= -1e-9 && place(view, b) <= 1 + 1e-9) return null;
+  return clampView({ ...view, start: (a + b - view.span) / 2 }, total);
 }
 
 /** The view for editing a boundary, with the playhead beside it if both fit. */
@@ -317,7 +328,21 @@ export function useViewport(saved: number) {
         if (state.time !== old.time) hold(null);
         if (state.playing && !old.playing) following.current = true;
         if (state.time === old.time || dragging.current) return;
-        const next = revealView(current(), end(), state.time, state.playing);
+        const { time, playing, rangeLoop, loopA, loopB } = state,
+          view = current();
+        let next = revealView(view, end(), time, playing);
+        if (
+          next &&
+          playing &&
+          rangeLoop &&
+          loopA !== null &&
+          loopB !== null &&
+          time >= loopA &&
+          time <= loopB
+        ) {
+          const whole = loopView(view, end(), loopA, loopB);
+          if (whole !== undefined) next = whole;
+        }
         if (!next) following.current = true;
         else if (!state.playing || following.current) show(next);
       }),
@@ -528,6 +553,44 @@ export function Blocks({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** The A–B loop on the timeline's own scale. */
+export function LoopMarks({
+  a,
+  b,
+  active,
+  view,
+}: {
+  a: number | null;
+  b: number | null;
+  active: boolean;
+  view: Viewport;
+}) {
+  const flag = (name: "a" | "b", time: number | null) => {
+    if (time === null) return null;
+    const x = place(view, time);
+    if (x < -1e-9 || x > 1 + 1e-9) return null;
+    return (
+      <b className={name} style={{ left: percent(x) }}>
+        <span>{name.toUpperCase()}</span>
+      </b>
+    );
+  };
+  const left = a === null ? 0 : clamp(place(view, a), 0, 1),
+    right = b === null ? 0 : clamp(place(view, b), 0, 1);
+  return (
+    <div id="loopMarks" aria-hidden>
+      {a !== null && b !== null && right > left && (
+        <div
+          className={active ? "band" : "band off"}
+          style={{ left: percent(left), width: percent(right - left) }}
+        />
+      )}
+      {flag("a", a)}
+      {flag("b", b)}
     </div>
   );
 }
@@ -839,7 +902,10 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
   const snapped = !!draft?.plan.snapped;
   const data = useEditor((s) => s.data),
     playhead = useEditor((s) => s.index),
-    silent = useEditor((s) => !s.peaks.length);
+    silent = useEditor((s) => !s.peaks.length),
+    loopA = useEditor((s) => s.loopA),
+    loopB = useEditor((s) => s.loopB),
+    looping = useEditor((s) => s.rangeLoop);
   const ref = useRef<HTMLDivElement>(null),
     [width, setWidth] = useState(0);
   // The formation that has the handles. Its block is outlined.
@@ -883,35 +949,48 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
   }, [current, move]);
 
   return (
-    <div
-      id="timeline"
-      ref={ref}
-      className={[zoomed && "zoomed", snapped && "snapped"]
-        .filter(Boolean)
-        .join(" ")}
-      onKeyDown={(e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
-        if (e.key === "+" || e.key === "=") zoom(2);
-        else if (e.key === "-") zoom(0.5);
-        else if (e.key === "0") fit();
-      }}
-      {...pointers}
-    >
-      <Ruler view={view} width={width} />
-      <Wave view={view} width={width} hidden={silent} />
-      <Blocks forms={draft?.forms ?? data.forms} index={index} view={view} />
-      {zoomed && (
-        <div id="viewRange">
-          <i
-            style={{
-              left: percent(view.start / total),
-              width: percent(view.span / total),
-            }}
-          />
-        </div>
-      )}
-      <LivePlayhead view={view} total={total} />
-      <BoundaryHandles timeline={timeline} index={index} width={width} />
-    </div>
+    <>
+      <LoopBar />
+      <div
+        id="timeline"
+        ref={ref}
+        className={[zoomed && "zoomed", snapped && "snapped"]
+          .filter(Boolean)
+          .join(" ")}
+        onKeyDown={(e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.key === "+" || e.key === "=") zoom(2);
+          else if (e.key === "-") zoom(0.5);
+          else if (e.key === "0") fit();
+        }}
+        {...pointers}
+      >
+        <Ruler view={view} width={width} />
+        <Wave view={view} width={width} hidden={silent} />
+        <Blocks forms={draft?.forms ?? data.forms} index={index} view={view} />
+        {zoomed && (
+          <div id="viewRange">
+            <i
+              style={{
+                left: percent(view.start / total),
+                width: percent(view.span / total),
+              }}
+            />
+            {loopA !== null && loopB !== null && (
+              <i
+                className="loop"
+                style={{
+                  left: percent(loopA / total),
+                  width: percent((loopB - loopA) / total),
+                }}
+              />
+            )}
+          </div>
+        )}
+        <LoopMarks a={loopA} b={loopB} active={looping} view={view} />
+        <LivePlayhead view={view} total={total} />
+        <BoundaryHandles timeline={timeline} index={index} width={width} />
+      </div>
+    </>
   );
 }

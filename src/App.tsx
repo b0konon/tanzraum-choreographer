@@ -31,6 +31,7 @@ import { pathPoint } from "./paths";
 import { moveProgress } from "./timing";
 import { Transport, togglePlay } from "./Transport";
 import { Dialogs } from "./Dialogs";
+import { SplitButton } from "./SplitTools";
 
 function Header() {
   const title = useEditor((s) => s.data.title),
@@ -170,6 +171,7 @@ function Sidebar() {
         >
           Duplicate formation
         </Button>
+        <SplitButton />
       </div>
     </aside>
   );

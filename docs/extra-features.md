@@ -40,6 +40,8 @@ Stage and grid setup, dancer names and styling, offstage starts, copying formati
 
 Tanzraum's **Shift later** choice covers the anchored case for formation ends. Handles also **Snap** to the playhead. The original review doesn't mention an equivalent, so ArrangeUs coverage of that is **unverified** and it isn't counted as an extra.
 
+Tanzraum's **A–B loop** repeats any section marked at the playhead, across formations and with or without music. The marks last for the session and aren't saved. Looping a section is common in media players, and the original review doesn't mention how ArrangeUs handles it, so its coverage is **unverified** and this isn't counted as an extra. This feature is live.
+
 ## Ideas awaiting feedback
 
 Individual move timing covers when someone travels, not what they do. Keep timed step cues for individuals or groups, dancer-specific rehearsal views, alternate casts, dated rehearsal sheets and manual count markers separate from shipped features. The choreographer's original unmet need still needs confirmation. Music analysis and cloud sync remain deferred.
