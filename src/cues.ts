@@ -39,23 +39,25 @@ export function cueLabel(data: Routine, { target }: StepCue): string {
   );
 }
 
+export function cueAppliesTo(
+  data: Routine,
+  { target }: StepCue,
+  dancer: number,
+): boolean {
+  if (target === "all") return true;
+  if ("dancer" in target) return target.dancer === dancer;
+  return !!data.groups?.some(
+    (group) => group.id === target.group && group.members.includes(dancer),
+  );
+}
+
 export function rehearsalCues(data: Routine, time: number, dancer?: number) {
   const current: StepCue[] = [],
     next: StepCue[] = [];
   for (const cue of data.cues ?? []) {
-    const { target, start, end } = cue;
+    const { start, end } = cue;
     if (end <= time) continue;
-    if (dancer !== undefined && target !== "all") {
-      if ("dancer" in target) {
-        if (target.dancer !== dancer) continue;
-      } else if (
-        !data.groups?.some(
-          (group) =>
-            group.id === target.group && group.members.includes(dancer),
-        )
-      )
-        continue;
-    }
+    if (dancer !== undefined && !cueAppliesTo(data, cue, dancer)) continue;
     if (start <= time) current.push(cue);
     else {
       if (next.length && start < next[0].start) next.length = 0;

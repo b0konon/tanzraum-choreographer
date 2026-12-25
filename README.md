@@ -337,8 +337,10 @@ Tap **Export** and choose a format. PDFs and images never include music and can'
 | **Tanzraum project** | The editable routine, with the original music file if you include it. |
 | **PDF · Overview** | Every formation with its times, four to an A4 page. No notes. |
 | **PDF · Detailed** | Every formation larger, with its times and rehearsal notes. Long notes continue on another page. |
-| **PDF · Personal** | The detailed pages with one dancer highlighted and a cue for each formation: when to leave and arrive, enter, exit or hold. Choose the dancer first. |
+| **PDF · Personal** | A cue sheet for one dancer: formation diagrams with them highlighted, their travel, the rehearsal notes and their timed step cues. Choose the dancer first. |
 | **PNG image** | The formation at the playhead, with its times and note. You can highlight one dancer. |
+
+For each formation, a personal PDF says when the dancer leaves and arrives, enters, exits or holds. It also lists every step cue that overlaps the formation and is for the dancer, a group they belong to or everyone, with its start and end times. Cues that overlap each other are all listed. One that runs into the next formation is listed there again, marked **From previous formation**. Cues after the last formation appear with it, marked **After final formation**. Cues for other dancers and groups are left out. Below the menu, the dialog shows how many step cues the chosen dancer has. The other PDF layouts and images don't include step cues.
 
 **Show paths** adds the routes to the next formation. It starts on and is unavailable when no dancer has travel time to draw, for example in an image of the last formation.
 

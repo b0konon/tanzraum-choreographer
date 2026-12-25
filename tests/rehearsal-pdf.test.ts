@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { sample } from "../src/model";
+import { sample, type StepCue } from "../src/model";
 import { rehearsalPdf } from "../src/rehearsalPdf";
 import { drawFormation } from "../src/formationImage";
 import { loadBackground } from "../src/stageBackground";
@@ -14,14 +14,17 @@ afterEach(() => {
 
 function fixture() {
   const pages: string[][] = [];
+  const places: { value: string; x: number; y: number }[][] = [];
   let words: string[] = [];
+  let spots: { value: string; x: number; y: number }[] = [];
   const ctx = {
     scale: vi.fn(),
     save: vi.fn(),
     restore: vi.fn(),
     fillRect: vi.fn(),
-    fillText(value: string) {
+    fillText(value: string, x: number, y: number) {
       words.push(value);
+      spots.push({ value, x, y });
     },
     measureText(value: string) {
       return { width: value.length * 7 };
@@ -32,6 +35,8 @@ function fixture() {
     toBlob(done: BlobCallback) {
       pages.push(words);
       words = [];
+      places.push(spots);
+      spots = [];
       done(
         new Blob([new Uint8Array([255, 216, 255, 217])], {
           type: "image/jpeg",
@@ -43,7 +48,28 @@ function fixture() {
     fonts: { ready: Promise.resolve() },
     createElement: () => canvas,
   });
-  return pages;
+  return Object.assign(pages, { places });
+}
+
+function step(
+  text: string,
+  start: number,
+  end: number,
+  target: StepCue["target"] = "all",
+): StepCue {
+  return { id: text, text, start, end, target };
+}
+
+// Nothing may reach the footer or share a baseline in the same column.
+function expectClean({ places }: ReturnType<typeof fixture>) {
+  for (const page of places) {
+    const content = page.filter(({ y }) => y > 100 && y < 809);
+    for (const { y } of content) expect(y).toBeLessThanOrEqual(774);
+    const spots = content.map(({ x, y }) => `${x} ${y}`);
+    expect(new Set(spots).size).toBe(spots.length);
+    // A heading is never the last thing on its page.
+    expect(content.at(-1)!.value).not.toMatch(/^(STEP CUES|REHEARSAL NOTES)/);
+  }
 }
 
 it("groups four diagrams per A4 overview page with valid byte offsets across binary streams", async () => {
@@ -157,5 +183,123 @@ it("decodes the background once for all pages of every layout", async () => {
     expect(vi.mocked(drawFormation).mock.calls.map((call) => call[5])).toEqual(
       data.forms.map(() => image),
     );
+  }
+});
+
+it("lists the dancer's own, group and full-cast steps under each formation they touch", async () => {
+  const pages = fixture(),
+    data = sample();
+  data.groups = [{ id: "g", name: "Back row", members: [0, 2] }];
+  data.cues = [
+    step("Turn", 1.25, 3),
+    step("Reach", 7, 9.5, { group: "g" }),
+    step("Not yours", 1, 2, { dancer: 1 }),
+    step("Bow", 8, 10, { dancer: 0 }),
+  ];
+  data.forms[0].note = "Soft knees";
+  await rehearsalPdf(data, { layout: "personal", focus: 0, paths: true });
+  const first = pages[0].join("|");
+  expect(first).toMatch(
+    /STEP CUES\|0:01.25 – 0:03.00\|Everyone\|Turn\|0:07.00 – 0:09.50\|Back row\|Reach/,
+  );
+  expect(first).not.toContain("From previous formation");
+  expect(first).toContain("Depart");
+  const second = pages.find((page) => page.includes("Bow"))!.join("|");
+  expect(second).toContain(
+    `0:07.00 – 0:09.50|From previous formation|Back row|Reach|0:08.00 – 0:10.00|${data.dancers[0].name}|Bow`,
+  );
+  expect(pages.flat()).toContain("Soft knees");
+  expect(pages.flat()).not.toContain("Not yours");
+  expect(pages.flat().filter((word) => word === "STEP CUES")).toHaveLength(2);
+  expect(drawFormation).toHaveBeenCalledTimes(data.forms.length);
+  expectClean(pages);
+});
+
+it("does not mark a cue as continuing when decimal durations add up unevenly", async () => {
+  const pages = fixture(),
+    data = sample();
+  data.forms.length = 3;
+  data.forms.forEach((form, i) => {
+    form.duration = [0.1, 0.2, 1][i];
+    form.travel = 0;
+  });
+  // 0.1 + 0.2 lands just past 0.3.
+  data.cues = [step("Before", 0.1, 0.3), step("Land", 0.3, 0.6)];
+  await rehearsalPdf(data, { layout: "personal", focus: 0, paths: false });
+  expect(pages.flat()).not.toContain("From previous formation");
+  expect(pages.flat().filter((word) => word === "Land")).toHaveLength(1);
+  expect(pages.flat().filter((word) => word === "Before")).toHaveLength(1);
+});
+
+it("keeps cues that play after the final formation", async () => {
+  const pages = fixture(),
+    data = sample();
+  data.cues = [step("Hold the pose", 50, 52)];
+  await rehearsalPdf(data, { layout: "personal", focus: 0, paths: false });
+  expect(pages).toHaveLength(6);
+  expect(pages[5].join("|")).toContain(
+    "0:50.00 – 0:52.00|After final formation|Everyone|Hold the pose",
+  );
+});
+
+it("moves whole cues to the next page and leaves no heading behind", async () => {
+  const text = (n: number) => `cue${n} ` + "slow turn ".repeat(28) + `end${n}`;
+  // Every count shifts where the page ends.
+  for (let count = 1; count <= 16; count++) {
+    const pages = fixture(),
+      data = sample();
+    data.forms.length = 1;
+    data.forms[0].note = "First line\nSecond line";
+    data.cues = Array.from({ length: count }, (_, n) =>
+      step(n % 3 ? text(n) : `cue${n} end${n}`, n / 4, n / 4 + 0.5),
+    );
+    await rehearsalPdf(data, { layout: "personal", focus: 0, paths: false });
+    expectClean(pages);
+    for (let n = 0; n < count; n++) {
+      const on = pages.filter((page) =>
+        page.some((word) => word.split(" ").includes(`cue${n}`)),
+      );
+      expect(on).toHaveLength(1);
+      expect(on[0].join(" ").split(" ")).toContain(`end${n}`);
+    }
+    const flat = pages.flat();
+    expect(flat.filter((word) => word === "STEP CUES")).toHaveLength(1);
+    expect(flat.join(" ").match(/slow/g) ?? []).toHaveLength(
+      28 * data.cues.filter((_, n) => n % 3).length,
+    );
+    const notes = pages.find((page) => page.includes("REHEARSAL NOTES"))!;
+    expect(notes).toContain("First line");
+    expect(notes).toContain("Second line");
+  }
+});
+
+it("splits only a cue taller than a page, repeating its time", async () => {
+  const pages = fixture(),
+    data = sample();
+  data.forms.length = 1;
+  data.forms[0].note = "";
+  const lines = Array.from({ length: 80 }, (_, i) => `l${i}`);
+  data.cues = [step(lines.join("\n"), 1, 2), step("After", 2, 3)];
+  await rehearsalPdf(data, { layout: "personal", focus: 0, paths: false });
+  expect(pages).toHaveLength(4);
+  expect(pages.flat().filter((word) => /^l\d+$/.test(word))).toEqual(lines);
+  for (const page of pages.slice(1)) expect(page).toContain("0:01.00 – 0:02.00");
+  expect(pages[3]).toContain("After");
+  expect(pages.flat()).not.toContain("REHEARSAL NOTES");
+  expectClean(pages);
+});
+
+it("changes nothing without a cue for the dancer or in the other layouts", async () => {
+  const data = sample();
+  data.forms[1].note = "";
+  const cues = [step("Turn", 1, 3, { dancer: 1 })];
+  for (const layout of ["overview", "detailed", "personal"] as const) {
+    const before = fixture();
+    await rehearsalPdf(data, { layout, focus: 0, paths: true });
+    const after = fixture();
+    await rehearsalPdf({ ...data, cues }, { layout, focus: 0, paths: true });
+    expect(after.places).toEqual(before.places);
+    if (layout !== "overview")
+      expect(after[1]).toContain("REHEARSAL NOTES");
   }
 });

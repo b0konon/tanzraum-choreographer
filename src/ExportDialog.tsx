@@ -7,6 +7,7 @@ import {
 } from "./exportFiles";
 import type { Routine } from "./model";
 import { Modal, close } from "./Modal";
+import { personalCues } from "./personalCues";
 import { Button, Icon, type SymbolName } from "./shared";
 import "./export.css";
 
@@ -65,7 +66,7 @@ const layouts: Choice<PdfLayout>[] = [
   {
     value: "personal",
     name: "Personal",
-    about: "Detailed pages with one dancer highlighted and their cues.",
+    about: "A cue sheet for one dancer, with diagrams, travel, notes and their step cues.",
   },
 ];
 
@@ -73,6 +74,14 @@ const layouts: Choice<PdfLayout>[] = [
 export function hasPaths({ data, index }: Source, { format }: ExportChoice) {
   const moves = data.forms.slice(0, -1).map((form) => form.travel > 0);
   return format === "png" ? !!moves[index] : moves.includes(true);
+}
+/** Says how many timed instructions the chosen dancer's PDF will contain. */
+export function cueSummary(data: Routine, focus: number) {
+  // The last page also takes cues after the final formation.
+  const count = personalCues(data, focus, 0, Infinity).length,
+    { name } = data.dancers[focus];
+  if (!count) return `No step cues for ${name}.`;
+  return `Includes ${count} step cue${count > 1 ? "s" : ""} for ${name}, their groups or everyone.`;
 }
 /** Null while a required choice is missing. */
 export function exportOptions(
@@ -138,7 +147,8 @@ export function ExportFields({
   const { data, index, track } = source,
     { format, include, layout, focus, paths } = choice;
   const personal = format === "pdf" && layout === "personal",
-    drawable = hasPaths(source, choice);
+    drawable = hasPaths(source, choice),
+    summary = personal && focus !== null ? cueSummary(data, focus) : null;
   return (
     <>
       <Choices
@@ -175,11 +185,14 @@ export function ExportFields({
         </p>
       )}
       {(personal || format === "png") && (
-        <label className="exportDancer">
-          {personal ? "Dancer" : "Highlight a dancer (optional)"}
+        <div className="exportDancer">
+          <label htmlFor="exportDancer">
+            {personal ? "Cue sheet for" : "Highlight a dancer (optional)"}
+          </label>
           <select
             id="exportDancer"
             required={personal}
+            aria-describedby={summary ? "exportCues" : undefined}
             value={focus ?? ""}
             onChange={({ target: { value } }) =>
               onChange({ focus: value === "" ? null : Number(value) })
@@ -192,7 +205,12 @@ export function ExportFields({
               </option>
             ))}
           </select>
-        </label>
+          {summary && (
+            <p id="exportCues" className="hint">
+              {summary}
+            </p>
+          )}
+        </div>
       )}
       {format !== "project" && (
         <label className="include">
@@ -223,7 +241,7 @@ export function exportStatus(
 ) {
   const { format, include } = choice,
     kind = kinds[format];
-  if (!ready) return "Choose a dancer to create their PDF.";
+  if (!ready) return "Choose a dancer to create their cue sheet.";
   if (failed)
     return format === "project"
       ? "Could not prepare file." + (include ? " Try without music." : "")

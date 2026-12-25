@@ -79,6 +79,10 @@
   font: 16px Inter, system-ui, sans-serif;
   text-overflow: ellipsis;
 }
+#exportCues {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
 #fields .include:has(#include, #exportPaths) {
   min-height: 44px;
 }

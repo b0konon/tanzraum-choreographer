@@ -1,9 +1,11 @@
 import { pathMoves } from "./paths";
 import { ink, setDirection, setFont, wrapText } from "./canvasText";
+import { cueLabel } from "./cues";
 import { drawFormation } from "./formationImage";
 import type { PdfLayout } from "./exportFiles";
 import type { Formation, Routine } from "./model";
 import { PdfPages } from "./pdfPages";
+import { personalCues } from "./personalCues";
 import { staysOff } from "./selection";
 import { loadBackground } from "./stageBackground";
 
@@ -53,7 +55,13 @@ const accent = "#5537bd",
 const width = 595,
   height = 842,
   margin = 36,
-  body = width - 2 * margin;
+  body = width - 2 * margin,
+  // The lowest baseline above the footer, and the first on a continuation page.
+  bottom = 774,
+  top = 171,
+  // Step cues have their times on the left and the instruction beside them.
+  stepX = margin + 135,
+  stepWidth = width - margin - stepX;
 
 export async function rehearsalPdf(
   data: Routine,
@@ -183,27 +191,77 @@ export async function rehearsalPdf(
           );
           y += 46;
         }
-        text("REHEARSAL NOTES", margin, y + 18, 10, body, accent, 750);
-        y += 41;
-        setFont(ctx, 12, 500);
-        for (const line of wrapText(ctx, form.note, body).lines) {
-          if (y > 774) {
-            await pdf.add(canvas);
-            header();
-            text(title, margin, 122, 19, body, ink, 700);
-            text(
-              "REHEARSAL NOTES   /   CONTINUED",
-              margin,
-              146,
-              10,
-              body,
-              accent,
-              750,
-            );
-            y = 171;
+        const turnPage = async (heading: string) => {
+          await pdf.add(canvas);
+          header();
+          text(title, margin, 122, 19, body, ink, 700);
+          text(heading, margin, 146, 10, body, accent, 750);
+          y = top;
+        };
+        // The song may run on after the last formation, and so may its cues.
+        const steps =
+          focus === null
+            ? []
+            : personalCues(data, focus, start, next ? end : Infinity);
+        for (const [n, step] of steps.entries()) {
+          setFont(ctx, 11, 700);
+          const names = wrapText(ctx, cueLabel(data, step), stepWidth).lines;
+          setFont(ctx, 12, 500);
+          const rows = [
+            ...names.map((line) => ({ line, name: true })),
+            ...wrapText(ctx, step.text, stepWidth).lines.map((line) => ({
+              line,
+              name: false,
+            })),
+          ];
+          // Tolerates boundaries that are sums of decimal durations.
+          const status =
+            step.start < start - 1e-9
+              ? "From previous formation"
+              : step.start > end - 1e-9
+                ? "After final formation"
+                : "";
+          const tall = (Math.max(rows.length, status ? 2 : 1) - 1) * 16;
+          if (!n) y += 41;
+          // Whole cues move to the next page. Only one that is taller than a
+          // page is split, and it starts at the top.
+          if (y + tall > bottom && y > top)
+            await turnPage("STEP CUES" + (n ? "   /   CONTINUED" : ""));
+          else if (!n)
+            text("STEP CUES", margin, y - 23, 10, body, accent, 750);
+          let last = y;
+          const times = () => {
+            const span = clock(step.start) + " – " + clock(step.end);
+            text(span, margin, y, 11, 125, accent, 700);
+            if (status) text(status, margin, y + 16, 10, 125, muted, 600);
+            last = y + (status ? 16 : 0);
+          };
+          times();
+          for (const [k, { line, name }] of rows.entries()) {
+            if (y > bottom) {
+              await turnPage("STEP CUES   /   CONTINUED");
+              times();
+            }
+            if (name) text(line, stepX, y, 11, stepWidth, accent, 700);
+            else text(line, stepX, y, 12, stepWidth);
+            if (k < rows.length - 1) y += 16;
           }
-          text(line, margin, y, 12);
-          y += 18;
+          y = Math.max(y, last) + 26;
+        }
+        const note = form.note.trim();
+        if (!steps.length || note) {
+          setFont(ctx, 12, 500);
+          const lines = wrapText(ctx, form.note, body).lines;
+          y += 41;
+          // After cues, the heading needs room for the first lines of the note.
+          if (steps.length && y + (Math.min(lines.length, 2) - 1) * 18 > bottom)
+            await turnPage("REHEARSAL NOTES");
+          else text("REHEARSAL NOTES", margin, y - 23, 10, body, accent, 750);
+          for (const line of lines) {
+            if (y > bottom) await turnPage("REHEARSAL NOTES   /   CONTINUED");
+            text(line, margin, y, 12);
+            y += 18;
+          }
         }
         await pdf.add(canvas);
       }

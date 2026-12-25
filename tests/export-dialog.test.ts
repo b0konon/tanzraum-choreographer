@@ -118,6 +118,36 @@ test("a personal PDF needs a dancer, an image doesn't", () => {
   }
 });
 
+test("a personal PDF says how many step cues its dancer gets", () => {
+  const personal = { format: "pdf", layout: "personal" } as const,
+    from = source(),
+    total = from.data.forms.reduce((sum, form) => sum + form.duration, 0);
+  from.data.groups = [{ id: "pair", name: "Pair", members: [0, 1] }];
+  const cue = { text: "Arms up", start: 1, end: 2 };
+  from.data.cues = [
+    { ...cue, id: "own", target: { dancer: 0 } },
+    { ...cue, id: "group", target: { group: "pair" } },
+    // Runs across formations but is still one instruction.
+    { ...cue, id: "all", target: "all", end: total },
+    // The song may run on after the last formation.
+    { ...cue, id: "late", target: "all", start: total + 1, end: total + 2 },
+  ];
+  const hint = (focus: number | null, data = from) =>
+    render({ ...personal, focus }, data).match(/id="exportCues"[^>]*>([^<]*)/)?.[1];
+  expect(hint(null)).toBeUndefined();
+  expect(hint(0)).toBe("Includes 4 step cues for Mia, their groups or everyone.");
+  expect(hint(1)).toContain("Includes 3 step cues for");
+  expect(hint(2)).toContain("Includes 2 step cues for");
+  from.data.cues.splice(1);
+  expect(hint(0)).toBe("Includes 1 step cue for Mia, their groups or everyone.");
+  expect(hint(0, source())).toBe("No step cues for Mia.");
+  const html = render({ ...personal, focus: 0 }, from);
+  expect(html).toContain('<label for="exportDancer">Cue sheet for</label>');
+  expect(html).toMatch(/<select id="exportDancer"[^>]*aria-describedby="exportCues"/);
+  for (const change of [{ format: "png" }, { format: "pdf", layout: "detailed" }] as const)
+    expect(render({ ...change, focus: 0 }, from)).not.toContain("exportCues");
+});
+
 test("the paths option is off where there is nothing to draw", () => {
   const png = choose({ format: "png" }),
     pdf = choose({ format: "pdf" });
