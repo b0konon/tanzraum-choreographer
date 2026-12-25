@@ -1219,6 +1219,12 @@ dialog.wide {
   .selectHint {
     order: 2;
   }
+  /* Lock fits in the first row too, except on the narrowest phones. */
+  @media (min-width: 360px) {
+    .groupActions > button:nth-child(5) {
+      order: 0;
+    }
+  }
   .tools:has(.selectionBar) {
     min-height: 92px;
   }

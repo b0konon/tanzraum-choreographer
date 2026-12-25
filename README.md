@@ -89,6 +89,22 @@ Give a dancer their own start and finish within the travel time to stagger a mov
 
 Duplicating a formation gives the copy its outgoing timings. Inserting, removing or reordering formations resets any move whose destination changes to full travel. Timings are included in local saves and exported files.
 
+## Ripple effects
+
+Send a group off one after another without timing each dancer by hand.
+
+1. Choose **Select**, pick two or more dancers, then tap **Ripple**. To include an entrance, tap waiting dancers in the wing docks as well.
+2. Choose who leaves first: **Left to right**, **Right to left**, **Front to back**, **Back to front** or **In the order selected**. The first four follow where dancers start the move, as seen on screen with the audience in front. The last follows the order you tapped them. A box or **All** uses cast order.
+3. Set the seconds between departures with the slider or type a number. The starting value leaves everyone at least half the travel time.
+4. Check each dancer's departure and arrival in the preview, then tap **Apply**. **Cancel** or Escape changes nothing.
+
+Everyone moves for the same length of time, and the last dancer arrives as the travel time ends. A longer delay means shorter, faster moves, so check the routine warnings afterward. If the delay is too long for the group, reduce it or give the formation more travel time.
+
+- Dancers who stay in place or wait offstage for the whole move are skipped and keep any timing they had. The dialog shows how many.
+- Locked dancers who move to a new position are included. Locks only pin positions.
+- A ripple replaces the individual timings of the dancers in the preview. Everyone else's timing and the formation's travel time stay the same.
+- Applying takes one undo step. Fine-tune anyone afterward in **Paths & timing**.
+
 ## Ghost positions
 
 Use the ghost icon below the stage to show each dancer's position in the **Previous** formation, the **Next** one, or **Both**. It starts **Off**. Previous positions have a dashed ring and a ‹ badge. Next positions have a solid ring and a › badge. If a dancer holds their position, the badge still shows beside their marker.

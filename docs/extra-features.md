@@ -11,6 +11,7 @@ Compare against the **Documented ArrangeUs behavior** column in the [original fe
 | Routine checks | Set minimum spacing and maximum average speed. Jump to tight formations, close passes or trips that exceed the speed setting. | Live |
 | Curved route measurements | See length and average speed while bending a path. Check when two dancers actually come close during simultaneous movement. | Live |
 | Individual move timing | Set when each dancer leaves and arrives within the travel time, including wing entrances and exits. Average speed and close-pass checks follow those times. The baseline describes timed blocks for holds and travel. Whether ArrangeUs can time dancers separately within one move is **unverified**. | Live |
+| Automatic ripple effects | Stagger a selected group's departures by position or selection order with a set delay. Preview each dancer's departure and arrival before applying. The result is ordinary individual timing, so entrances, exits, speed and close-pass checks all follow it. Whether ArrangeUs has an equivalent is **unverified**. | Live |
 | Projects with audio | Optionally include the original audio in an editable project so the recipient has the same cut. The original ArrangeUs workflow required reattaching it. | Live |
 | Wing-aware checks and suggestions | Exclude waiting dancers from suggested shapes. Check full entrance and exit distance and only flag close passes while both dancers are onstage. | Live with the offstage editor |
 

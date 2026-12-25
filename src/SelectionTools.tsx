@@ -18,6 +18,7 @@ import {
 } from "./selection";
 import type { Facing, Formation, Point, Stage, Wing } from "./model";
 import { setWing } from "./wings";
+import { RipplePicker } from "./RippleTools";
 
 type Gesture = {
   id: number;
@@ -448,6 +449,9 @@ export function useSelection(
           >
             Timing
           </Button>
+        )}
+        {selected.length >= 2 && (
+          <RipplePicker form={form} ids={selected} disabled={!!drag} />
         )}
         {free.length >= 2 && (
           <Button
