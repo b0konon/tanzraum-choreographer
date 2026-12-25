@@ -213,9 +213,26 @@ Tap the project title for **My projects**. Create a routine, open one, duplicate
 Edits and original music files autosave in IndexedDB. A previous single-project save in this browser is copied into the library on first use. Editing the same project in two tabs can cause a save conflict. Export unsaved changes as a copy if warned.
 
 - **Export → Download** saves a choreography-only `.tanzraum` file by default. Select **Include original file** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
+- **Export** also makes [PDFs and images](#pdfs-and-images) for people who don't use Tanzraum.
 - **Share file** appears if the device supports sharing the generated file. Otherwise download it and share from Files.
 - On the receiving device, tap the title → **Import file**. Choose the download or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
 - There is no automatic cloud sync. Export backups before clearing site data, changing devices or moving between URLs. Browser storage can be evicted. Large archives need enough working memory for the media and ZIP file.
+
+### PDFs and images
+
+Tap **Export** and choose a format. PDFs and images never include music and can't be opened as a project, so keep a `.tanzraum` file as your backup.
+
+| Format | What you get |
+| --- | --- |
+| **Tanzraum project** | The editable routine, with the original music file if you include it. |
+| **PDF · Overview** | Every formation with its times, four to an A4 page. No notes. |
+| **PDF · Detailed** | Every formation larger, with its times and rehearsal notes. Long notes continue on another page. |
+| **PDF · Personal** | The detailed pages with one dancer highlighted and a cue for each formation: when to leave and arrive, enter, exit or hold. Choose the dancer first. |
+| **PNG image** | The formation at the playhead, with its times and note. You can highlight one dancer. |
+
+**Show paths** adds the routes to the next formation. It starts on and is unavailable when no dancer has travel time to draw, for example in an image of the last formation.
+
+The file is made again after each change, and **Download** and **Share file** wait until it matches your choices. A long routine can take a moment. If a file can't be made, the dialog says so and offers **Try again**. PDF pages are pictures, so their text can't be selected or searched. Filenames include the project title and the layout, dancer or formation.
 
 ## Development
 

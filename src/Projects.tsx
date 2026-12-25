@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import {
-  useEditor,
   open,
   switchProject,
   listProjects,
@@ -9,7 +8,8 @@ import {
 import { library, projectFiles } from "./storage";
 import { sample, type Row } from "./model";
 import { Button, Mini } from "./shared";
-import { Modal, close } from "./Modal";
+import { Modal } from "./Modal";
+export { Export } from "./ExportDialog";
 export function Projects() {
   const [rows, load] = useState<Row[]>([]);
   useEffect(() => {
@@ -121,88 +121,6 @@ export function Projects() {
       >
         Add sample project
       </Button>
-    </Modal>
-  );
-}
-export function Export() {
-  const { data, track } = useEditor();
-  const [include, toggle] = useState(false),
-    [file, prepare] = useState<File | null>(null),
-    [failed, fail] = useState(false);
-  useEffect(() => {
-    let live = true;
-    fail(false);
-    projectFiles
-      .save({ data, track: include ? track : null })
-      .then((result) => {
-        if (live) prepare(result);
-      })
-      .catch(() => {
-        if (live) fail(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [data, track, include]);
-  return (
-    <Modal
-      title="Export project"
-      label="Download"
-      disabled={!file}
-      submit={() => {
-        if (!file) return;
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(file);
-        link.download = file.name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-        close();
-      }}
-    >
-      <strong>{data.title}.tanzraum</strong>
-      {track && (
-        <label className="include">
-          <input
-            type="checkbox"
-            id="include"
-            checked={include}
-            onChange={(e) => {
-              prepare(null);
-              toggle(e.target.checked);
-            }}
-          />
-          Include original file · {track.name}
-        </label>
-      )}
-      <small id="exportStatus">
-        {failed
-          ? "Could not prepare file. Try without music."
-          : file
-            ? (include
-                ? "Includes the entire original file. Share only if you have permission."
-                : "Choreography only. Music is excluded.") +
-              " · " +
-              Math.ceil(file.size / 1024).toLocaleString() +
-              " KB"
-            : "Preparing file…"}
-      </small>
-      {file && navigator.canShare?.({ files: [file] }) && (
-        <Button
-          id="shareFile"
-          symbol="upload"
-          onClick={async () => {
-            try {
-              await navigator.share({ files: [file] });
-              close();
-            } catch (err) {
-              if (!(err instanceof DOMException && err.name === "AbortError"))
-                alert("Download the file to share it.");
-            }
-          }}
-        >
-          Share file
-        </Button>
-      )}
     </Modal>
   );
 }
