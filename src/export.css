@@ -1,3 +1,11 @@
+/* Groups the options to turn them off together without affecting the layout. */
+.exportFields {
+  display: contents;
+}
+.exportFields:disabled label {
+  color: var(--muted);
+  cursor: default;
+}
 .exportChoices {
   display: grid;
   gap: 6px;
@@ -84,7 +92,7 @@
   margin: 6px 0 0;
   overflow-wrap: anywhere;
 }
-#fields .include:has(#include, #exportPaths) {
+#fields .include:has(#include, #exportPaths, #videoMusic) {
   min-height: 44px;
 }
 .include:has(:disabled) {

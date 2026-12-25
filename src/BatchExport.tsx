@@ -80,19 +80,23 @@ export function BatchRoster({
 }
 
 export function BatchProgress({
+  label = "Cue sheets created",
+  format = String,
   completed,
   total,
   onCancel,
 }: {
+  label?: string;
+  format?: (value: number) => string;
   completed: number;
   total: number;
   onCancel: () => void;
 }) {
-  const text = `${completed} of ${total}`;
+  const text = `${format(completed)} of ${format(total)}`;
   return (
     <div className="batchProgress">
       <progress
-        aria-label="Cue sheets created"
+        aria-label={label}
         aria-valuetext={text}
         value={completed}
         max={total}

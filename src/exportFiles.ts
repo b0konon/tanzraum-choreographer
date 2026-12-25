@@ -1,8 +1,17 @@
 import type { Routine } from "./model";
 import { projectFiles } from "./storage";
+import { recordVideo } from "./videoExport";
+
+export { videoSupported } from "./videoExport";
 
 export type PdfLayout = "overview" | "detailed" | "personal";
 export type ExportOptions =
+  | {
+      format: "video";
+      track: File | null;
+      signal?: AbortSignal;
+      onProgress?: (elapsed: number, total: number) => void;
+    }
   | { format: "project"; track: File | null }
   | { format: "pdf"; layout: PdfLayout; focus: number | null; paths: boolean }
   | {
@@ -46,6 +55,13 @@ export async function createExport(
   data: Routine,
   options: ExportOptions,
 ): Promise<File> {
+  if (options.format === "video") {
+    const video = await recordVideo(data, options);
+    const extension = video.type === "video/mp4" ? "mp4" : "webm";
+    return new File([video], exportName([data.title], extension), {
+      type: video.type,
+    });
+  }
   if (options.format === "project")
     return projectFiles.save({ data, track: options.track });
   if (options.format === "batch") {

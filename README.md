@@ -336,7 +336,7 @@ Tap the project title for **My projects**. Create a routine, open one, duplicate
 Edits and original music files autosave in IndexedDB. A previous single-project save in this browser is copied into the library on first use. Editing the same project in two tabs can cause a save conflict. Export unsaved changes as a copy if warned.
 
 - **Export → Download** saves a choreography-only `.tanzraum` file by default. Select **Include original file** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
-- **Export** also makes [PDFs and images](#pdfs-and-images) for people who don't use Tanzraum.
+- **Export** also makes [PDFs, images](#pdfs-and-images) and [videos](#video) for people who don't use Tanzraum.
 - **Share file** appears if the device supports sharing the generated file. Otherwise download it and share from Files.
 - On the receiving device, tap the title → **Import file**. Choose the download or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
 - There is no automatic cloud sync. Export backups before clearing site data, changing devices or moving between URLs. Browser storage can be evicted. Large archives need enough working memory for the media and ZIP file.
@@ -353,6 +353,7 @@ Tap **Export** and choose a format. PDFs and images never include music and can'
 | **PDF · Personal** | A cue sheet for one dancer: formation diagrams with them highlighted, their travel, the rehearsal notes and their timed step cues. Choose the dancer first. |
 | **Personal PDFs (ZIP)** | A ZIP with a separate personal PDF for each dancer. Starts with the whole cast, or [choose who to include](#personal-pdfs-for-the-whole-cast). |
 | **PNG image** | The formation at the playhead, with its times and note. You can highlight one dancer. |
+| **Video** | The whole routine in motion, silent or with your music. See [Video](#video). |
 
 For each formation, a personal PDF says when the dancer leaves and arrives, enters, exits or holds. It also lists every step cue that overlaps the formation and is for the dancer, a group they belong to or everyone, with its start and end times. Cues that overlap each other are all listed. One that runs into the next formation is listed there again, marked **From previous formation**. Cues after the last formation appear with it, marked **After final formation**. Cues for other dancers and groups are left out. Below the menu, the dialog shows how many step cues the chosen dancer has. The other PDF layouts and images don't include step cues.
 
@@ -371,11 +372,26 @@ Filenames start with the dancer's number in the cast, such as `03 - Zoe - Midnig
 
 No ZIP is made if you cancel or if one of the PDFs fails. A large cast with a long routine takes a while and needs enough working memory for all the PDFs.
 
+#### Video
+
+Record the routine as a 720p video, from the first formation to the end of the last one.
+
+1. Tap **Export** and choose **Video**.
+2. Videos are silent by default. Select **Include music** to add the sound of your imported track. This choice is separate from **Include original file** for projects. If you imported a video, only its sound is used.
+3. Tap **Create video**. Recording happens in real time, so a three-minute routine takes about three minutes. The dialog shows the time recorded so far, and you can cancel.
+4. Tap **Download** or **Share file**.
+
+Keep the Tanzraum tab visible until the recording is done. Switching to another tab or app, or locking the device, ends it without a video. Where the browser allows it, the screen stays on. The other options are locked while recording, and closing the dialog cancels it.
+
+The video ends with the last formation, even if the song goes on. If the song ends first, the rest is silent. Only share music you have permission to distribute.
+
+You get an MP4 or a WebM file, depending on what the browser can record. Some devices and messaging apps don't play WebM. If the browser can't record video at all, the dialog says so. If a recording fails, no file is made and you can **Try again**. Including music can fail where a silent video works, for example if the browser can't decode the track.
+
 #### Paths, files and names
 
 **Show paths** adds the routes to the next formation. It starts on and is unavailable when no dancer has travel time to draw, for example in an image of the last formation.
 
-Personal PDFs (ZIP) wait for **Create ZIP**, and changing a choice means creating the ZIP again. Every other file is made again after each change, and **Download** and **Share file** wait until it matches your choices. A long routine can take a moment. If a file can't be made, the dialog says so and offers **Try again**. PDF pages are pictures, so their text can't be selected or searched. Filenames include the project title and the layout, dancer or formation.
+Personal PDFs (ZIP) and videos wait for **Create ZIP** or **Create video**, and changing a choice means creating them again, so download a video before you switch formats. Every other file is made again after each change, and **Download** and **Share file** wait until it matches your choices. A long routine can take a moment. If a file can't be made, the dialog says so and offers **Try again**. PDF pages are pictures, so their text can't be selected or searched. Filenames include the project title and the layout, dancer or formation.
 
 ## Development
 

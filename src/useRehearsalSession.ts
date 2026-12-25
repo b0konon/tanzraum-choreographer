@@ -5,7 +5,7 @@ import { togglePlay } from "./rehearsal";
 type Delay = 0 | 3 | 5 | 10;
 type WakeStatus = "off" | "pending" | "active" | "unavailable" | "denied";
 
-function useScreenWakeLock(enabled: boolean) {
+export function useScreenWakeLock(enabled: boolean) {
   const [status, setStatus] = useState<WakeStatus>("off");
 
   useEffect(() => {

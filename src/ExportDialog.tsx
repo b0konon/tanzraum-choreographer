@@ -7,17 +7,29 @@ import {
   type BatchPhase,
 } from "./BatchExport";
 import { useEditor } from "./editor";
-import type { ExportOptions, PdfLayout } from "./exportFiles";
+import {
+  videoSupported,
+  type ExportOptions,
+  type PdfLayout,
+} from "./exportFiles";
 import { startExport, type ExportJob, type ExportResult } from "./exportJob";
 import type { Routine } from "./model";
 import { Modal, close } from "./Modal";
 import { personalCues } from "./personalCues";
 import { Button, Icon, type SymbolName } from "./shared";
+import { useScreenWakeLock } from "./useRehearsalSession";
+import {
+  videoLength,
+  VideoMusic,
+  VideoProgress,
+  videoStatus,
+} from "./VideoFields";
 import "./export.css";
 
 export type ExportChoice = {
   format: ExportOptions["format"];
-  include: boolean;
+  include: boolean; // The original file, in a project.
+  music: boolean; // Sound, in a video.
   layout: PdfLayout;
   focus: number | null;
   paths: boolean;
@@ -26,6 +38,7 @@ export type ExportChoice = {
 export const defaultChoice: ExportChoice = {
   format: "project",
   include: false,
+  music: false,
   layout: "overview",
   focus: null,
   paths: true,
@@ -62,6 +75,12 @@ const formats: Choice<ExportChoice["format"]>[] = [
     symbol: "image",
     name: "PNG image",
     about: "The current formation with its times and note.",
+  },
+  {
+    value: "video",
+    symbol: "monitor-play",
+    name: "Video",
+    about: "The whole routine in motion, silent or with your music.",
   },
 ];
 const layouts: Choice<PdfLayout>[] = [
@@ -103,6 +122,8 @@ export function exportOptions(
   const { format, include, layout, focus } = choice;
   if (format === "project")
     return { format, track: include ? source.track : null };
+  if (format === "video")
+    return { format, track: choice.music ? source.track : null };
   const paths = choice.paths && hasPaths(source, choice);
   if (format === "batch") {
     const indices = batchIndices(source.data, choice.skipped);
@@ -161,7 +182,7 @@ export function ExportFields({
   onChange: (change: Partial<ExportChoice>) => void;
 }) {
   const { data, index, track } = source,
-    { format, include, layout, focus, paths, skipped } = choice;
+    { format, include, music, layout, focus, paths, skipped } = choice;
   const personal = format === "pdf" && layout === "personal",
     drawable = hasPaths(source, choice),
     summary = personal && focus !== null ? cueSummary(data, focus) : null;
@@ -228,7 +249,14 @@ export function ExportFields({
           )}
         </div>
       )}
-      {format !== "project" && (
+      {format === "video" && (
+        <VideoMusic
+          track={track}
+          checked={music}
+          onChange={(music) => onChange({ music })}
+        />
+      )}
+      {format !== "project" && format !== "video" && (
         <label className="include">
           <input
             type="checkbox"
@@ -256,7 +284,7 @@ export function ExportFields({
   );
 }
 
-const kinds = { project: "file", pdf: "PDF", batch: "ZIP", png: "image" };
+const kinds = { project: "file", pdf: "PDF", batch: "ZIP", png: "image", video: "video" };
 export function exportStatus(
   choice: ExportChoice,
   size: number | null,
@@ -283,7 +311,7 @@ export function exportStatus(
     " KB"
   );
 }
-/** A batch is only created on request. Every run is a job of its own, so a
+/** Batches and videos are only created on request. Every run is a job of its own, so a
     cancelled or failed one can't finish a later one. */
 type Run = { wanted: ExportJob; job: ExportJob; cancelled: boolean };
 
@@ -304,8 +332,11 @@ export function Export() {
     // Each attempt repeats the choice as a new job.
   }, [data, index, track, choice, attempt]);
   const batched = choice.format === "batch",
+    filming = choice.format === "video",
+    onRequest = batched || filming,
+    supported = !filming || videoSupported(),
     run = wanted && latest?.wanted === wanted ? latest : null,
-    job = !batched ? wanted : run && !run.cancelled ? run.job : null;
+    job = !onRequest ? wanted : run && !run.cancelled ? run.job : null;
   const done = job && result?.job === job ? result.result : null,
     file = done && "file" in done ? done.file : null,
     failed = !!done && !file;
@@ -316,7 +347,14 @@ export function Export() {
       // Skip drawing files for choices that are only passed over.
       job.options.format === "pdf" || job.options.format === "png" ? 150 : 0,
       (result) => finish({ job, result }),
-      (completed) => setProgress({ job, completed }),
+      // Videos report every frame. Whole seconds are enough to show.
+      (completed) =>
+        setProgress((old) =>
+          old?.job === job &&
+          Math.floor(old.completed) === Math.floor(completed)
+            ? old
+            : { job, completed },
+        ),
     );
   }, [job]);
 
@@ -329,12 +367,15 @@ export function Export() {
         : run?.cancelled
           ? "cancelled"
           : "idle";
+  const recording = filming && phase === "running";
+  // A screen that turns off would end the recording.
+  useScreenWakeLock(recording);
   // Create and Cancel go away or turn off once used. Focus moves on to what can
   // be done next, unless it is still on something else.
   useEffect(() => {
     const active = document.activeElement;
     if (
-      batched &&
+      onRequest &&
       (!active || active.matches("body, dialog, #submit, :disabled"))
     )
       document
@@ -342,18 +383,24 @@ export function Export() {
           "#cancelExport, #retryExport, #submit:enabled",
         )
         ?.focus();
-  }, [batched, phase]);
+  }, [onRequest, phase]);
   const create = () => {
     if (wanted) start({ wanted, job: { ...wanted }, cancelled: false });
   };
-  const count = batchIndices(data, choice.skipped).length;
+  const cancel = () => run && start({ ...run, cancelled: true });
+  const count = batchIndices(data, choice.skipped).length,
+    total = videoLength(data),
+    completed = job && progress?.job === job ? progress.completed : 0,
+    error = done && "error" in done ? done.error : "";
   return (
     <Modal
       title="Export project"
-      label={batched && !job ? "Create ZIP" : "Download"}
-      disabled={batched && !job ? !wanted : !file}
+      label={
+        onRequest && !job ? (filming ? "Create video" : "Create ZIP") : "Download"
+      }
+      disabled={onRequest && !job ? !wanted || !supported : !file}
       submit={() => {
-        if (batched && !job) return create();
+        if (onRequest && !job) return create();
         if (!file) return;
         const link = document.createElement("a");
         link.href = URL.createObjectURL(file);
@@ -363,36 +410,44 @@ export function Export() {
         close();
       }}
     >
-      <ExportFields
-        source={{ data, index, track }}
-        choice={choice}
-        onChange={(change) => choose((old) => ({ ...old, ...change }))}
-      />
+      {/* A stray tap on an option shouldn't throw away a long recording. */}
+      <fieldset className="exportFields" disabled={recording}>
+        <ExportFields
+          source={{ data, index, track }}
+          choice={choice}
+          onChange={(change) => choose((old) => ({ ...old, ...change }))}
+        />
+      </fieldset>
       {/* Buttons stay with the status, which is in view at any scroll position. */}
       <div className="exportResult" aria-busy={!!job && !done}>
         {file && <strong>{file.name}</strong>}
         <p id="exportStatus" role="status" className={failed ? "danger" : ""}>
           {batched
-            ? batchStatus(
-                phase,
-                count,
-                file?.size,
-                done && "error" in done ? done.error : "",
-              )
-            : exportStatus(choice, file && file.size, failed, !!job)}
+            ? batchStatus(phase, count, file?.size, error)
+            : filming
+              ? videoStatus(
+                  phase,
+                  { supported, music: choice.music && !!track, total },
+                  file?.size,
+                  error,
+                )
+              : exportStatus(choice, file && file.size, failed, !!job)}
         </p>
         {batched && phase === "running" && (
           <BatchProgress
-            completed={progress?.job === job ? progress!.completed : 0}
+            completed={completed}
             total={count}
-            onCancel={() => run && start({ ...run, cancelled: true })}
+            onCancel={cancel}
           />
+        )}
+        {recording && (
+          <VideoProgress elapsed={completed} total={total} onCancel={cancel} />
         )}
         {failed && (
           <Button
             id="retryExport"
             symbol="rotate-cw"
-            onClick={() => (batched ? create() : retry((n) => n + 1))}
+            onClick={() => (onRequest ? create() : retry((n) => n + 1))}
           >
             Try again
           </Button>
