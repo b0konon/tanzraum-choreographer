@@ -1,7 +1,13 @@
 import { validTiming } from "./timing";
 import Dexie from "dexie";
 import * as zip from "fflate";
-import { directions, type Routine, type Row, type Project } from "./model";
+import {
+  directions,
+  markerError,
+  type Routine,
+  type Row,
+  type Project,
+} from "./model";
 
 // Providers exchange { data, track } with an optional original audio File.
 // Local IDs and revision counters never travel with an exported project.
@@ -144,7 +150,9 @@ export function validateRoutine(p: Routine) {
         (f.wings === undefined ||
           (Array.isArray(f.wings) &&
             f.wings.length === f.points.length &&
-            f.wings.every((v) => v === null || v === "left" || v === "right"))) &&
+            f.wings.every(
+              (v) => v === null || v === "left" || v === "right",
+            ))) &&
         (f.facing === undefined ||
           (Array.isArray(f.facing) &&
             f.facing.length === f.points.length &&
@@ -161,6 +169,23 @@ export function validateRoutine(p: Routine) {
     )
   )
     throw Error("Invalid choreography.");
+  if (p.markers !== undefined) {
+    // A shortened routine or unloaded track may leave markers beyond its end.
+    if (!Array.isArray(p.markers)) throw Error("Invalid song markers.");
+    const ids = new Set<string>();
+    for (const marker of p.markers) {
+      if (
+        typeof marker?.id !== "string" ||
+        !marker.id.trim() ||
+        ids.has(marker.id) ||
+        markerError(marker)
+      )
+        throw Error("Invalid song marker.");
+      ids.add(marker.id);
+      marker.name = marker.name.trim();
+    }
+    p.markers.sort((a, b) => a.start - b.start);
+  }
   return p;
 }
 

@@ -11,6 +11,7 @@ import {
   changeTrack,
 } from "./editor";
 import { LoopControls } from "./LoopControls";
+import { MarkerControls } from "./MarkerControls";
 import { runPlayback, togglePlay } from "./rehearsal";
 import { Button } from "./shared";
 import { buildPeaks } from "./timeline";
@@ -126,6 +127,7 @@ export function Transport() {
             probe.src = url;
           }}
         />
+        <MarkerControls />
         <div className="controls">
           <LoopControls />
           <Button

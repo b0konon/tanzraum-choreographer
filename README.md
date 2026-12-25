@@ -51,7 +51,26 @@ Tap **A–B** beside the playback buttons to open a row for repeating any part o
 - **Loop** turns repeating off and on without losing the marks. The X clears them.
 - You can still move the playhead anywhere while paused. Press play inside the section to continue from there, or outside it to start at A.
 
-The repeat button loops the selected formation instead. Only one of the two runs at a time. The marks belong to this session: they aren't saved or exported, and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The row works in the expanded stage and on a phone held sideways, where the timeline is hidden.
+The repeat button loops the selected formation instead. Only one of the two runs at a time. The marks belong to this session: they aren't saved or exported (save them as a [section](#sections-and-bookmarks) to keep them), and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The row works in the expanded stage and on a phone held sideways, where the timeline is hidden.
+
+### Sections and bookmarks
+
+Tap **Sections** (bookmark icon) in the playback row to name the parts of a song. A **bookmark** marks one moment, such as a drop. A **section** has a start and an end, such as a chorus, and you can loop it. Sections may overlap. Opening the list pauses playback.
+
+- **Add bookmark** starts with the playhead's time.
+- **Add section** takes over A and B if both are set. Otherwise it suggests the time from the playhead to the end of that formation.
+- Each new entry gets a name such as “Section 1”, so you can add it right away and rename it later. Names can have up to 80 characters.
+- Type times as minutes and seconds (1:23.4) or just seconds (83.4), with a point or a comma. The − and + buttons and the up and down arrow keys change them by 0.1 s. **Use playhead** fills in the current position. A section has to last at least 0.1 s, and new times have to be within the timeline. If something doesn't fit, the form says what to change.
+
+The list is in order of time:
+
+- Tap a name to jump there. This turns any loop off and keeps playback paused.
+- Tap the repeat button beside a section to set A and B to it, turn the A–B loop on and move to its start. Press play to begin.
+- Tap the pencil to change the name or times, switch between bookmark and section, or delete it. **Undo** in the list brings back what you just deleted.
+
+Sections and bookmarks are saved with the project and included in exported files. Each change takes one undo step. They hold fixed times in the song, so changing a formation's timing doesn't move them. If the routine gets shorter or you remove its music, markers past the end stay in the list with a note. You can still rename, retime or delete them, and they work again once the timeline is long enough.
+
+With a keyboard, Escape goes back from the form to the list, then closes it. Playback and formation shortcuts wait until the list is closed.
 
 ### Changing times on the timeline
 

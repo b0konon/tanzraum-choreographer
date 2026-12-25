@@ -22,7 +22,26 @@ export interface Formation {
   duration: number;
   travel: number;
 }
+export interface SongMarker {
+  id: string;
+  name: string;
+  start: number; // Absolute song seconds, independent of formation boundaries.
+  end?: number; // Omitted for a bookmark.
+}
+
+export function markerError({ name, start, end }: Omit<SongMarker, "id">) {
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 80)
+    return "Enter a name between 1 and 80 characters.";
+  if (!Number.isFinite(start) || start < 0)
+    return "Enter a non-negative start time.";
+  // Match A–B playback's tolerance for decimal timestamps.
+  if (end !== undefined && (!Number.isFinite(end) || end - start < 0.1 - 1e-9))
+    return "A section must last at least 0.1 seconds.";
+  return null;
+}
+
 export interface Routine {
+  markers?: SongMarker[];
   title: string;
   stage?: Stage;
   dancers: { name: string; color: string }[];

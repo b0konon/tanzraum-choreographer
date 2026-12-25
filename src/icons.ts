@@ -1,4 +1,8 @@
 export const icons = {
+  bookmark:
+    '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />',
+  section:
+    '<path d="M8 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3" />\n  <path d="M16 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3" />\n  <path d="M9 12h6" />',
   "zoom-in":
     '<circle cx="11" cy="11" r="8" />\n  <path d="m21 21-4.35-4.35" />\n  <path d="M11 8v6" />\n  <path d="M8 11h6" />',
   "zoom-out":

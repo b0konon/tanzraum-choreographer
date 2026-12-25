@@ -1,0 +1,103 @@
+:root {
+  /* Apart from the purple playhead and the teal A–B loop. */
+  --marker: #8a4b08;
+  --on-marker: #ffffff;
+}
+[data-theme="dark"] {
+  --marker: #f3bd72;
+  --on-marker: #2a1b08;
+}
+/* Only there for songs with markers. The scrubber on top takes all pointers. */
+#markerLane {
+  --row: 17px;
+  position: relative;
+  padding-bottom: 3px;
+  pointer-events: none;
+}
+.markerRow {
+  position: relative;
+  height: var(--row);
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: var(--row);
+  white-space: nowrap;
+}
+.markerRow + .markerRow {
+  margin-top: 2px;
+}
+.markerRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A section is a tinted bar as long as it lasts. */
+.songSection {
+  position: absolute;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--marker) 55%, var(--surface));
+  border-left: 3px solid var(--marker);
+  border-radius: 4px;
+  color: var(--marker);
+  background: color-mix(in srgb, var(--marker) 13%, var(--surface));
+}
+.songSection span {
+  position: absolute;
+  top: -1px;
+  margin-left: -3px; /* Measured from the outside of the border. */
+  padding: 0 4px 0 8px;
+}
+/* An open edge means the section continues out of view. */
+.songSection.cutLeft {
+  border-left: none;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.songSection.cutLeft span {
+  margin-left: 0;
+}
+.songSection.cutRight {
+  border-right: none;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+/* A bookmark is a solid flag on a pole at its exact time. */
+.songPoint {
+  position: absolute;
+  height: 100%;
+  color: var(--on-marker);
+}
+.songPoint i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--marker);
+}
+.songPoint span {
+  position: absolute;
+  inset: 0 0 3px;
+  padding: 0 9px 0 5px;
+  line-height: calc(var(--row) - 3px);
+  background: var(--marker);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%);
+}
+.songPoint.flipped span {
+  padding: 0 5px 0 9px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 5px 50%);
+}
+@media (max-width: 760px) {
+  #markerLane {
+    --row: 15px;
+    padding-bottom: 2px;
+  }
+  .markerRow {
+    font-size: 10px;
+  }
+}
+/* Small phones have no height to spare, so the waveform gives some back. */
+@media (max-width: 760px) and (max-height: 700px) {
+  #markerLane ~ #wave {
+    height: 24px;
+  }
+}
