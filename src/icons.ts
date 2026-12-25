@@ -1,4 +1,10 @@
 export const icons = {
+  "formation-range":
+    '<path d="M7 4H4v16h3" />\n  <path d="M11 7h9" />\n  <path d="M11 12h9" />\n  <path d="M11 17h9" />',
+  scissors:
+    '<circle cx="6" cy="6" r="3" />\n  <path d="M8.12 8.12 12 12" />\n  <path d="M20 4 8.12 15.88" />\n  <circle cx="6" cy="18" r="3" />\n  <path d="M14.8 14.8 20 20" />',
+  "clipboard-paste":
+    '<path d="M11 14h10" />\n  <path d="M16 4h2a2 2 0 0 1 2 2v1.344" />\n  <path d="m17 18 4-4-4-4" />\n  <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113" />\n  <rect x="8" y="2" width="8" height="4" rx="1" />',
   "monitor-play":
     '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z" />\n  <path d="M12 17v4" />\n  <path d="M8 21h8" />\n  <rect x="2" y="3" width="20" height="14" rx="2" />',
   monitor:

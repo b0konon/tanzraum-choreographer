@@ -120,6 +120,26 @@ You can split through the instant travel starts, or anywhere in the final format
 
 The first part keeps the note and holds still. The second begins at the playhead with matching positions, facing, locks and wings. It inherits the outgoing paths and individual timings. Later cues stay in place. Undo reverses the split in one step.
 
+### Copy, cut and paste a range
+
+Reuse a whole passage, such as a chorus, elsewhere in the same project. Tap **Copy & paste range** below the formation list, or **Copy range** beside it on phones. In the expanded stage or on a phone held sideways, use the icon with a bracket and three lines above the stage. Opening it pauses playback.
+
+1. Tap the first formation, then the last. Everything in between is included. Tap again to start over, or use the **From** and **To** menus. The dialog shows how many formations you chose and how long they last.
+2. Tap **Copy**, or **Cut** to take them out of the routine. A routine needs at least one formation, so you can't cut all of them.
+3. Choose **Before** or **After** and tap a formation, or choose **Replace** and pick a range to swap out. A colored line shows where the formations will land.
+4. Turn on **Mirror left and right** to flip positions, facing, wings and paths. The small pictures show the result.
+5. Check how later formations move, then paste. Replacing asks for confirmation first.
+
+The dialog stays open after pasting, so you can paste again in the same place or somewhere else. **Undo** in the dialog reverses the last cut or paste. Each one takes one undo step.
+
+- Everything inside the range is kept: durations, notes, locks, wings, facing, curved paths and individual timing.
+- Custom paths and timing reset where pasted formations meet the rest of the routine, or where a cut closes a gap, because those moves lead somewhere new. The dialog names the formations this affects.
+- A formation without travel time makes dancers jump to the next one. The dialog warns you when that happens at a join. The last formation of a routine often has none, so add travel time there after pasting behind it.
+- Later formations shift by the difference in length. Music, sections and bookmarks stay at their times in the song.
+- The copied formations stay available until you copy something else, open another project, reload, or change the dancers. Adding, removing, renaming or recoloring a dancer clears them, including through undo. They aren't saved or exported.
+
+With a keyboard, Shift+Enter or Shift-click extends the range from its first formation. Escape cancels a replacement, then closes the dialog.
+
 ## Editing a group
 
 Choose **Select** (dashed square with a pointer) above the stage. Tap dancers to toggle them or drag a rectangle from empty floor to select the markers inside. Tap empty floor to clear, or use **All**. Drag any unlocked selected dancer to move the group. The first marker to reach an edge stops the group on that axis.

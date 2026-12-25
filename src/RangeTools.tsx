@@ -1,0 +1,578 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { fineClock, get, historyStep, set, start, useEditor } from "./editor";
+import { copyRange, pasteRange, useRangeClipboard } from "./formationRanges";
+import { mirrorRange } from "./mirrorRange";
+import type { Formation } from "./model";
+import {
+  cutImpact,
+  pasteImpact,
+  pick,
+  rangeSeconds,
+  type Impact,
+  type PasteMode,
+  type Picked,
+} from "./rangeImpact";
+import { Button, Mini } from "./shared";
+import "./range.css";
+
+const secs = (n: number) => Number(n.toFixed(2)) + " s";
+const at = (t: number) => fineClock(t, 2).replace(/0$/, "");
+const count = (n: number) => `${n} formation${n === 1 ? "" : "s"}`;
+const quoted = (names: string[]) => names.map((n) => `“${n}”`).join(" and ");
+const one = (i: number): Picked => ({ first: i, last: i, anchor: null });
+
+export function RangeButton({
+  id,
+  onOpen,
+}: {
+  id: string;
+  onOpen: (from: HTMLButtonElement) => void;
+}) {
+  const held = useRangeClipboard()?.length;
+  return (
+    <Button
+      id={id}
+      className="rangeOpen"
+      symbol="formation-range"
+      title="Copy, cut and paste several formations"
+      aria-label={
+        "Copy and paste formations" + (held ? `, ${count(held)} copied` : "")
+      }
+      aria-haspopup="dialog"
+      onClick={(e) => onOpen(e.currentTarget)}
+    >
+      <span>
+        Copy<i> & paste</i> range
+      </span>
+      {held && <small>{held}</small>}
+    </Button>
+  );
+}
+
+function ImpactNote({ impact }: { impact: Impact }) {
+  const { shift, later, length, reset, jumps } = impact;
+  const moved = Math.abs(shift) > 1e-6;
+  return (
+    <>
+      <p>
+        {!later ? (
+          "No later formations to move."
+        ) : moved ? (
+          <>
+            Later formations start{" "}
+            <b>
+              {secs(Math.abs(shift))} {shift > 0 ? "later" : "earlier"}
+            </b>
+            . {later.index + 1} · {later.name}: {at(later.from)} →{" "}
+            {at(later.to)}.
+          </>
+        ) : (
+          "Later formations keep their times."
+        )}{" "}
+        {moved && (
+          <>
+            Total {at(length.from)} → {at(length.to)}.{" "}
+          </>
+        )}
+        Music and song markers stay put.
+      </p>
+      {reset.length > 0 && (
+        <p>
+          Custom paths and timing reset for the move out of {quoted(reset)},
+          because it leads somewhere new.
+        </p>
+      )}
+      {jumps.length > 0 && (
+        <p className="warn">
+          {quoted(jumps)} {jumps.length === 1 ? "has" : "have"} no travel time,
+          so dancers jump to the next formation.
+        </p>
+      )}
+    </>
+  );
+}
+
+type View = {
+  tab: "copy" | "paste";
+  source: Picked;
+  target: Picked;
+  mode: PasteMode;
+};
+
+/** The formations to choose from, by tapping or with the menus above. */
+function RangeList({
+  picked,
+  single,
+  mode,
+  onPick,
+}: {
+  picked: Picked;
+  single: boolean;
+  mode?: PasteMode;
+  onPick: (picked: Picked) => void;
+}) {
+  const data = useEditor((s) => s.data);
+  const { first, last, anchor } = picked;
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    // Moves only the list. On short screens it isn't a scroller of its own,
+    // and the choices above it should stay in view.
+    const box = list.current,
+      row = box?.children[first] as HTMLElement | undefined;
+    if (!box || !row) return;
+    const over = row.offsetTop + row.offsetHeight - box.clientHeight;
+    box.scrollTop = Math.min(row.offsetTop, Math.max(box.scrollTop, over));
+  }, [first]);
+  const menu = (
+    label: string,
+    id: string,
+    value: number,
+    change: (i: number) => void,
+  ) => (
+    <label htmlFor={id}>
+      {label}
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => change(Number(e.target.value))}
+      >
+        {data.forms.map((f, i) => (
+          <option key={i} value={i}>
+            {i + 1} · {f.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const range = (a: number, b: number) =>
+    onPick({ first: a, last: b, anchor: null });
+  return (
+    <>
+      <div className="rangeMenus">
+        {single ? (
+          menu(
+            mode === "before" ? "Insert before" : "Insert after",
+            "rangeTarget",
+            first,
+            (i) => range(i, i),
+          )
+        ) : (
+          <>
+            {menu("From", "rangeFrom", first, (i) =>
+              range(i, Math.max(i, last)),
+            )}
+            {menu("To", "rangeTo", last, (i) => range(Math.min(i, first), i))}
+          </>
+        )}
+      </div>
+      <p className="hint" id="rangeHint" role="status">
+        {single
+          ? "Tap a formation to choose the spot."
+          : anchor !== null
+            ? `Starts at ${anchor + 1}. Now tap the last formation.`
+            : "Tap the first formation, then the last."}
+      </p>
+      <ol
+        className="rangeList"
+        ref={list}
+        aria-label="Formations"
+        aria-describedby="rangeHint"
+      >
+        {data.forms.map((f, i) => {
+          const chosen = i >= first && i <= last;
+          return (
+            <li
+              key={i}
+              className={
+                single && chosen
+                  ? "insert-" + mode
+                  : mode === "replace" && chosen
+                    ? "replacing"
+                    : ""
+              }
+            >
+              <Button
+                data-range={i}
+                aria-pressed={chosen}
+                onClick={(e) => onPick(single ? one(i) : pick(picked, i, e.shiftKey))}
+              >
+                <small>{i + 1}</small>
+                <Mini data={data} points={f.points} wings={f.wings} />
+                <span>
+                  <b>{f.name}</b>
+                  <em>
+                    {at(start(i, data))} · {secs(f.duration)}
+                  </em>
+                </span>
+              </Button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+function Clipboard({ clip }: { clip: Formation[] }) {
+  const data = useEditor((s) => s.data);
+  return (
+    <div className="rangeClip">
+      <p>
+        <b>{count(clip.length)} ready to paste</b>
+        <em>{secs(rangeSeconds(clip, { first: 0, last: clip.length - 1 }))}</em>
+      </p>
+      <ol aria-label="Copied formations" tabIndex={0}>
+        {clip.map((f, i) => (
+          <li key={i}>
+            <Mini data={data} points={f.points} wings={f.wings} />
+            <span>{f.name}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function RangePanel({ initial }: { initial?: Partial<View> }) {
+  const forms = useEditor((s) => s.data.forms),
+    clip = useRangeClipboard();
+  const [view, show] = useState<View>(() => {
+    const here = one(get().index);
+    return {
+      tab: clip ? "paste" : "copy",
+      source: here,
+      target: here,
+      mode: "after",
+      ...initial,
+    };
+  });
+  const [mirror, flip] = useState(false),
+    [confirming, confirm] = useState(false),
+    [error, fail] = useState<string | null>(null),
+    [notice, notify] = useState<{ text: string; undo?: View } | null>(null);
+  const panel = useRef<HTMLDivElement>(null),
+    focusing = useRef("");
+  // Buttons swap places as steps finish. Focus follows to the next one.
+  useLayoutEffect(() => {
+    if (!focusing.current) return;
+    panel.current?.querySelector<HTMLElement>(focusing.current)?.focus();
+    focusing.current = "";
+  });
+  const { source, target, mode } = view,
+    tab = clip ? view.tab : "copy";
+  const block = useMemo(
+    () => clip && (mirror ? mirrorRange(clip) : clip),
+    [clip, mirror],
+  );
+  function change(part: Partial<View>) {
+    show({ ...view, ...part });
+    confirm(false);
+    fail(null);
+    notify(null);
+  }
+  const size = source.last - source.first + 1,
+    all = size === forms.length,
+    replaced = target.last - target.first + 1;
+  const cutting = useMemo(
+    () => (all ? null : cutImpact(forms, source)),
+    [forms, source, all],
+  );
+  const pasting = useMemo(
+    () => block && pasteImpact(forms, target, mode, block),
+    [forms, target, mode, block],
+  );
+
+  function copy(cut: boolean) {
+    const problem = copyRange(source.first, source.last, cut);
+    if (problem) return fail(problem);
+    const left = get().data.forms.length;
+    // A cut leaves the insertion point in the gap it made.
+    change({
+      tab: "paste",
+      ...(!cut
+        ? { target: one(source.last), mode: "after" }
+        : source.first < left
+          ? { target: one(source.first), mode: "before" }
+          : { target: one(left - 1), mode: "after" }),
+      ...(cut && { source: one(Math.min(source.first, left - 1)) }),
+    });
+    flip(false);
+    notify({
+      text: `${cut ? "Cut" : "Copied"} ${count(size)}. Choose where to paste.`,
+      undo: cut ? view : undefined,
+    });
+    focusing.current = `[data-mode="${cut && source.first < left ? "before" : "after"}"]`;
+  }
+  function paste() {
+    if (!clip) return;
+    const problem = pasteRange(target.first, target.last, mode, mirror);
+    if (problem) {
+      confirm(false);
+      focusing.current = "#rangePaste";
+      return fail(problem);
+    }
+    const first = mode === "after" ? target.last + 1 : target.first,
+      last = first + clip.length - 1;
+    // Ready to paste again beside what just arrived.
+    change({
+      source: { first, last, anchor: null },
+      target: one(mode === "before" ? first : last),
+      mode: mode === "before" ? "before" : "after",
+    });
+    notify({
+      text:
+        (mode === "replace"
+          ? `Replaced ${count(replaced)} with ${clip.length}`
+          : `Pasted ${count(clip.length)}`) +
+        ` at ${first + 1}${clip.length > 1 ? "–" + (last + 1) : ""}.`,
+      undo: view,
+    });
+    focusing.current = "#rangePaste";
+  }
+  function place(next: PasteMode) {
+    change({
+      mode: next,
+      target:
+        next === "replace"
+          ? { ...target, anchor: null }
+          : one(next === "before" ? target.first : target.last),
+    });
+  }
+
+  function keep() {
+    confirm(false);
+    focusing.current = "#rangePaste";
+  }
+
+  return (
+    <div
+      className="rangePanel"
+      ref={panel}
+      onKeyDown={(e) => {
+        if (!confirming || e.key !== "Escape") return;
+        // Steps back instead of closing the dialog.
+        e.preventDefault();
+        keep();
+      }}
+    >
+      <div className="rangeTabs rangeSegments" role="group" aria-label="Step">
+        <Button
+          id="rangeCopyTab"
+          aria-pressed={tab === "copy"}
+          onClick={() => change({ tab: "copy" })}
+        >
+          Copy or cut
+        </Button>
+        <Button
+          id="rangePasteTab"
+          aria-pressed={tab === "paste"}
+          disabled={!clip}
+          title={clip ? undefined : "Copy or cut formations first"}
+          onClick={() => change({ tab: "paste" })}
+        >
+          Paste
+        </Button>
+      </div>
+      <div className="rangeChoose">
+        {tab === "paste" && block && (
+          <>
+            <Clipboard clip={block} />
+            <label className="include">
+              <input
+                id="rangeMirror"
+                type="checkbox"
+                checked={mirror}
+                onChange={(e) => {
+                  change({});
+                  flip(e.target.checked);
+                }}
+              />
+              <span>
+                Mirror left and right
+                <em>Flips positions, facing, wings and paths.</em>
+              </span>
+            </label>
+            <div className="rangeSegments" role="group" aria-label="Where to paste">
+              {(["before", "after", "replace"] as const).map((value) => (
+                <Button
+                  key={value}
+                  data-mode={value}
+                  aria-pressed={mode === value}
+                  onClick={() => place(value)}
+                >
+                  {value[0].toUpperCase() + value.slice(1)}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
+        <RangeList
+          key={tab}
+          picked={tab === "copy" ? source : target}
+          single={tab === "paste" && mode !== "replace"}
+          mode={tab === "paste" ? mode : undefined}
+          onPick={(picked) =>
+            change(tab === "copy" ? { source: picked } : { target: picked })
+          }
+        />
+      </div>
+      <div className="rangeResult">
+        <div className="rangeNotice">
+          <p role="status">{notice?.text}</p>
+          {notice?.undo && (
+            <Button
+              id="rangeUndo"
+              symbol="undo-2"
+              onClick={() => {
+                const back = notice.undo!;
+                historyStep();
+                change(back);
+                notify({ text: "Undone." });
+                focusing.current =
+                  back.tab === "copy" ? "#rangeCut" : "#rangePaste";
+              }}
+            >
+              Undo
+            </Button>
+          )}
+        </div>
+        {tab === "copy" ? (
+          <>
+            <div className="rangeImpact" id="rangeImpact" role="status">
+              <p>
+                <b>{count(size)}</b>, {secs(rangeSeconds(forms, source))}.
+                Copying changes nothing yet.
+              </p>
+              {cutting ? (
+                <details>
+                  <summary>What happens if you cut</summary>
+                  <ImpactNote impact={cutting} />
+                </details>
+              ) : (
+                <p id="rangeAll">
+                  A routine needs at least one formation. Leave one out to cut
+                  the rest.
+                </p>
+              )}
+            </div>
+            {error && <p role="alert">{error}</p>}
+            <div className="rangeActions">
+              <Button
+                id="rangeCut"
+                symbol="scissors"
+                disabled={all}
+                aria-describedby="rangeImpact"
+                onClick={() => copy(true)}
+              >
+                Cut
+              </Button>
+              <Button
+                id="rangeCopy"
+                className="primary"
+                symbol="copy"
+                onClick={() => copy(false)}
+              >
+                Copy
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="rangeImpact" id="rangeImpact" role="status">
+              {pasting && <ImpactNote impact={pasting} />}
+            </div>
+            {error && <p role="alert">{error}</p>}
+            {confirming ? (
+              <div
+                className="rangeConfirm"
+                role="group"
+                aria-labelledby="rangeQuestion"
+              >
+                <p id="rangeQuestion">
+                  Remove {target.first + 1} · {forms[target.first].name}
+                  {replaced > 1 &&
+                    ` to ${target.last + 1} · ${forms[target.last].name}`}{" "}
+                  and paste {count(clip!.length)} instead?
+                </p>
+                <div className="rangeActions">
+                  <Button
+                    id="rangeKeep"
+                    onClick={keep}
+                  >
+                    Cancel
+                  </Button>
+                  <Button id="rangeReplace" className="primary" onClick={paste}>
+                    Replace
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                id="rangePaste"
+                className="primary"
+                symbol="clipboard-paste"
+                aria-describedby="rangeImpact"
+                onClick={() => {
+                  if (mode !== "replace") return paste();
+                  notify(null);
+                  confirm(true);
+                  focusing.current = "#rangeKeep";
+                }}
+              >
+                {mode === "replace"
+                  ? `Replace ${count(replaced)}…`
+                  : `Paste ${count(clip!.length)}`}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function RangeDialog({
+  opener,
+  onClose,
+}: {
+  opener: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    set({ playing: false });
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      id="rangeDialog"
+      ref={dialog}
+      aria-labelledby="rangeHeading"
+      onKeyDown={(e) => e.stopPropagation()}
+      onClose={() => {
+        onClose();
+        opener.current?.focus();
+      }}
+    >
+      <div className="heading">
+        <span id="rangeHeading">Copy & paste formations</span>
+        <div className="space" />
+        <Button
+          id="closeRange"
+          title="Close"
+          aria-label="Close"
+          symbol="x"
+          onClick={() => dialog.current?.close()}
+        />
+      </div>
+      <RangePanel />
+    </dialog>
+  );
+}

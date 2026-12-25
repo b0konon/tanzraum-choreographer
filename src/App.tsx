@@ -34,8 +34,10 @@ import { RehearsalView } from "./RehearsalView";
 import { Transport, togglePlay, usePlayback } from "./Transport";
 import { Dialogs } from "./Dialogs";
 import { SplitButton } from "./SplitTools";
+import { RangeButton, RangeDialog } from "./RangeTools";
 
 type Opener = { onRehearse: (from: HTMLButtonElement) => void };
+type RangeOpener = { onRange: (from: HTMLButtonElement) => void };
 function RehearseButton({ onRehearse, ...props }: Opener & { id: string }) {
   return (
     <Button
@@ -139,7 +141,7 @@ function Header({ onRehearse }: Opener) {
     </header>
   );
 }
-function Sidebar() {
+function Sidebar({ onRange }: RangeOpener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index);
   const selected = useRef<HTMLButtonElement>(null);
@@ -192,11 +194,12 @@ function Sidebar() {
           Duplicate formation
         </Button>
         <SplitButton />
+        <RangeButton id="range" onOpen={onRange} />
       </div>
     </aside>
   );
 }
-function Stage({ onRehearse }: Opener) {
+function Stage({ onRehearse, onRange }: Opener & RangeOpener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     paths = useEditor((s) => s.paths),
@@ -295,7 +298,8 @@ function Stage({ onRehearse }: Opener) {
                 <Icon name="pencil" />
               </Button>
               <div className="space" />
-              {/* Only shown where the header isn't. */}
+              {/* Only shown where the formation list and header aren't. */}
+              <RangeButton id="rangeShort" onOpen={onRange} />
               <RehearseButton id="rehearseShort" onRehearse={onRehearse} />
               <Button
                 id="selectDancers"
@@ -503,13 +507,15 @@ function Stage({ onRehearse }: Opener) {
 export function App() {
   const busy = useEditor((s) => s.busy),
     [rehearsing, rehearse] = useState(false),
-    opener = useRef<HTMLButtonElement>(null);
+    [ranging, range] = useState(false),
+    opener = useRef<HTMLButtonElement>(null),
+    rangeOpener = useRef<HTMLButtonElement>(null);
   usePlayback();
   useEffect(() => {
     if (!rehearsing) opener.current?.focus();
   }, [rehearsing]);
   useEffect(() => {
-    if (rehearsing) return;
+    if (rehearsing || ranging) return;
     function keys(e: KeyboardEvent) {
       const { busy, panel, index } = get();
       if (busy || panel !== null || e.target instanceof HTMLInputElement)
@@ -527,7 +533,7 @@ export function App() {
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [rehearsing]);
+  }, [rehearsing, ranging]);
   useEffect(() => {
     document.body.inert = busy;
   }, [busy]);
@@ -535,16 +541,24 @@ export function App() {
     opener.current = from;
     rehearse(true);
   };
+  const onRange = (from: HTMLButtonElement) => {
+    rangeOpener.current = from;
+    range(true);
+  };
   return (
     <>
       {/* Hiding keeps the editor's view as it was but stops its shortcuts. */}
       <Activity mode={rehearsing ? "hidden" : "visible"}>
         <Header onRehearse={onRehearse} />
         <main>
-          <Sidebar />
-          <Stage onRehearse={onRehearse} />
+          <Sidebar onRange={onRange} />
+          <Stage onRehearse={onRehearse} onRange={onRange} />
         </main>
         <Transport />
+        {/* Outside the list, which hides when a phone turns sideways. */}
+        {ranging && (
+          <RangeDialog opener={rangeOpener} onClose={() => range(false)} />
+        )}
       </Activity>
       {rehearsing && <RehearsalView onExit={() => rehearse(false)} />}
     </>

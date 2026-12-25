@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { sample, type Routine, type Loaded } from "./model";
+import { sample, type Formation, type Routine, type Loaded } from "./model";
 import { library, validateRoutine } from "./storage";
 
 export type Panel =
@@ -19,6 +19,7 @@ export type Panel =
 type Snapshot = { data: Routine; index: number };
 type HistoryEntry = Snapshot & { time?: number };
 type State = Snapshot & {
+  rangeClipboard: Formation[] | null;
   past: HistoryEntry[];
   future: HistoryEntry[];
   track: File | null;
@@ -40,6 +41,7 @@ type State = Snapshot & {
 const initialLoops = { loop: false, loopA: null, loopB: null, rangeLoop: false };
 export const useEditor = create<State>(() => ({
   data: sample(),
+  rangeClipboard: null,
   index: 0,
   past: [],
   future: [],
@@ -226,6 +228,7 @@ function activate(row: Loaded) {
   active = row;
   set({
     data: row.data,
+    rangeClipboard: null,
     track: row.track,
     duration: 0,
     peaks: [],
