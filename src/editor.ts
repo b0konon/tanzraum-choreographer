@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { sample, type Formation, type Routine, type Loaded } from "./model";
-import { library, validateRoutine } from "./storage";
+import { library, validateRoutine, type VersionInfo } from "./storage";
 
 export type Panel =
   | "project"
@@ -214,18 +214,23 @@ export function changeTrack(track: File | null) {
   });
   save();
 }
-export async function switchProject(operation: () => Promise<Loaded>) {
-  if (get().busy) return;
+async function replaceProject(operation: () => Promise<Loaded>) {
   set({ busy: true });
   try {
     await pending;
     if (failed)
       throw Error("Export your unsaved edits before reloading the library.");
     activate(await operation());
-  } catch (error) {
-    alert(error instanceof Error ? error.message : "Cannot open project");
   } finally {
     set({ busy: false });
+  }
+}
+export async function switchProject(operation: () => Promise<Loaded>) {
+  if (get().busy) return;
+  try {
+    await replaceProject(operation);
+  } catch (error) {
+    alert(error instanceof Error ? error.message : "Cannot open project");
   }
 }
 function activate(row: Loaded) {
@@ -266,4 +271,47 @@ export async function init() {
 export async function listProjects() {
   await pending;
   return library.list();
+}
+
+// Saved versions belong to the open project. Failures reject so the dialog can
+// show them in place.
+function requireActive() {
+  if (!active) throw Error("Local storage unavailable.");
+  return active;
+}
+function requireIdle() {
+  if (get().busy)
+    throw Error("Wait for the current project to finish opening.");
+  return requireActive();
+}
+export async function listVersions(): Promise<VersionInfo[]> {
+  for (;;) {
+    const target = requireActive();
+    await pending;
+    const versions = await library.listVersions(target.id);
+    // Never hand back another project's list if one was opened meanwhile.
+    if (target === active) return versions;
+  }
+}
+export async function saveVersion(name: string): Promise<VersionInfo> {
+  const target = requireIdle();
+  // Taking a place in the save queue captures every edit made so far and none
+  // made later, and reads the revision only after earlier saves have raised it.
+  const saved = pending.then(() => {
+    if (failed)
+      throw Error("Export your unsaved edits before saving a version.");
+    return library.saveVersion(target.id, target.revision, name);
+  });
+  pending = saved.then(
+    () => {},
+    () => {},
+  );
+  return saved;
+}
+export async function deleteVersion(id: number): Promise<void> {
+  await library.deleteVersion(requireIdle().id, id);
+}
+export async function restoreVersion(id: number): Promise<void> {
+  const target = requireIdle();
+  await replaceProject(() => library.restoreVersion(target.id, id));
 }

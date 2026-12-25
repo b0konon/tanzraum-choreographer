@@ -15,6 +15,16 @@ import {
   type Project,
 } from "./model";
 
+export type VersionInfo = {
+  id: number;
+  projectId: number;
+  name: string;
+  created: number;
+  dancers: number;
+  formations: number;
+  music: string;
+};
+
 export type Crew = {
   id: number;
   name: string;
@@ -51,6 +61,14 @@ export function createLibrary(name: string) {
     preferences: "",
   });
   db.version(2).stores({ crews: "++id,updated" });
+  db.version(3).stores({ versions: "++id,projectId", snapshots: "" });
+  // Browsing history only needs metadata, even for projects with large media.
+  const versions = db.table<VersionInfo, number, Omit<VersionInfo, "id">>(
+    "versions",
+  );
+  const snapshots = db.table<{ data: Routine; track: Blob | null }, number>(
+    "snapshots",
+  );
   const crews = db.table<Crew, number, Omit<Crew, "id">>("crews");
   const projects = db.table<Row, number, Omit<Row, "id"> & { id?: number }>(
     "projects",
@@ -59,6 +77,10 @@ export function createLibrary(name: string) {
   const preferences = db.table<number, string>("preferences");
   const write = <T>(fn: () => Promise<T>) =>
     db.transaction("rw", projects, tracks, preferences, fn);
+  const writeHistory = <T>(fn: () => Promise<T>) =>
+    db.transaction("rw", [projects, tracks, preferences, versions, snapshots], fn);
+  const history = (projectId: number) =>
+    versions.where("projectId").equals(projectId);
   const list = () => projects.orderBy("updated").reverse().toArray();
 
   async function requireCrew(id: number) {
@@ -89,15 +111,34 @@ export function createLibrary(name: string) {
     });
   }
 
+  function asFile(media: Blob | null | undefined, name: string) {
+    if (!media) return null;
+    return media instanceof File
+      ? media
+      : new File([media], name, { type: media.type });
+  }
+
+  async function requireRevision(id: number, revision: number) {
+    const row = await projects.get(id);
+    if (!row || row.revision !== revision)
+      throw Error(
+        "This project changed in another tab. Export a copy before reloading.",
+      );
+    return row;
+  }
+
+  async function requireVersion(projectId: number, id: number) {
+    const version = await versions.get(id);
+    if (!version || version.projectId !== projectId)
+      throw Error("The version no longer exists.");
+    return version;
+  }
+
   async function read(id: number) {
     const row = await projects.get(id);
     if (!row) throw Error("The project no longer exists.");
     const media: Blob | undefined = await tracks.get(id);
-    const track = !media
-      ? null
-      : media instanceof File
-        ? media
-        : new File([media], row.music, { type: media.type });
+    const track = asFile(media, row.music);
     return { ...row, track };
   }
   async function create({ data, track = null }: Project) {
@@ -115,6 +156,46 @@ export function createLibrary(name: string) {
   return {
     close: () => db.close(),
     list,
+    listVersions: (projectId: number) => history(projectId).reverse().toArray(),
+    saveVersion: (projectId: number, revision: number, input: string) =>
+      db.transaction("rw", projects, tracks, versions, snapshots, async () => {
+        const name = trimmedName(input, "version");
+        const { data, music } = await requireRevision(projectId, revision);
+        const track = (await tracks.get(projectId)) ?? null;
+        const info = {
+          projectId,
+          name,
+          created: Date.now(),
+          dancers: data.dancers.length,
+          formations: data.forms.length,
+          music,
+        };
+        const id = await versions.add(info);
+        await snapshots.add({ data, track }, id);
+        return { ...info, id };
+      }),
+    deleteVersion: (projectId: number, id: number) =>
+      db.transaction("rw", versions, snapshots, async () => {
+        await requireVersion(projectId, id);
+        await snapshots.delete(id);
+        await versions.delete(id);
+      }),
+    restoreVersion: (projectId: number, id: number) =>
+      writeHistory(async () => {
+        const { music } = await requireVersion(projectId, id);
+        const snapshot = await snapshots.get(id);
+        if (!snapshot) throw Error("The version no longer exists.");
+        const { data, track } = snapshot;
+        const titles = new Set((await list()).map((row) => row.data.title));
+        const original = data.title.trim();
+        let number = 1;
+        do {
+          const suffix = number === 1 ? " restored" : ` restored ${number}`;
+          data.title = original.slice(0, 45 - suffix.length).trimEnd() + suffix;
+          number++;
+        } while (data.title === original || titles.has(data.title));
+        return create({ data, track: asFile(track, music) });
+      }),
     listCrews: () => crews.orderBy("updated").reverse().toArray(),
     saveCrew,
     deleteCrew: (id: number) =>
@@ -142,9 +223,12 @@ export function createLibrary(name: string) {
         return create(project);
       }),
     remove: (id: number, currentId: number) =>
-      write(async () => {
+      writeHistory(async () => {
         const remaining = (await list()).filter((row) => row.id !== id);
         if (!remaining.length) throw Error("Keep at least one project.");
+        const ids = await history(id).primaryKeys();
+        await snapshots.bulkDelete(ids);
+        await versions.bulkDelete(ids);
         await projects.delete(id);
         await tracks.delete(id);
         const next = currentId === id ? remaining[0].id : currentId;
@@ -158,11 +242,7 @@ export function createLibrary(name: string) {
       trackChanged: boolean,
     ) =>
       write(async () => {
-        const row = await projects.get(id);
-        if (!row || row.revision !== revision)
-          throw Error(
-            "This project changed in another tab. Export a copy before reloading.",
-          );
+        await requireRevision(id, revision);
         if (trackChanged) {
           if (track) await tracks.put(track, id);
           else await tracks.delete(id);

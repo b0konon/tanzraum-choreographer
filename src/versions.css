@@ -1,0 +1,173 @@
+#versions {
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 8px 12px;
+  color: var(--accent);
+  background: var(--soft);
+  text-align: left;
+}
+#versions svg {
+  flex: none;
+}
+#versions span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+#versions em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 450;
+  color: var(--ink);
+}
+
+.versions {
+  display: grid;
+  gap: 12px;
+}
+.versions > *,
+.versionList > li > * {
+  min-width: 0;
+}
+.versions button {
+  min-height: 44px;
+}
+.versions [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.versions p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.versions b {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.versions h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  outline: none;
+}
+#versionsBack {
+  justify-self: start;
+  padding-left: 4px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.versionSave {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.versionSave > div {
+  flex: 1;
+  min-width: 0;
+}
+.versionSave input {
+  min-height: 44px;
+}
+.versionSave input[aria-invalid] {
+  border-color: var(--danger);
+}
+#saveVersion {
+  flex: none;
+  /* Level with the input, below its label. */
+  margin-top: 21px;
+}
+.versions .versionProblem {
+  font-size: 12px;
+  color: var(--danger);
+}
+.versionSave .versionProblem {
+  margin-top: 5px;
+}
+.versions .versionNotice {
+  color: var(--accent);
+}
+/* Kept in the page while empty so screen readers announce new text. */
+.versionNotice:empty {
+  position: absolute;
+}
+.versionUnread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.versionUnread button {
+  flex: none;
+  color: var(--accent);
+}
+.versions .versionEmpty {
+  padding: 16px;
+  border: 1px dashed var(--input-edge);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.versionList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.versionList > li {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.versionInfo {
+  display: grid;
+  gap: 4px;
+}
+.versionInfo span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.versionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.versionActions button {
+  flex: 1 1 auto;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+.versionConfirm {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--preview);
+}
+.versionConfirm button {
+  background: var(--surface);
+}
+.versions .versionLocal {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--preview);
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .versionSave {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #saveVersion {
+    margin-top: 0;
+  }
+}

@@ -4,19 +4,30 @@ import {
   switchProject,
   listProjects,
   activeId,
+  useEditor,
 } from "./editor";
 import { library, projectFiles } from "./storage";
 import { sample, type Row } from "./model";
 import { Button, Mini } from "./shared";
 import { Modal } from "./Modal";
+import { Versions, VersionsButton } from "./Versions";
 export { Export } from "./ExportDialog";
+export function deleteWarning(title: string) {
+  return `Permanently delete “${title}”, its local music and all its saved versions? This can’t be undone.`;
+}
 export function Projects() {
-  const [rows, load] = useState<Row[]>([]);
+  const title = useEditor((s) => s.data.title);
+  const [rows, load] = useState<Row[]>([]),
+    [view, show] = useState<"list" | "versions" | "back">("list");
   useEffect(() => {
     listProjects()
       .then(load)
       .catch(() => alert("Cannot read the library."));
   }, []);
+  useEffect(() => {
+    if (view === "back") document.getElementById("versions")?.focus();
+  }, [view]);
+  if (view === "versions") return <Versions onBack={() => show("back")} />;
   return (
     <Modal title="My projects">
       <div className="row">
@@ -98,19 +109,14 @@ export function Projects() {
               title={"Delete " + data.title}
               disabled={rows.length === 1}
               onClick={() => {
-                if (
-                  confirm(
-                    "Permanently delete “" +
-                      data.title +
-                      "” and its local music?",
-                  )
-                )
+                if (confirm(deleteWarning(data.title)))
                   switchProject(() => library.remove(id, activeId()!));
               }}
             />
           </div>
         ))}
       </div>
+      <VersionsButton title={title} onOpen={() => show("versions")} />
       <Button id="rename" symbol="pencil" onClick={() => open("rename")}>
         Rename current project
       </Button>

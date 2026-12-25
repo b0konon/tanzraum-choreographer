@@ -341,6 +341,18 @@ Edits and original music files autosave in IndexedDB. A previous single-project 
 - On the receiving device, tap the title → **Import file**. Choose the download or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
 - There is no automatic cloud sync. Export backups before clearing site data, changing devices or moving between URLs. Browser storage can be evicted. Large archives need enough working memory for the media and ZIP file.
 
+### Versions
+
+Save a named restore point before a big change, such as reworking the chorus. Tap the project title for **My projects**, then **Versions**. The list belongs to the open project.
+
+- **Save:** type a name of up to 80 characters. The version keeps the whole routine and its original music file as they are at that moment, including your latest edits.
+- **Restore as copy:** opens the version as a new project with “restored” in its title. The project you had open stays in **My projects** with all its edits. The copy starts with an empty undo history and no versions of its own.
+- **Delete:** removes the version after you confirm. This can't be undone. The project and its other versions stay.
+
+Versions are saved in this browser on this device. They aren't included in exported files or duplicated projects, and deleting a project deletes its versions too. Each one with music stores another copy of the file, so delete those you no longer need. A version is no backup against cleared site data. Export a project file for that.
+
+If your latest edits couldn't be saved, you can't save or restore a version. Export a backup first.
+
 ### PDFs and images
 
 Tap **Export** and choose a format. PDFs and images never include music and can't be opened as a project, so keep a `.tanzraum` file as your backup.
