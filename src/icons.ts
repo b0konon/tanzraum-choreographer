@@ -1,4 +1,13 @@
 export const icons = {
+  "monitor-play":
+    '<path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z" />\n  <path d="M12 17v4" />\n  <path d="M8 21h8" />\n  <rect x="2" y="3" width="20" height="14" rx="2" />',
+  monitor:
+    '<rect width="20" height="14" x="2" y="3" rx="2" />\n  <path d="M8 21h8" />\n  <path d="M12 17v4" />',
+  timer:
+    '<path d="M10 2h4" />\n  <path d="m12 14 3-3" />\n  <circle cx="12" cy="14" r="8" />',
+  "user-round":
+    '<circle cx="12" cy="8" r="5" />\n  <path d="M20 21a8 8 0 0 0-16 0" />',
+  "arrow-left": '<path d="m12 19-7-7 7-7" />\n  <path d="M19 12H5" />',
   bookmark:
     '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />',
   section:

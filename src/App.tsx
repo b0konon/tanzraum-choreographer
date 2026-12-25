@@ -1,4 +1,5 @@
 import {
+  Activity,
   useState,
   useEffect,
   useRef,
@@ -29,11 +30,27 @@ import { ghostFrames, type GhostMode } from "./ghosts";
 import { PathLayer, usePathTools } from "./PathTools";
 import { pathPoint } from "./paths";
 import { moveProgress } from "./timing";
-import { Transport, togglePlay } from "./Transport";
+import { RehearsalView } from "./RehearsalView";
+import { Transport, togglePlay, usePlayback } from "./Transport";
 import { Dialogs } from "./Dialogs";
 import { SplitButton } from "./SplitTools";
 
-function Header() {
+type Opener = { onRehearse: (from: HTMLButtonElement) => void };
+function RehearseButton({ onRehearse, ...props }: Opener & { id: string }) {
+  return (
+    <Button
+      {...props}
+      className="rehearseOpen"
+      title="Rehearse without editing"
+      aria-label="Rehearse"
+      symbol="monitor-play"
+      onClick={(e) => onRehearse(e.currentTarget)}
+    >
+      <span>Rehearse</span>
+    </Button>
+  );
+}
+function Header({ onRehearse }: Opener) {
   const title = useEditor((s) => s.data.title),
     status = useEditor((s) => s.status),
     undo = useEditor((s) => s.past.length),
@@ -42,6 +59,8 @@ function Header() {
     [system, systemTheme] = useState(deviceTheme.matches);
   const dark = theme ? theme === "dark" : system;
   useEffect(() => {
+    // It can change while rehearsing, when this isn't listening.
+    systemTheme(deviceTheme.matches);
     deviceTheme.onchange = (e) => systemTheme(e.matches);
     return () => {
       deviceTheme.onchange = null;
@@ -79,6 +98,7 @@ function Header() {
         {status}
       </span>
       <div className="space" />
+      <RehearseButton id="rehearse" onRehearse={onRehearse} />
       <Button
         id="theme"
         title={dark ? "Switch to light mode" : "Switch to dark mode"}
@@ -176,7 +196,7 @@ function Sidebar() {
     </aside>
   );
 }
-function Stage() {
+function Stage({ onRehearse }: Opener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     paths = useEditor((s) => s.paths),
@@ -275,6 +295,8 @@ function Stage() {
                 <Icon name="pencil" />
               </Button>
               <div className="space" />
+              {/* Only shown where the header isn't. */}
+              <RehearseButton id="rehearseShort" onRehearse={onRehearse} />
               <Button
                 id="selectDancers"
                 title="Select dancers"
@@ -479,8 +501,15 @@ function Stage() {
   );
 }
 export function App() {
-  const busy = useEditor((s) => s.busy);
+  const busy = useEditor((s) => s.busy),
+    [rehearsing, rehearse] = useState(false),
+    opener = useRef<HTMLButtonElement>(null);
+  usePlayback();
   useEffect(() => {
+    if (!rehearsing) opener.current?.focus();
+  }, [rehearsing]);
+  useEffect(() => {
+    if (rehearsing) return;
     function keys(e: KeyboardEvent) {
       const { busy, panel, index } = get();
       if (busy || panel !== null || e.target instanceof HTMLInputElement)
@@ -498,18 +527,26 @@ export function App() {
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, []);
+  }, [rehearsing]);
   useEffect(() => {
     document.body.inert = busy;
   }, [busy]);
+  const onRehearse = (from: HTMLButtonElement) => {
+    opener.current = from;
+    rehearse(true);
+  };
   return (
     <>
-      <Header />
-      <main>
-        <Sidebar />
-        <Stage />
-      </main>
-      <Transport />
+      {/* Hiding keeps the editor's view as it was but stops its shortcuts. */}
+      <Activity mode={rehearsing ? "hidden" : "visible"}>
+        <Header onRehearse={onRehearse} />
+        <main>
+          <Sidebar />
+          <Stage onRehearse={onRehearse} />
+        </main>
+        <Transport />
+      </Activity>
+      {rehearsing && <RehearsalView onExit={() => rehearse(false)} />}
     </>
   );
 }

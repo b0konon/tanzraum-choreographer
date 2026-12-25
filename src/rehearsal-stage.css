@@ -1,0 +1,306 @@
+/* Sizes follow the space the parent provides, not the window. */
+.rehearsalStage {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  container: rehearsal / size;
+  overflow: clip;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rehearsalLayout {
+  height: 100%;
+  display: grid;
+  grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr);
+}
+.rehearsalLayout.winged {
+  grid-template: "stage stage" minmax(0, 1fr) "left right" auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 8px;
+}
+.rehearsalArea {
+  grid-area: stage;
+  /* Dancers pass in front of the wings, so a chosen one stays in sight. */
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 34px 14px 46px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.rehearsalFrame {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--ratio)));
+  height: min(100cqh, calc(100cqw / var(--ratio)));
+}
+.rehearsalFloor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: size;
+  background-color: var(--floor);
+  background-image:
+    linear-gradient(to right, var(--edge) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--edge) 1px, transparent 1px);
+  outline: 2px solid var(--axis);
+}
+/* Squares are measured from the stage's own left edge. */
+.rehearsalFloor.mirrored {
+  background-image:
+    linear-gradient(to left, var(--edge) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--edge) 1px, transparent 1px);
+  background-position: right top;
+}
+.rehearsalFloor::before,
+.rehearsalFloor::after {
+  content: "";
+  position: absolute;
+  inset: 0 50%;
+  z-index: -1;
+  border-left: 2px dashed var(--axis);
+  pointer-events: none;
+}
+.rehearsalFloor::after {
+  inset: 50% 0;
+  border-left: none;
+  border-top: 2px dashed var(--axis);
+}
+.rehearsalEdge,
+.rehearsalNote {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.rehearsalEdge {
+  bottom: calc(100% + 10px);
+  color: var(--back);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-weight: 650;
+  font-size: 12px;
+}
+.rehearsalEdge.audience {
+  top: calc(100% + 28px);
+  bottom: auto;
+  color: var(--front);
+}
+.rehearsalNote {
+  z-index: 2;
+  bottom: calc(100% + 3px);
+  width: max-content;
+  max-width: 100cqw;
+  pointer-events: none;
+}
+.rehearsalNote > span {
+  display: flex;
+  white-space: pre;
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: white;
+  font-size: 15px;
+}
+/* A long name gives way before the wing does. */
+.rehearsalNote b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rehearsalNote span span {
+  flex: none;
+}
+.rehearsalDancer,
+.rehearsalWaiting {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  color: var(--name);
+}
+.rehearsalDancer {
+  --size: clamp(28px, calc(min(9.5cqw, 14cqh) * var(--crowd)), 96px);
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+/* Keep the marker centered. The shared button press effect replaces it. */
+.rehearsalDancer:active {
+  transform: translate(-50%, -50%);
+}
+.rehearsalDisc {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--dancer);
+  color: white;
+  font-size: calc(var(--size) * 0.46);
+  font-weight: 700;
+  box-shadow: 0 2px 5px #23253e30;
+}
+button .rehearsalDisc {
+  overflow: visible;
+}
+.rehearsalDisc i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
+}
+.rehearsalDisc i::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 0.12em);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0.76em;
+  height: 0.56em;
+  background: #24253b;
+  clip-path: polygon(50% 0, 100% 100%, 50% 80%, 0 100%);
+}
+.rehearsalName {
+  max-width: 100%;
+  font-weight: 650;
+}
+.rehearsalDancer .rehearsalName {
+  position: absolute;
+  top: calc(100% + 3px);
+  max-width: max(12cqw, 46px);
+  padding: 0 3px;
+  border-radius: 5px;
+  background: var(--floor);
+  font-size: clamp(12px, calc(var(--size) * 0.34), 26px);
+}
+.rehearsalDancer.dimmed,
+.rehearsalWaiting.dimmed {
+  opacity: 0.3;
+}
+.rehearsalDancer[aria-pressed="true"] {
+  --size: clamp(36px, calc(min(12cqw, 18cqh) * var(--crowd)), 120px);
+  z-index: 1;
+}
+.rehearsalDancer[aria-pressed="true"] .rehearsalDisc,
+.rehearsalWaiting[aria-pressed="true"] .rehearsalDisc {
+  outline: 4px solid var(--accent);
+}
+.rehearsalDancer[aria-pressed="true"] .rehearsalName {
+  top: calc(100% + 6px);
+  max-width: 40cqw;
+}
+.rehearsalDancer[aria-pressed="true"] .rehearsalName,
+.rehearsalWaiting[aria-pressed="true"] .rehearsalName {
+  color: var(--accent);
+  font-weight: 800;
+}
+.rehearsalWing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.rehearsalWing.left {
+  grid-area: left;
+}
+.rehearsalWing.right {
+  grid-area: right;
+}
+.rehearsalWing > b {
+  flex: none;
+  padding-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  text-align: center;
+}
+.rehearsalWing > div {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 76px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.rehearsalWaiting {
+  --size: 34px;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 60px;
+  height: 76px;
+  padding-top: 8px;
+}
+.rehearsalWaiting .rehearsalName {
+  padding: 0 2px;
+  font-size: 13px;
+}
+@container rehearsal (max-width: 480px) {
+  .rehearsalNote > span {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+/* Wide or short spaces have room beside the floor, where the wings are. */
+@container rehearsal (min-aspect-ratio: 1/1) or (max-height: 480px) {
+  .rehearsalLayout.winged {
+    grid-template: "left stage right" minmax(0, 1fr) / 68px minmax(0, 1fr) 68px;
+    gap: 0;
+  }
+  .rehearsalWing > div {
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+  }
+}
+@container rehearsal (min-width: 700px) and (min-height: 560px) {
+  .rehearsalArea {
+    margin: 44px 28px 72px;
+  }
+  .rehearsalEdge {
+    font-size: 15px;
+  }
+  .rehearsalEdge.audience {
+    top: calc(100% + 46px);
+  }
+  .rehearsalNote {
+    bottom: calc(100% + 5px);
+  }
+  .rehearsalNote > span {
+    padding: 4px 18px;
+    border-radius: 18px;
+    font-size: 20px;
+  }
+  .rehearsalWaiting {
+    --size: 48px;
+    width: 88px;
+    height: 100px;
+    padding-top: 12px;
+  }
+  .rehearsalWaiting .rehearsalName {
+    font-size: 17px;
+  }
+  .rehearsalWing > b {
+    font-size: 14px;
+  }
+  .rehearsalWing > div {
+    min-height: 100px;
+  }
+}
+@container rehearsal (min-width: 700px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .rehearsalLayout.winged {
+    grid-template-columns: 100px minmax(0, 1fr) 100px;
+  }
+  .rehearsalWing > div {
+    min-height: 0;
+  }
+}

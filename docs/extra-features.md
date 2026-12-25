@@ -13,6 +13,7 @@ Compare against the **Documented ArrangeUs behavior** column in the [original fe
 | Individual move timing | Set when each dancer leaves and arrives within the travel time, including wing entrances and exits. Average speed and close-pass checks follow those times. The baseline describes timed blocks for holds and travel. Whether ArrangeUs can time dancers separately within one move is **unverified**. | Live |
 | Automatic ripple effects | Stagger a selected group's departures by position or selection order with a set delay. Preview each dancer's departure and arrival before applying. The result is ordinary individual timing, so entrances, exits, speed and close-pass checks all follow it. Whether ArrangeUs has an equivalent is **unverified**. | Live |
 | Named sections and bookmarks | Name moments and parts of a song, including overlapping parts. Jump to them, loop a section or keep an A–B loop as one. They are saved, exported and undone with the routine. The original review doesn't mention an equivalent, so ArrangeUs coverage is **unverified**. | Live |
+| Rehearse mode | A separate view that plays the routine without any editing: large stage, current note, countdown to the next move, mirrored view, one highlighted dancer, a 3 to 10 second countdown and an option to keep the screen on. Music, loops and sections work as in the editor. The original review doesn't cover a dedicated rehearsal view, so ArrangeUs coverage is **unverified**. | Live |
 | Projects with audio | Optionally include the original audio in an editable project so the recipient has the same cut. The original ArrangeUs workflow required reattaching it. | Live |
 | Wing-aware checks and suggestions | Exclude waiting dancers from suggested shapes. Check full entrance and exit distance and only flag close passes while both dancers are onstage. | Live with the offstage editor |
 
@@ -45,7 +46,7 @@ Tanzraum's **A–B loop** repeats any section marked at the playhead, across for
 
 ## Ideas awaiting feedback
 
-Individual move timing covers when someone travels, not what they do. Keep timed step cues for individuals or groups, dancer-specific rehearsal views, alternate casts, dated rehearsal sheets and manual count markers separate from shipped features. The choreographer's original unmet need still needs confirmation. Music analysis and cloud sync remain deferred.
+Individual move timing covers when someone travels, not what they do. Rehearse mode highlights one dancer but has no cues of their own. Keep timed step cues for individuals or groups, dancer-specific cue sheets, alternate casts, dated rehearsal sheets and manual count markers separate from shipped features. The choreographer's original unmet need still needs confirmation. Music analysis and cloud sync remain deferred.
 
 ## Keeping this current
 

@@ -1,0 +1,553 @@
+.rehearseOpen {
+  flex: none;
+  color: var(--accent);
+  background: var(--soft);
+  font-size: 13px;
+  margin-right: 6px;
+}
+/* The header is hidden there, so the stage tools offer it. */
+#rehearseShort {
+  display: none;
+}
+@media (max-height: 510px) {
+  #rehearseShort {
+    display: flex;
+  }
+}
+@media (min-width: 380px) {
+  .expanded #rehearseShort {
+    display: flex;
+  }
+}
+@media (max-width: 960px) {
+  .rehearseOpen span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .rehearseOpen {
+    margin-right: 0;
+  }
+}
+/* Leaves room for the project's name. */
+@media (max-width: 360px) {
+  header .brand {
+    display: none;
+  }
+}
+
+main.rehearse {
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: max(10px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+.rehearse button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.rehearse :is(button, select, [role="slider"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.rehearse
+  :is(.rehearseOptions, .rehearseControls)
+  button[aria-pressed="true"] {
+  color: white;
+  background: var(--primary);
+}
+.rehearseTop {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+}
+#rehearseExit {
+  background: var(--badge);
+}
+.rehearseCue {
+  min-width: 0;
+}
+.rehearseCue h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(20px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+.rehearseCue h1 span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rehearseCue small {
+  display: block;
+  flex: none;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.rehearseCue p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 14px;
+  margin: 3px 0 0;
+  font-size: clamp(14px, 1.5vw, 19px);
+  line-height: 1.35;
+}
+.rehearseCue p b {
+  color: var(--accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+/* Long notes scroll, so the stage keeps its size. */
+.rehearseCue p span {
+  max-height: 2.7em;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  color: var(--note);
+}
+.rehearseOptions {
+  display: flex;
+  gap: 6px;
+}
+.rehearseOptions button {
+  color: var(--control);
+  background: var(--badge);
+  font-size: 14px;
+}
+.rehearse .rehearseOptions :is(.unavailable, .denied)[aria-pressed="true"] {
+  color: #aa530e;
+  background: var(--badge);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+[data-theme="dark"]
+  .rehearse
+  .rehearseOptions
+  :is(.unavailable, .denied)[aria-pressed="true"] {
+  color: #ffb975;
+}
+.rehearsePick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 10px;
+  color: var(--control);
+  background: var(--badge);
+}
+.rehearsePick svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+/* Safari zooms in on fields with smaller text. */
+.rehearsePick select {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  color: inherit;
+  background: transparent;
+  font: 550 16px Inter, system-ui, sans-serif;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.rehearsePick svg + select {
+  padding-left: 37px;
+}
+.rehearsePick option {
+  color: var(--ink);
+  background: var(--surface);
+}
+.rehearsePick.dancer {
+  width: 170px;
+}
+.rehearseProblem {
+  flex: none;
+  margin: 0;
+  color: #aa530e;
+  font-size: 14px;
+  text-align: right;
+}
+[data-theme="dark"] .rehearseProblem {
+  color: #ffb975;
+}
+.rehearseFloor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.rehearseCountdown {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  font-size: 18px;
+}
+.rehearse .rehearseCountdown:is(:hover, :active) {
+  transform: none;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.rehearseCountdown b {
+  color: var(--accent);
+  font-size: min(46vmin, 380px);
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rehearseCountdown b {
+    animation: rehearseCount 0.3s ease-out;
+  }
+}
+@keyframes rehearseCount {
+  from {
+    transform: scale(1.18);
+  }
+}
+.rehearseBottom {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.rehearseSeek {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.rehearseSeek > b {
+  min-width: 4.1em;
+  color: var(--clock);
+}
+#rehearseSeek {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#rehearseSeek .blocks {
+  position: absolute;
+  inset: 8px 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--track);
+}
+#rehearseSeek .blocks div {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-right: 2px solid var(--surface);
+  color: var(--control);
+  background: var(--badge);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 32px;
+  text-indent: 8px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#rehearseSeek .blocks .current {
+  color: var(--accent);
+  background: var(--selected-preview);
+}
+/* Travel to the next formation. */
+#rehearseSeek .blocks i {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, currentColor 22%, transparent) 0 2px,
+    transparent 2px 7px
+  );
+}
+#rehearseSeek .range {
+  position: absolute;
+  inset: 3px auto 3px;
+  border: solid var(--loop);
+  border-width: 4px 2px 0;
+  background: color-mix(in srgb, var(--loop) 16%, transparent);
+}
+#rehearseSeek .range.off {
+  border-top: 2px dashed var(--loop);
+  background: none;
+}
+#rehearseSeek .needle {
+  position: absolute;
+  inset: 0 auto;
+  width: 6px;
+  margin-left: -3px;
+  border: 1px solid var(--surface);
+  border-radius: 3px;
+  background: var(--needle);
+}
+.rehearseControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.rehearseControls > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rehearseControls > :last-child {
+  justify-content: flex-end;
+}
+.rehearseControls button {
+  color: var(--control);
+  font-size: 14px;
+}
+#rehearsePassages {
+  background: var(--badge);
+}
+#rehearsePassages[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 2px var(--rule);
+}
+#rehearsePassages.looping {
+  color: var(--loop);
+  background: color-mix(in srgb, var(--loop) 14%, transparent);
+}
+.rehearse #rehearsePlay {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: white;
+  background: var(--primary);
+}
+#rehearsePlay svg {
+  width: 26px;
+  height: 26px;
+}
+#rehearsePrev svg,
+#rehearseNext svg {
+  width: 23px;
+  height: 23px;
+}
+:is(#rehearsePlay, #rehearsePrev, #rehearseNext) svg {
+  fill: currentColor;
+}
+#rehearseNext[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+#rehearseTray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+#rehearseTray p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rehearseMarks,
+#rehearseTray ol,
+#rehearseTray li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rehearseMarks button {
+  flex: none;
+  background: var(--badge);
+  font-variant-numeric: tabular-nums;
+}
+.rehearseMarks b {
+  color: var(--loop);
+}
+#rehearseTray #rehearseRange[aria-pressed="true"],
+#rehearseTray li button[aria-pressed="true"] {
+  color: var(--on-loop);
+  background: var(--loop);
+}
+/* One row that scrolls sideways, however many there are. */
+#rehearseTray ol {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+#rehearseTray li {
+  flex: none;
+  gap: 0;
+  border-radius: 10px;
+  background: var(--badge);
+}
+#rehearseTray li.looping {
+  box-shadow: 0 0 0 2px var(--loop);
+}
+#rehearseTray li svg {
+  color: var(--marker);
+}
+#rehearseTray li button[aria-pressed] svg {
+  color: inherit;
+}
+#rehearseTray li span {
+  max-width: 180px;
+}
+#rehearseTray em {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1180px) {
+  .rehearseOptions button span,
+  #rehearseLoop span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  main.rehearse {
+    padding-inline: max(10px, env(safe-area-inset-left))
+      max(10px, env(safe-area-inset-right));
+  }
+  #rehearsePassages span,
+  #rehearseExit span {
+    display: none;
+  }
+}
+/* Upright phones: the options get their own row. */
+@media (max-width: 640px) and (min-height: 511px) {
+  .rehearseTop {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .rehearseOptions {
+    grid-column: 1 / -1;
+  }
+  .rehearsePick.dancer {
+    flex: 1;
+    width: auto;
+  }
+  .rehearseProblem {
+    text-align: left;
+  }
+  .rehearseMarks button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .rehearseMarks p {
+    line-height: 1.2;
+  }
+  .rehearseSeek {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .rehearseControls,
+  .rehearseControls > div {
+    gap: 2px;
+  }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .rehearseCue p span {
+    max-height: 1.35em;
+  }
+}
+@media (max-width: 360px) {
+  .rehearsePick.dancer svg,
+  .rehearseMarks p {
+    display: none;
+  }
+  .rehearsePick.dancer select {
+    padding-left: 8px;
+  }
+  .rehearse .rehearseControls button {
+    min-width: 40px;
+    padding: 0;
+  }
+  .rehearse #rehearsePlay {
+    width: 56px;
+    height: 56px;
+  }
+}
+/* Phones held sideways: seeking and playback share a row. */
+@media (max-height: 510px) {
+  main.rehearse {
+    gap: 4px;
+    padding-block: max(6px, env(safe-area-inset-top))
+      max(6px, env(safe-area-inset-bottom));
+  }
+  .rehearse button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rehearsePick select {
+    height: 44px;
+  }
+  .rehearsePick.dancer {
+    width: 140px;
+  }
+  .rehearseCue p {
+    flex-wrap: nowrap;
+  }
+  .rehearseCue p b {
+    flex: none;
+  }
+  .rehearseCue p span {
+    max-height: 1.35em;
+  }
+  .rehearseBottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  #rehearseTray {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+  .rehearseMarks {
+    flex: none;
+  }
+  .rehearseMarks p {
+    display: none;
+  }
+  #rehearseTray ol {
+    flex-basis: 0;
+  }
+  .rehearseSeek {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .rehearseControls {
+    grid-template-columns: auto auto auto;
+  }
+  .rehearse #rehearsePlay {
+    width: 48px;
+    height: 48px;
+  }
+  #rehearsePassages span {
+    display: none;
+  }
+}

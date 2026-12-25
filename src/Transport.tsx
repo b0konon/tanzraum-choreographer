@@ -29,7 +29,17 @@ function mediaSource(track: File) {
     : track;
 }
 export { togglePlay };
-function usePlayback() {
+/**
+ * Safari only lets a tap start sound. Call this in the tap that begins a
+ * countdown, so the track may start by itself when it ends.
+ */
+export function unlockAudio() {
+  if (!audio.src || !audio.paused) return;
+  audio.play().catch(() => {});
+  audio.pause();
+}
+/** Drives the only audio element. App keeps it running in every view. */
+export function usePlayback() {
   const playing = useEditor((s) => s.playing),
     speed = useEditor((s) => s.speed),
     track = useEditor((s) => s.track);
@@ -79,7 +89,6 @@ function CurrentTime() {
   return <b id="now">{display}</b>;
 }
 export function Transport() {
-  usePlayback();
   const index = useEditor((s) => s.index);
   const track = useEditor((s) => s.track);
   const playing = useEditor((s) => s.playing);

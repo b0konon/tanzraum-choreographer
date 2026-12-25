@@ -25,6 +25,23 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 5. Import an audio file from Files. WebM files can contain audio alone or video with an audio track. Only the audio plays. Playback and waveform support depend on the browser and codec.
 6. Use the moon or sun in the header to change the theme. Tanzraum follows the device appearance until you choose a theme.
 
+## Rehearse mode
+
+Tap **Rehearse** in the header to run the routine without editing it. In the expanded stage and on a phone held sideways, the button is above the stage. Music that is already playing carries on. **Exit** pauses, keeps the playhead where it is and returns to the editor.
+
+The stage takes up most of the screen. Above it are the current formation, its note and a countdown to the next move. Nothing in this view changes the routine, and editing shortcuts are off.
+
+- **Play, seek and speed:** use the buttons, or tap and drag along the bar of formations. Hatched parts are travel. Seeking pauses playback, as in the editor. The arrows beside Play step through formations.
+- **Repeat:** the repeat button loops the current formation. **Loops & sections** (bookmark icon) opens a row where you can set A and B at the playhead, jump to a section or bookmark, or loop a section. Add and rename sections in the editor.
+- **Follow a dancer:** choose a name in the menu or tap a dancer on stage. Tap them again or choose **Everyone** to go back.
+- **Mirror:** flips the stage left to right, including facings and wings. It only changes the view.
+- **Countdown** (timer icon): waits 3, 5 or 10 seconds before playing. Tap the number to cancel. Seeking or leaving the app cancels it too.
+- **Keep screen on:** asks the device not to dim or lock while you rehearse. The button turns orange with a short explanation if the browser or device doesn't allow it. Turn it off and on to try again. The browser needs a secure page for this, so it isn't available over plain HTTP on your Wi-Fi.
+
+With a keyboard, Space plays and pauses, the left and right arrow keys change formations, and Escape cancels a countdown, closes the row, then exits. On the bar, the arrow keys move by 1 s, and Home and End jump to the ends. Use Enter to press the other buttons.
+
+A–B marks, repeat and speed are shared with the editor. The mirror, dancer, countdown and screen choices start fresh each time.
+
 ## Timeline
 
 The ruler, waveform, formations and playhead always share the same scale. In each formation, the plain part is the hold and the hatched part is the travel to the next one.
