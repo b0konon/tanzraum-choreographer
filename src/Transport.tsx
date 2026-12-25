@@ -14,7 +14,12 @@ import {
 } from "./editor";
 import { Button } from "./shared";
 import { buildPeaks } from "./timeline";
-import { TimelineView, useViewport, ZoomControls } from "./TimelineView";
+import {
+  BoundaryModes,
+  TimelineView,
+  useViewport,
+  ZoomControls,
+} from "./TimelineView";
 const audio = new Audio();
 function mediaSource(track: File) {
   return /\.webm$/i.test(track.name) &&
@@ -206,6 +211,7 @@ export function Transport() {
         <div className="time">
           <CurrentTime /> / <span id="total">{clock(timeline.total)}</span>
         </div>
+        <BoundaryModes {...timeline} />
         <ZoomControls {...timeline} />
       </div>
       <TimelineView timeline={timeline} />

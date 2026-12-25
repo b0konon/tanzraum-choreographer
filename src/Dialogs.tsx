@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo, useRef, useState, type ComponentProps } from "react";
 import {
   edit,
   open,
@@ -174,6 +174,60 @@ function Quality({ findings }: { findings: Report }) {
     </Modal>
   );
 }
+// Time fields use step="any". Snapped cues hold exact times such as 3.125, and
+// a coarser step would block the whole form even when the time is untouched.
+// Browsers nudge those fields by 1, so the arrow keys and the - and + buttons
+// add 0.1 here instead, keeping every decimal the time already has.
+export function nudge(value: string, by: number, min: string, max: string) {
+  const time = Number(value);
+  const decimals = String(time).split(".")[1]?.length ?? 1;
+  const next = Number((time + by).toFixed(decimals));
+  return String(Math.min(Number(max || Infinity), Math.max(Number(min), next)));
+}
+function TimeField({
+  label,
+  write,
+  ...props
+}: ComponentProps<"input"> & {
+  id: string;
+  label: string;
+  write?: (value: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  function step(by: number) {
+    const input = ref.current!;
+    const next = nudge(input.value, by, input.min, input.max);
+    if (write) write(next);
+    else input.value = next;
+  }
+  // The label sits outside the group so tapping it focuses the input.
+  return (
+    <div>
+      <label htmlFor={props.id}>{label}</label>
+      <div className="stepper">
+        <Button aria-label={`Decrease ${label} by 0.1`} onClick={() => step(-0.1)}>
+          −
+        </Button>
+        <input
+          {...props}
+          ref={ref}
+          type="number"
+          step="any"
+          required
+          onChange={write && ((e) => write(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            step(e.key === "ArrowUp" ? 0.1 : -0.1);
+          }}
+        />
+        <Button aria-label={`Increase ${label} by 0.1`} onClick={() => step(0.1)}>
+          +
+        </Button>
+      </div>
+    </div>
+  );
+}
 function Suggest() {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
@@ -185,6 +239,10 @@ function Suggest() {
     [name, choose] = useState(""),
     [play, replay] = useState(0);
   const travel = Number(value);
+  function retime(value: string) {
+    travelTime(value);
+    replay(0);
+  }
   const choices = useMemo(
     () =>
       recommend({ ...f, travel }, stageSettings(data)).filter(
@@ -236,22 +294,14 @@ function Suggest() {
             Longest trip {meters(pick.max)} · Needs {needed(pick.max, stage)} s
             at {stage.speed} m/s
           </p>
-          <label>
-            Travel from {f.name} (s)
-            <input
-              type="number"
-              id="moveTime"
-              min=".1"
-              step=".1"
-              max={f.duration}
-              required
-              value={value}
-              onChange={(e) => {
-                travelTime(e.target.value);
-                replay(0);
-              }}
-            />
-          </label>
+          <TimeField
+            label={`Travel from ${f.name} (s)`}
+            id="moveTime"
+            min={Math.min(0.1, f.travel || 0.1)}
+            max={f.duration}
+            value={value}
+            write={retime}
+          />
           <Button
             id="replay"
             symbol="play"
@@ -264,7 +314,8 @@ function Suggest() {
       </div>
       <div className="hint">
         Fewer warnings and shorter trips from this formation rank first.
-        Inserting a formation shifts later cues by {f.duration} s.
+        Inserting a formation shifts later cues by{" "}
+        {Number(f.duration.toPrecision(6))} s.
       </div>
       <div id="choices">
         {choices.map((c, i) => (
@@ -332,31 +383,21 @@ function EditFormation({ add }: { add: boolean }) {
     >
       <Name value={add ? "Formation " + (data.forms.length + 1) : f.name} />
       <div className="row">
-        <label>
-          Total seconds
-          <input
-            type="number"
-            id="duration"
-            name="duration"
-            defaultValue={f.duration}
-            min=".1"
-            max="3600"
-            step=".1"
-            required
-          />
-        </label>
-        <label>
-          Travel seconds
-          <input
-            type="number"
-            id="travel"
-            name="travel"
-            defaultValue={f.travel}
-            min="0"
-            step=".1"
-            required
-          />
-        </label>
+        <TimeField
+          label="Total seconds"
+          id="duration"
+          name="duration"
+          defaultValue={f.duration}
+          min=".1"
+          max="3600"
+        />
+        <TimeField
+          label="Travel seconds"
+          id="travel"
+          name="travel"
+          defaultValue={f.travel}
+          min="0"
+        />
       </div>
       <small>
         Travel to the next formation takes place at the end of this time. The

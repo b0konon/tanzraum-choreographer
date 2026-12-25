@@ -41,16 +41,26 @@ The timeline is hidden in the expanded stage and on very short screens, such as 
 
 ### Changing times on the timeline
 
-The two handles below the timeline belong to the formation at the playhead. Tap another formation to move them there.
+The two handles below the timeline belong to the outlined formation. That's the one at the playhead until you choose another:
+
+- Tap a formation to move the playhead and the handles there.
+- Tap a numbered button at either end of the handles' row to give the handles to the previous or next formation and leave the playhead where it is. Its number and color match the formation's block. A zoomed view moves over if the formation's end is out of sight.
+
+For example, to make a formation last until a beat inside the next one, pause on that beat, tap the button for the previous formation and drag its **End** to the playhead. The handles return to the formation at the playhead as soon as the playhead moves.
 
 - **Travel** sets when dancers start moving to the next formation. The formation's end stays put, so the hold and travel trade time. Drag it all the way to the end for no travel time. The last formation has no Travel handle.
 - **End** sets when the formation ends. Its travel time stays the same and every later formation shifts along. A formation can't get shorter than its travel time.
 
-The blocks and times update as you drag, in steps of 0.1 s. Zoom in for finer control. To go further than the screen shows, hold the handle just past the edge of the timeline. This also makes the last formation longer when the whole routine is in view.
+Two choices above the timeline change how the handles behave. Both start on, and neither is saved with the project.
 
-Each drag takes one undo step and leaves the playhead at the same time. Escape or a second finger cancels it. If the new end falls before the playhead, the handles stay with the formation you changed until you move the playhead. Dragging a handle pauses playback. Individual dancer timings scale with the travel time.
+- **Shift later** moves every later formation along with **End**. Turn it off to keep later cues where they are, for example when they already match the music. The next formation then gets longer or shorter instead. Both formations keep their travel times, so End stops when either one has no hold left. The last formation has no neighbor, so its End always changes the routine's length.
+- **Snap** catches either handle when it comes close to the playhead, so you can pause on a beat and line up a cue with that exact moment. The handle fills in and the times say **Snapped to playhead**. A cue that falls between tenths shows hundredths. Zoom in for a finer reach, or turn it off to place a handle right beside the playhead. The playhead has to be in view.
 
-With a keyboard, Tab from the playhead to a handle. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. End moves Travel to the formation's end.
+The blocks and times update as you drag, in steps of 0.1 s unless a handle snaps. With **Shift later** off, the times show both formations. Zoom in for finer control. To go further than the screen shows, hold the handle just past the edge of the timeline. This also makes the last formation longer when the whole routine is in view.
+
+Each drag takes one undo step and leaves the playhead at the same time. Escape or a second finger cancels it. If the new end falls before the playhead, the handles stay with the formation you changed until you move the playhead. Dragging a handle or tapping a numbered button pauses playback. Individual dancer timings scale with the travel time.
+
+With a keyboard, Tab from the playhead to a handle. Enter on a numbered button moves the handles and takes you to **End**. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. The End key moves Travel to the formation's end, and with **Shift later** off it moves End as late as possible. Keys don't snap to the playhead.
 
 ## Editing a group
 

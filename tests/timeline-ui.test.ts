@@ -3,16 +3,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { fineClock } from "../src/editor";
 import { sample } from "../src/model";
-import { gripPlaces, gripWidth, Handles } from "../src/BoundaryHandles";
+import { cueClock, gripPlaces, gripWidth, Handles } from "../src/BoundaryHandles";
 import { fitView, timeAt } from "../src/timeline";
 import {
+  besideView,
   Blocks,
+  BoundaryModes,
   nudged,
   pinchView,
   Playhead,
   pullView,
   revealView,
   Ruler,
+  snapWithin,
   ZoomControls,
 } from "../src/TimelineView";
 
@@ -143,6 +146,57 @@ test("the two handles never overlap or leave the timeline", () => {
   expect(gripPlaces(width, 360)).toEqual({ end: 304 });
 });
 
+test("handles leave room for the buttons that move them", () => {
+  // Down to the narrowest phones, wherever the two lines are.
+  for (const width of [292, 360, 960])
+    for (let ends = -40; ends <= width + 40; ends += 20)
+      for (let travel = ends - 200; travel <= ends; travel += 20) {
+        const at = gripPlaces(width, ends, travel, 44, 44);
+        for (const left of [at.travel!, at.end]) {
+          expect(left).toBeGreaterThanOrEqual(44);
+          expect(left + gripWidth).toBeLessThanOrEqual(width - 44);
+        }
+      }
+  const picks = (index: number) =>
+    [
+      ...renderToStaticMarkup(
+        createElement(Handles, { forms, index, view: fitView(48), width: 960 }),
+      ).matchAll(/data-pick="(\d)" title="([^"]+)"/g),
+    ].map((m) => [m[1], m[2]]);
+  expect(picks(0)).toEqual([["1", "Show handles for Two Rows"]]);
+  expect(picks(1).map((p) => p[0])).toEqual(["0", "2"]);
+  expect(picks(5).map((p) => p[0])).toEqual(["4"]);
+});
+
+test("a chosen formation's end comes into view beside the playhead", () => {
+  const view = { start: 10, span: 10 };
+  expect(besideView(view, 60, 12, 15)).toBeNull();
+  expect(besideView(view, 60, 8, 14)).toEqual({ start: 6, span: 10 });
+  // Too far apart for both.
+  expect(besideView(view, 60, 30, 15)).toEqual({ start: 25, span: 10 });
+  expect(besideView(view, 60, 60, 15)).toEqual({ start: 50, span: 10 });
+});
+
+test("cues between tenths show their hundredths", () => {
+  expect(cueClock(8)).toBe("00:08.0");
+  expect(cueClock(0.1 + 0.2)).toBe("00:00.3");
+  expect(cueClock(10.37)).toBe("00:10.37");
+  expect(cueClock(59.999)).toBe("01:00.0");
+  const snapped = [{ ...forms[0], duration: 10.375 }, ...forms.slice(1)];
+  const html = renderToStaticMarkup(
+    createElement(Handles, {
+      forms: snapped,
+      index: 0,
+      view: fitView(50),
+      width: 960,
+      dragged: "end",
+      snapped: true,
+    }),
+  );
+  expect(html).toContain("<b>Ends 00:10.38</b><span>7.38 s hold");
+  expect(html).toContain('aria-valuetext="00:10.38, 7.38 s hold');
+});
+
 test("handles name their boundary and hide outside the view", () => {
   const handles = (index: number, view = fitView(48), dragged?: "end") =>
     renderToStaticMarkup(
@@ -174,4 +228,67 @@ test("holding a boundary past the edge slides a zoomed view and widens a fitted 
   expect(wide.start).toBe(0);
   expect(wide.span).toBeGreaterThan(48);
   expect(pullView(fitView(48), true, -0.05, 0.1)).toEqual(fitView(48));
+});
+
+test("snapping reaches the same few pixels at every zoom", () => {
+  const wide = snapWithin(fitView(48), 960, 20, false)!;
+  expect(wide).toBeCloseTo(0.4);
+  expect(snapWithin({ start: 18, span: 6 }, 960, 20, false)).toBeCloseTo(
+    wide / 8,
+  );
+  // The edges of the view still count.
+  expect(snapWithin(fitView(48), 960, 48, false)).toBeCloseTo(0.4);
+  expect(snapWithin({ start: 21, span: 6 }, 960, 20, false)).toBeUndefined();
+  // Sliding the view past the playhead doesn't stop there.
+  expect(snapWithin(fitView(48), 960, 20, true)).toBeUndefined();
+  expect(snapWithin(fitView(48), 0, 20, false)).toBeUndefined();
+});
+
+test("an end that keeps later cues shows both formations and stops at the next one", () => {
+  const handles = (index: number, ripple: boolean, snapped = false) =>
+    renderToStaticMarkup(
+      createElement(Handles, {
+        forms,
+        index,
+        view: fitView(48),
+        width: 960,
+        dragged: "end",
+        ripple,
+        snapped,
+      }),
+    );
+  const ends = (html: string) => html.slice(html.indexOf('id="formationEnd"'));
+  const fixed = ends(handles(0, false));
+  expect(fixed).toContain('aria-valuemin="3" aria-valuemax="13"');
+  expect(fixed).toContain(
+    'aria-valuetext="00:08.0, 5 s hold, 3 s travel. Two Rows: 5 s hold, 3 s travel"',
+  );
+  expect(fixed).toContain("<span>Two Rows: 5 s hold, 3 s travel</span>");
+  const shifting = ends(handles(0, true));
+  expect(shifting).toContain('aria-valuemin="3" aria-valuemax="3600"');
+  expect(shifting).not.toContain("Two Rows: ");
+  // The last formation has no neighbor to trade with.
+  expect(ends(handles(5, false))).toContain('aria-valuemax="3640"');
+  expect(shifting).not.toContain("Snapped");
+  const caught = handles(0, true, true);
+  expect(caught).toContain("Snapped to playhead");
+  expect(caught.match(/caught/g)).toHaveLength(1);
+});
+
+test("both timeline choices announce their state", () => {
+  const states = (ripple: boolean, snap: boolean) =>
+    [
+      ...renderToStaticMarkup(
+        createElement(BoundaryModes, {
+          modes: { ripple, snap },
+          toggle: none,
+          draft: null,
+        }),
+      ).matchAll(/aria-label="([^"]+)" aria-pressed="(\w+)"/g),
+    ].map((m) => [m[1], m[2]]);
+  expect(states(true, false)).toEqual([
+    ["Shift later formations", "true"],
+    ["Snap to playhead", "false"],
+  ]);
+  expect(states(false, true).map((s) => s[1])).toEqual(["false", "true"]);
 });

@@ -150,7 +150,7 @@ function Sidebar() {
             <span>
               <b>{f.name}</b>
               <em>
-                {clock(start(i, data))} · {f.duration}s
+                {clock(start(i, data))} · {Number(f.duration.toFixed(2))}s
               </em>
             </span>
           </Button>

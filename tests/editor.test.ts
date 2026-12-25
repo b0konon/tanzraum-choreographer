@@ -8,6 +8,7 @@ import {
   listProjects,
   select,
   seek,
+  set,
   start,
 } from "../src/editor";
 import { library } from "../src/storage";
@@ -44,4 +45,36 @@ test("selection follows time and clamps at either end", () => {
   seek(500);
   expect(get().time).toBe(48);
   expect(get().index).toBe(5);
+});
+
+test("boundary history follows the beat across formations and ordinary edits select starts", () => {
+  seek(10.37);
+  edit((d) => { d.forms[0].duration = 11; }, "playhead");
+  expect(get()).toMatchObject({ time: 10.37, index: 0 });
+  edit((d) => { d.forms[0].name = "Opening"; }, 2);
+  expect(get()).toMatchObject({ time: 19, index: 2 });
+  historyStep();
+  expect(get()).toMatchObject({ time: 0, index: 0 });
+  historyStep();
+  expect(get()).toMatchObject({ time: 10.37, index: 1 });
+  historyStep(true);
+  expect(get()).toMatchObject({ time: 10.37, index: 0 });
+  historyStep(true);
+  expect(get()).toMatchObject({ time: 19, index: 2 });
+});
+
+test("boundary history clamps to the restored routine or longer audio", () => {
+  seek(47.375);
+  edit((d) => { d.forms[5].duration = 3; }, "playhead");
+  expect(get()).toMatchObject({ time: 43, index: 5 });
+  historyStep();
+  expect(get()).toMatchObject({ time: 47.375, index: 5 });
+  set({ duration: 46 });
+  historyStep(true);
+  expect(get()).toMatchObject({ time: 46, index: 5 });
+  historyStep();
+  set({ duration: 45 });
+  historyStep(true);
+  expect(get()).toMatchObject({ time: 45, index: 5 });
+  set({ duration: 0 });
 });

@@ -17,9 +17,10 @@ export type Panel =
   | number
   | null;
 type Snapshot = { data: Routine; index: number };
+type HistoryEntry = Snapshot & { time?: number };
 type State = Snapshot & {
-  past: Snapshot[];
-  future: Snapshot[];
+  past: HistoryEntry[];
+  future: HistoryEntry[];
   track: File | null;
   status: string;
   panel: Panel;
@@ -54,8 +55,9 @@ export const useEditor = create<State>(() => ({
 export const { setState: set, getState: get } = useEditor;
 export const start = (i: number, data = get().data) =>
   data.forms.slice(0, i).reduce((a, f) => a + f.duration, 0);
-export const end = () =>
-  Math.max(start(get().data.forms.length), get().duration);
+const rangeEnd = (data: Routine) =>
+  Math.max(start(data.forms.length, data), get().duration);
+export const end = () => rangeEnd(get().data);
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 export const clock = (t: number) =>
@@ -68,14 +70,16 @@ export function fineClock(time: number, digits = 1) {
     fraction = String(units % scale).padStart(digits, "0");
   return clock(Math.floor(units / scale)) + (digits ? "." + fraction : "");
 }
-export function seek(t: number) {
-  const { data } = get(),
-    time = clamp(t, 0, end());
+function position(data: Routine, t: number) {
+  const time = clamp(t, 0, rangeEnd(data));
   let index = 0,
     edge = data.forms[0].duration;
   while (index < data.forms.length - 1 && time >= edge - 1e-8)
     edge += data.forms[++index].duration;
-  set({ time, index });
+  return { time, index };
+}
+export function seek(t: number) {
+  set(position(get().data, t));
 }
 export function select(i: number) {
   set({ playing: false });
@@ -116,27 +120,33 @@ function save() {
     }
   });
 }
-function snapshot() {
+function snapshot(time?: number): HistoryEntry {
   const { data, index } = get();
-  return { data, index };
+  return { data, index, time };
 }
-function apply(state: Snapshot, past: Snapshot[], future: Snapshot[]) {
+function apply(
+  { data, index, time }: HistoryEntry,
+  past: HistoryEntry[],
+  future: HistoryEntry[],
+) {
   set({
-    ...state,
+    data,
+    ...(time === undefined
+      ? { index, time: start(index, data) }
+      : position(data, time)),
     past,
     future,
     playing: false,
     panel: null,
-    time: start(state.index, state.data),
     highlight: [],
   });
   save();
 }
 export function edit(
   change: (draft: Routine, i: number) => void,
-  index = get().index,
+  index: number | "playhead" = get().index,
 ) {
-  const old = snapshot(),
+  const old = snapshot(index === "playhead" ? get().time : undefined),
     data = structuredClone(old.data);
   // A duplicate inherits the outgoing move. Changed destinations start
   // with straight paths and full travel for everyone.
@@ -151,7 +161,9 @@ export function edit(
     }
   });
   apply(
-    { data, index: clamp(index, 0, data.forms.length - 1) },
+    index === "playhead"
+      ? { ...old, data }
+      : { data, index: clamp(index, 0, data.forms.length - 1) },
     [...get().past.slice(-79), old],
     [],
   );
@@ -159,12 +171,15 @@ export function edit(
 export function historyStep(redo = false) {
   const { past, future } = get(),
     source = redo ? future : past;
-  if (source.length)
-    apply(
-      source[source.length - 1],
-      redo ? [...past, snapshot()] : past.slice(0, -1),
-      redo ? future.slice(0, -1) : [...future, snapshot()],
-    );
+  const target = source[source.length - 1];
+  if (!target) return;
+  // Only boundary edits carry the absolute playhead in both directions.
+  const current = snapshot(target.time);
+  apply(
+    target,
+    redo ? [...past, current] : past.slice(0, -1),
+    redo ? future.slice(0, -1) : [...future, current],
+  );
 }
 export function changeTrack(track: File | null) {
   set({

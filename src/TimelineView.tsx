@@ -25,7 +25,7 @@ import {
 import { planBoundary, type BoundaryKind } from "./boundaries";
 import { BoundaryHandles } from "./BoundaryHandles";
 import type { Formation, Routine } from "./model";
-import { Button } from "./shared";
+import { Button, type SymbolName } from "./shared";
 import {
   clampView,
   fitView,
@@ -40,7 +40,7 @@ import {
 } from "./timeline";
 import "./timeline.css";
 
-const palette = [
+export const palette = [
   ["#e3dbff", "#5530b3"],
   ["#c9efeb", "#166c68"],
   ["#ffe1c1", "#945015"],
@@ -57,6 +57,8 @@ const rulerHeight = 28;
 // the edge. Widening a fitted view covers more time, so it goes slower.
 const slidePull = 10,
   widenPull = 4;
+// Pixels between a dragged boundary and the playhead that make it snap.
+const snapReach = 8;
 
 /** Keeps the time that was under `from` under `to` while zooming. */
 export function pinchView(
@@ -84,6 +86,22 @@ export function revealView(
   return clampView({ ...view, start: time - lead * view.span }, total);
 }
 
+/** The view for editing a boundary, with the playhead beside it if both fit. */
+export function besideView(
+  view: Viewport,
+  total: number,
+  boundary: number,
+  time: number,
+) {
+  const x = place(view, boundary);
+  if (x >= 0 && x <= 1) return null;
+  const middle =
+    Math.abs(boundary - time) <= 0.8 * view.span
+      ? (boundary + time) / 2
+      : boundary;
+  return clampView({ ...view, start: middle - view.span / 2 }, total);
+}
+
 /** A formation end or travel start being moved, before it is saved. */
 type Draft = {
   data: Routine;
@@ -109,6 +127,27 @@ export function pullView(
     : { start: Math.max(0, view.start + shift), span: view.span };
 }
 
+/**
+ * How near the playhead a dragged boundary snaps, in seconds, or undefined to
+ * leave it alone. A playhead out of view or passed while sliding never catches.
+ */
+export function snapWithin(
+  view: Viewport,
+  width: number,
+  time: number,
+  sliding: boolean,
+) {
+  const x = place(view, time);
+  if (sliding || !(width > 0) || x < -1e-9 || x > 1 + 1e-9) return undefined;
+  return (snapReach / width) * view.span;
+}
+
+/** How dragging a boundary behaves. */
+export type Modes = {
+  ripple: boolean; // Later formations shift along with an end.
+  snap: boolean;
+};
+
 export function useViewport(saved: number) {
   const project = useEditor(activeId),
     track = useEditor((s) => s.track);
@@ -119,9 +158,11 @@ export function useViewport(saved: number) {
     dragging = useRef(false);
   const [draft, setDraft] = useState<Draft | null>(null),
     drafting = useRef(draft);
-  // The formation just adjusted keeps its handles until the playhead moves,
-  // even if its end is now behind the playhead.
+  // A formation picked for its handles, or just adjusted, keeps them until the
+  // playhead moves, even if its end is behind the playhead.
   const [held, hold] = useState<{ data: Routine; index: number } | null>(null);
+  const [modes, setModes] = useState<Modes>({ ripple: true, snap: true }),
+    mode = useRef(modes);
   const total = draft?.total ?? saved;
   const view = useMemo(
     () =>
@@ -166,17 +207,32 @@ export function useViewport(saved: number) {
     drafting.current = null;
     setDraft(null);
   }, []);
-  /** Previews a boundary at a time. `frame` is the view while dragging. */
+  /**
+   * Previews a boundary at a time. While dragging, `frame` is the view and
+   * `tolerance` how many seconds from the playhead it snaps.
+   */
   const adjust = useCallback(
-    (index: number, kind: BoundaryKind, target: number, frame?: Viewport) => {
-      const { data, duration } = get(),
-        plan = planBoundary(data.forms, index, kind, target);
+    (
+      index: number,
+      kind: BoundaryKind,
+      target: number,
+      frame?: Viewport,
+      tolerance?: number,
+    ) => {
+      const { data, duration, time } = get(),
+        { ripple, snap } = mode.current,
+        plan = planBoundary(data.forms, index, kind, target, {
+          ripple,
+          ...(snap && tolerance !== undefined && { playhead: time, tolerance }),
+        });
       if (!plan) return null;
       set({ playing: false });
       const forms = data.forms.map((f, i) =>
         i === index
           ? { ...f, duration: plan.duration, travel: plan.travel }
-          : f,
+          : i === index + 1 && plan.nextDuration !== undefined
+            ? { ...f, duration: plan.nextDuration }
+            : f,
       );
       const total = Math.max(
         forms.reduce((sum, f) => sum + f.duration, 0),
@@ -200,16 +256,16 @@ export function useViewport(saved: number) {
     const { index, plan, view, data } = draft,
       { duration, travel } = data.forms[index];
     if (plan.duration === duration && plan.travel === travel) return;
-    const { time } = get(),
-      zoomed = latest.current;
+    const zoomed = latest.current;
     // Stay at the inspected moment without moving the view to it.
     const busy = dragging.current;
     dragging.current = true;
     edit((d) => {
       d.forms[index].duration = plan.duration;
       d.forms[index].travel = plan.travel;
-    });
-    seek(time);
+      if (plan.nextDuration !== undefined)
+        d.forms[index + 1].duration = plan.nextDuration;
+    }, "playhead");
     dragging.current = busy;
     if (zoomed && view) {
       // A handle released past the edge comes to rest on it.
@@ -218,6 +274,28 @@ export function useViewport(saved: number) {
     }
     hold({ data: get().data, index });
   }, [cancel, show]);
+  /** Gives a formation the handles without moving the playhead to it. */
+  const pick = useCallback(
+    (index: number) => {
+      commit();
+      set({ playing: false });
+      const { data, time } = get();
+      if (!data.forms[index]) return;
+      hold({ data, index });
+      const next = besideView(current(), end(), start(index + 1), time);
+      if (next) move(next);
+    },
+    [commit, current, move],
+  );
+  const toggle = useCallback(
+    (name: keyof Modes) => {
+      // Save a change made with the keyboard the way it was previewed.
+      if (!dragging.current) commit();
+      mode.current = { ...mode.current, [name]: !mode.current[name] };
+      setModes(mode.current);
+    },
+    [commit],
+  );
   useEffect(() => {
     if (!draft) return;
     function keys(e: globalThis.KeyboardEvent) {
@@ -261,9 +339,12 @@ export function useViewport(saved: number) {
     draft,
     drafting,
     held,
+    pick,
     adjust,
     commit,
     cancel,
+    modes,
+    toggle,
   };
 }
 export type Timeline = ReturnType<typeof useViewport>;
@@ -303,6 +384,62 @@ export function ZoomControls({
         symbol="zoom-in"
         onClick={() => zoom(2)}
       />
+    </div>
+  );
+}
+
+const modeHints = {
+  ripple: [
+    "Later formations stay put. Dragging End trades time with the next one.",
+    "Dragging End moves every later formation along.",
+  ],
+  snap: [
+    "Handles move freely past the playhead.",
+    "Handles snap to the playhead when they come close.",
+  ],
+};
+
+/** Choices for the boundary handles, with a short explanation after a tap. */
+export function BoundaryModes({
+  modes,
+  toggle,
+  draft,
+}: Pick<Timeline, "modes" | "toggle" | "draft">) {
+  const [changed, explain] = useState<keyof Modes | null>(null);
+  useEffect(() => {
+    if (!changed) return;
+    const timer = setTimeout(() => explain(null), 3500);
+    return () => clearTimeout(timer);
+  }, [changed, modes]);
+  const button = (
+    name: keyof Modes,
+    text: string,
+    label: string,
+    symbol: SymbolName,
+  ) => (
+    <Button
+      id={name === "ripple" ? "shiftLater" : "snapPlayhead"}
+      title={modeHints[name][Number(modes[name])]}
+      aria-label={label}
+      aria-pressed={modes[name]}
+      symbol={symbol}
+      onClick={() => {
+        toggle(name);
+        explain(name);
+      }}
+    >
+      <span>{text}</span>
+    </Button>
+  );
+  return (
+    <div id="boundaryModes" role="group" aria-label="Formation handles">
+      {button("ripple", "Shift later", "Shift later formations", "list-end")}
+      {button("snap", "Snap", "Snap to playhead", "snap-playhead")}
+      <p role="status">
+        {changed && !draft && (
+          <span>{modeHints[changed][Number(modes[changed])]}</span>
+        )}
+      </p>
     </div>
   );
 }
@@ -480,6 +617,7 @@ function nudge(e: KeyboardEvent) {
 type Gesture = {
   kind: "wait" | "scrub" | "pan" | "pinch" | "adjust";
   boundary?: { index: number; kind: BoundaryKind; time: number };
+  pick?: number; // The formation whose handles a tap asks for.
   scrubs: boolean; // What a one-finger drag does here.
   since: number;
   time: number;
@@ -492,7 +630,7 @@ type Gesture = {
 type Contact = { x: number; y: number };
 
 function usePointers(timeline: Timeline) {
-  const { current, move, dragging, drafting, adjust, commit, cancel } =
+  const { current, move, dragging, drafting, pick, adjust, commit, cancel } =
     timeline;
   const contacts = useRef(new Map<number, Contact>()),
     gesture = useRef<Gesture>(null),
@@ -519,12 +657,13 @@ function usePointers(timeline: Timeline) {
       x = pointer + g.offset / width,
       { index, kind } = g.boundary!,
       target = g.view.start + x * g.view.span,
-      plan = adjust(index, kind, target, g.view),
-      limited = !plan || Math.abs(plan.time - target) > 0.06;
-    // A handle sits beside its line, so the pointer can get there first.
-    g.pull = limited
-      ? 0
-      : Math.min(0, x, pointer) + Math.max(0, x - 1, pointer - 1);
+      // A handle sits beside its line, so the pointer can get there first.
+      past = Math.min(0, x, pointer) + Math.max(0, x - 1, pointer - 1),
+      reach = snapWithin(g.view, width, get().time, !!g.pull && !!past),
+      plan = adjust(index, kind, target, g.view, reach),
+      limited =
+        !plan || plan.snapped || Math.abs(plan.time - target) > 0.06;
+    g.pull = limited ? 0 : past;
   }
   function startDrag(g: Gesture, el: Element) {
     g.kind = "adjust";
@@ -582,6 +721,22 @@ function usePointers(timeline: Timeline) {
           kind,
           time: start(index) + duration - (kind === "travel" ? travel : 0),
         },
+        scrubs: false,
+        since: e.timeStamp,
+        time,
+        playing,
+        offset: 0,
+        view,
+        from,
+      };
+      return;
+    }
+    const step = (e.target as Element).closest<HTMLElement>("[data-pick]");
+    if (step) {
+      // Handled on release, so it can still turn into a pan or a pinch.
+      gesture.current = {
+        kind: "wait",
+        pick: Number(step.dataset.pick),
         scrubs: false,
         since: e.timeStamp,
         time,
@@ -664,7 +819,10 @@ function usePointers(timeline: Timeline) {
       else commit();
     }
     // Tapping a handle changes nothing.
-    if (g.kind === "wait" && !g.boundary && !canceled) scrub(e, 0);
+    if (g.kind === "wait" && !g.boundary && !canceled) {
+      if (g.pick === undefined) scrub(e, 0);
+      else pick(g.pick);
+    }
     dragging.current = false;
   }
   return {
@@ -677,12 +835,15 @@ function usePointers(timeline: Timeline) {
 }
 
 export function TimelineView({ timeline }: { timeline: Timeline }) {
-  const { total, view, current, move, zoom, fit, draft } = timeline;
+  const { total, view, current, move, zoom, fit, draft, held } = timeline;
+  const snapped = !!draft?.plan.snapped;
   const data = useEditor((s) => s.data),
-    index = useEditor((s) => s.index),
+    playhead = useEditor((s) => s.index),
     silent = useEditor((s) => !s.peaks.length);
   const ref = useRef<HTMLDivElement>(null),
     [width, setWidth] = useState(0);
+  // The formation that has the handles. Its block is outlined.
+  const index = draft?.index ?? (held?.data === data ? held.index : playhead);
   const pointers = usePointers(timeline);
   const zoomed = view.span < total - 1e-6;
 
@@ -725,7 +886,9 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
     <div
       id="timeline"
       ref={ref}
-      className={zoomed ? "zoomed" : ""}
+      className={[zoomed && "zoomed", snapped && "snapped"]
+        .filter(Boolean)
+        .join(" ")}
       onKeyDown={(e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === "+" || e.key === "=") zoom(2);
@@ -748,7 +911,7 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
         </div>
       )}
       <LivePlayhead view={view} total={total} />
-      <BoundaryHandles timeline={timeline} width={width} />
+      <BoundaryHandles timeline={timeline} index={index} width={width} />
     </div>
   );
 }

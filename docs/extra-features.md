@@ -36,7 +36,9 @@ The [official tutorials](https://arrangeus.app/tutorials/) document the followin
 
 ## Already in the baseline
 
-Stage and grid setup, dancer names and styling, offstage starts, copying formations, swaps, group rotation, presets, animated and curved routes, music sync, waveform zooming and scrubbing, resizing hold and travel blocks on the timeline, slow playback, formation notes and editable file sharing all appeared in the original comparison. This list describes overlap in scope, not full parity. For example, the original review confirms offstage starts but does not detail how ArrangeUs handles subsequent entrances and exits.
+Stage and grid setup, dancer names and styling, offstage starts, copying formations, swaps, group rotation, presets, animated and curved routes, music sync, waveform zooming and scrubbing, resizing hold and travel blocks on the timeline, choosing whether an edit moves later cues or leaves them anchored, slow playback, formation notes and editable file sharing all appeared in the original comparison. This list describes overlap in scope, not full parity. For example, the original review confirms offstage starts but does not detail how ArrangeUs handles subsequent entrances and exits.
+
+Tanzraum's **Shift later** choice covers the anchored case for formation ends. Handles also **Snap** to the playhead. The original review doesn't mention an equivalent, so ArrangeUs coverage of that is **unverified** and it isn't counted as an extra.
 
 ## Ideas awaiting feedback
 

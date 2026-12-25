@@ -1,31 +1,49 @@
-import type { ComponentProps } from "react";
-import type { BoundaryKind } from "./boundaries";
+import type { ComponentProps, CSSProperties } from "react";
+import { flushSync } from "react-dom";
+import { planBoundary, type BoundaryKind } from "./boundaries";
 import { clamp, end, fineClock, get, start, useEditor } from "./editor";
 import type { Formation } from "./model";
 import { percent, place, type Viewport } from "./timeline";
 import { seconds } from "./timingEditing";
-import { nudged, revealView, type Timeline } from "./TimelineView";
+import { nudged, palette, revealView, type Timeline } from "./TimelineView";
+import { Icon } from "./shared";
 import "./boundaries.css";
 
 // Wide enough for a finger. Matches the width in boundaries.css.
 export const gripWidth = 56;
+// The buttons at either end that hand the handles to a neighbor.
+const stepWidth = 44;
+
+/** Snapped cues can fall between tenths, so those show their hundredths. */
+export function cueClock(time: number) {
+  const hundredths = Math.round(time * 100);
+  return fineClock(hundredths / 100, hundredths % 10 ? 2 : 1);
+}
 
 /**
  * Left edges of the two handles, in pixels. Travel hangs to the left of its
  * line and the end to the right, so they stay apart even without travel time.
+ * `before` and `after` are pixels to keep free at the edges.
  */
-export function gripPlaces(width: number, ends: number, travel?: number) {
-  if (travel === undefined) return { end: clamp(ends, 0, width - gripWidth) };
+export function gripPlaces(
+  width: number,
+  ends: number,
+  travel?: number,
+  before = 0,
+  after = 0,
+) {
+  const last = width - after - gripWidth;
+  if (travel === undefined) return { end: clamp(ends, before, last) };
   // Out of view, a handle takes no room from the other one.
   const paired = ends >= 0 && ends <= width && travel >= 0 && travel <= width;
   const left = clamp(
     travel - gripWidth,
-    0,
-    width - gripWidth * (paired ? 2 : 1),
+    before,
+    paired ? last - gripWidth : last,
   );
   return {
     travel: left,
-    end: clamp(ends, paired ? left + gripWidth : 0, width - gripWidth),
+    end: clamp(ends, paired ? left + gripWidth : before, last),
   };
 }
 
@@ -36,14 +54,20 @@ export function Handles({
   view,
   width,
   dragged,
+  ripple = true,
+  snapped = false,
   grip,
+  pick,
 }: {
   forms: Formation[];
   index: number;
   view: Viewport;
   width: number;
   dragged?: BoundaryKind;
+  ripple?: boolean;
+  snapped?: boolean; // The dragged boundary sits on the playhead.
   grip?: (kind: BoundaryKind, time: number) => GripProps;
+  pick?: (index: number) => void; // Without a pointer. Those use data-pick.
 }) {
   const f = forms[index],
     next = forms[index + 1],
@@ -54,6 +78,8 @@ export function Handles({
     width,
     place(view, ends) * width,
     next && place(view, leaves) * width,
+    index > 0 ? stepWidth : 0,
+    next ? stepWidth : 0,
   );
   // At the right edge the end handle has to sit on the left of its line.
   const flipped = lefts.end + gripWidth / 2 < place(view, ends) * width;
@@ -61,11 +87,21 @@ export function Handles({
     const x = place(view, time);
     return x > -1e-9 && x < 1 + 1e-9;
   };
-  const shortest = Math.max(0.1, next ? f.travel : 0);
-  const hold = next ? f.duration - f.travel : f.duration,
-    spans = next
-      ? `${seconds(hold)} hold, ${seconds(f.travel)} travel`
-      : `${seconds(hold)} hold`;
+  // How far a boundary can go. The target is out of reach on purpose.
+  const limit = (kind: BoundaryKind, way: -1 | 1) =>
+    Number(
+      (
+        planBoundary(forms, index, kind, way * 1e9, { ripple })?.time ?? ends
+      ).toFixed(2),
+    );
+  const spansOf = (i: number) => {
+    const { duration, travel } = forms[i];
+    return i < forms.length - 1
+      ? `${seconds(duration - travel)} hold, ${seconds(travel)} travel`
+      : `${seconds(duration)} hold`;
+  };
+  const spans = spansOf(index),
+    traded = next && !ripple && spansOf(index + 1);
   const handle = (kind: BoundaryKind) => {
     const time = kind === "end" ? ends : leaves,
       shown = visible(time) || dragged === kind;
@@ -77,7 +113,8 @@ export function Handles({
         className={
           "edgeGrip" +
           (shown ? "" : " away") +
-          (kind === "end" && flipped ? " flipped" : "")
+          (kind === "end" && flipped ? " flipped" : "") +
+          (snapped && dragged === kind ? " caught" : "")
         }
         data-boundary={kind}
         data-index={index}
@@ -91,14 +128,49 @@ export function Handles({
             ? `When ${f.name} ends`
             : `When travel to ${next.name} starts`
         }
-        aria-valuemin={Number((kind === "end" ? from + shortest : from).toFixed(2))}
-        aria-valuemax={Number((kind === "end" ? from + 3600 : ends).toFixed(2))}
+        aria-valuemin={limit(kind, -1)}
+        aria-valuemax={limit(kind, 1)}
         aria-valuenow={Number(time.toFixed(2))}
-        aria-valuetext={`${fineClock(time)}, ${spans}`}
+        aria-valuetext={
+          `${cueClock(time)}, ${spans}` +
+          (kind === "end" && traded ? `. ${next.name}: ${traded}` : "")
+        }
         style={{ left: lefts[kind] }}
         {...grip?.(kind, time)}
       >
         {kind === "end" ? "End" : "Travel"}
+      </button>
+    );
+  };
+  const step = (way: -1 | 1) => {
+    const i = index + way,
+      name = `Show handles for ${forms[i].name}`,
+      [background, text] = palette[i % palette.length];
+    return (
+      <button
+        type="button"
+        id={way < 0 ? "handlesBefore" : "handlesAfter"}
+        className="edgeStep"
+        data-pick={i}
+        title={name}
+        aria-label={name}
+        style={
+          { "--block-bg": background, "--block-text": text } as CSSProperties
+        }
+        // The timeline handles pointers, so this leaves their clicks alone.
+        // Assistive tools click without a count.
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (!e.repeat) pick?.(i);
+        }}
+        onClick={(e) => {
+          if (!e.detail) pick?.(i);
+        }}
+      >
+        {way < 0 && <Icon name="chevron-left" />}
+        {String(i + 1).padStart(2, "0")}
+        {way > 0 && <Icon name="chevron-right" />}
       </button>
     );
   };
@@ -111,39 +183,46 @@ export function Handles({
       {visible(ends) && (
         <i className="stem" style={{ left: percent(place(view, ends)) }} />
       )}
+      {index > 0 && step(-1)}
       {next && handle("travel")}
       {handle("end")}
+      {next && step(1)}
       {dragged && (
         <div
           id="edgeReadout"
           aria-hidden
           style={{
-            left: `clamp(110px, ${percent(place(view, at))}, 100% - 110px)`,
+            left: `clamp(120px, ${percent(place(view, at))}, 100% - 120px)`,
           }}
         >
           <b>
-            {dragged === "end" ? "Ends" : "Travel starts"} {fineClock(at)}
+            {dragged === "end" ? "Ends" : "Travel starts"} {cueClock(at)}
           </b>
-          {spans}
+          <span>{spans}</span>
+          {dragged === "end" && traded && (
+            <span>
+              {next.name}: {traded}
+            </span>
+          )}
+          {snapped && <em>Snapped to playhead</em>}
         </div>
       )}
     </div>
   );
 }
 
-/** Handles for the formation at the playhead, with keyboard control. */
+/** Handles for one formation, with keyboard control. */
 export function BoundaryHandles({
   timeline,
+  index,
   width,
 }: {
   timeline: Timeline;
+  index: number;
   width: number;
 }) {
-  const { view, draft, drafting, held, dragging, current, move } = timeline;
-  const data = useEditor((s) => s.data),
-    playhead = useEditor((s) => s.index);
-  const index =
-    draft?.index ?? (held?.data === data ? held.index : playhead);
+  const { view, draft, drafting, dragging, current, move, modes } = timeline;
+  const data = useEditor((s) => s.data);
 
   function grip(kind: BoundaryKind, time: number): GripProps {
     // A pointer drag commits on release instead.
@@ -163,9 +242,13 @@ export function BoundaryHandles({
         const from = start(index);
         if (e.key === "Home") target = from;
         else if (e.key === "End") {
-          // An end has no useful maximum.
-          if (kind === "end") return;
-          target = from + get().data.forms[index].duration;
+          const { forms } = get().data;
+          target = from + forms[index].duration;
+          if (kind === "end") {
+            // An end that shifts the rest along has no useful maximum.
+            if (modes.ripple || !forms[index + 1]) return;
+            target += forms[index + 1].duration;
+          }
         }
         timeline.adjust(index, kind, target);
       },
@@ -182,6 +265,11 @@ export function BoundaryHandles({
       },
     };
   }
+  /** Focus moves on to the handles, which also announces them. */
+  function pick(i: number) {
+    flushSync(() => timeline.pick(i));
+    document.getElementById("formationEnd")?.focus();
+  }
   return (
     <Handles
       forms={draft?.forms ?? data.forms}
@@ -189,7 +277,10 @@ export function BoundaryHandles({
       view={view}
       width={width}
       dragged={draft?.kind}
+      ripple={modes.ripple}
+      snapped={draft?.plan.snapped}
       grip={grip}
+      pick={pick}
     />
   );
 }

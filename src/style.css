@@ -509,6 +509,34 @@ label {
   font-size: 13px;
   font-weight: 550;
 }
+.stepper {
+  display: flex;
+  margin-top: 5px;
+  border: 1px solid var(--input-edge);
+  border-radius: 9px;
+  background: field;
+}
+.stepper button {
+  flex: none;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  color: var(--accent);
+}
+.stepper input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 2px;
+  border: none;
+  background: none;
+  text-align: center;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button {
+  display: none;
+}
 #submit {
   width: 100%;
 }
