@@ -102,7 +102,7 @@ const dock = (form: Formation, next: Formation, side: "left" | "right", moving =
       form,
       next,
       dancers: sample().dancers,
-      moving,
+      entered: () => moving,
       chosen: [0],
       disabled: false,
       onPick: none,

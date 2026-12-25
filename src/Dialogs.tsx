@@ -119,6 +119,8 @@ function Quality({ findings }: { findings: Report }) {
                   : ""}
               </strong>
               {group.map(({ kind, distance, t, i: a, j: b }, k) => {
+                const timing = f.timings?.[a];
+                const seconds = f.travel * (timing ? timing[1] - timing[0] : 1);
                 const offset =
                   kind === "spacing" || !f.travel
                     ? 0
@@ -145,8 +147,8 @@ function Quality({ findings }: { findings: Report }) {
                           ? " & " + data.dancers[b].name
                           : ""} ·{" "}
                         {kind === "speed"
-                          ? f.travel
-                            ? (distance / f.travel).toFixed(2) + " m/s"
+                          ? seconds
+                            ? (distance / seconds).toFixed(2) + " m/s"
                             : "No travel time"
                           : kind === "spacing"
                             ? "Tight spacing"
@@ -155,7 +157,7 @@ function Quality({ findings }: { findings: Report }) {
                       <em>
                         {meters(distance)}{" "}
                         {kind === "speed"
-                          ? `in ${f.travel} s. Allow at least ${needed(distance, stage)} s.`
+                          ? `in ${Number(seconds.toPrecision(6))} s. Allow at least ${needed(distance, stage)} s.`
                           : kind === "spacing"
                             ? "apart in this formation."
                             : `apart ${(t * f.travel).toFixed(2)} s into travel.`}
@@ -582,6 +584,7 @@ export function Dialogs({ findings }: { findings: Report }) {
                   f.wings?.push(null);
                   f.locked?.push(false);
                   f.facing?.push(null);
+                  f.timings?.push(null);
                   f.controls?.push(null);
                 });
             })

@@ -179,7 +179,12 @@ export function WingPicker({ form, ids, disabled }: {
   );
 }
 
-export function useSelection(form: Formation, stage: Stage, snap: number) {
+export function useSelection(
+  form: Formation,
+  stage: Stage,
+  snap: number,
+  onTiming: (i: number) => void,
+) {
   const { points } = form;
   const [transform, change] = useState<Transform | null>(null);
   const [ids, choose] = useState<number[] | null>(null);
@@ -429,6 +434,19 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
             onClick={() => edit((d, i) => setWing(d.forms[i], waiting, null))}
           >
             Return
+          </Button>
+        )}
+        {selected.length === 1 && (
+          <Button
+            id="dancerTiming"
+            title="Set when this dancer moves"
+            disabled={!!drag}
+            onClick={() => {
+              exit();
+              onTiming(selected[0]);
+            }}
+          >
+            Timing
           </Button>
         )}
         {free.length >= 2 && (

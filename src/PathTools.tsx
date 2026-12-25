@@ -12,10 +12,13 @@ import { bendThrough, holds, setControl } from "./pathEditing";
 import { pathPoint } from "./paths";
 import { staysOff } from "./selection";
 import { stagePoints } from "./wings";
+import { TimingBar, useTiming } from "./TimingTools";
+import { seconds } from "./timingEditing";
 import { Button, meters } from "./shared";
 import "./paths.css";
 
 type Controls = Formation["controls"];
+type Timings = Formation["timings"];
 type Dancers = Routine["dancers"];
 // An uncommitted curve. Keyboard adjustments have no pointer.
 type Draft = {
@@ -69,6 +72,7 @@ export function PathBar({
   form,
   next,
   controls,
+  timings,
   points,
   dancers,
   stage,
@@ -81,6 +85,7 @@ export function PathBar({
   form: Formation;
   next?: Formation;
   controls: Controls;
+  timings?: Timings;
   points: Point[]; // Including wing positions.
   dancers: Dancers;
   stage: Stage;
@@ -93,7 +98,7 @@ export function PathBar({
   const control = controls?.[who],
     targets = next && stagePoints(next);
   let status;
-  if (!next || !targets) status = "Last formation. There is no move to curve.";
+  if (!next || !targets) status = "Last formation. There is no move to adjust.";
   else if (!form.travel)
     status = (
       <>
@@ -113,17 +118,25 @@ export function PathBar({
       stage,
       [control ?? null],
     );
-    const speed = max / form.travel;
+    const [start, end] = timings?.[who] ?? [0, 1],
+      time = form.travel * (end - start),
+      speed = max / time;
     status = (
       <>
         {!control && "Drag the handle to curve · "}
-        {meters(max)} ·{" "}
+        {meters(max)} in {seconds(time)} ·{" "}
         <span className={speed > stage.speed + 1e-8 ? "warn" : ""}>
           {speed.toFixed(2)} m/s
         </span>
       </>
     );
   }
+  const note = (i: number) => {
+    if (next && staysOff(form, next, i)) return " (offstage)";
+    const notes = [controls?.[i] && "curved", timings?.[i] && "timed"];
+    const text = notes.filter(Boolean).join(", ");
+    return text && ` (${text})`;
+  };
   return (
     <div className="pathBar" role="group" aria-label="Path tools">
       <label
@@ -145,12 +158,7 @@ export function PathBar({
         >
           {dancers.map((d, i) => (
             <option key={i} value={i}>
-              {d.name}
-              {next && staysOff(form, next, i)
-                ? " (offstage)"
-                : controls?.[i]
-                  ? " (curved)"
-                  : ""}
+              {d.name + note(i)}
             </option>
           ))}
         </select>
@@ -191,6 +199,7 @@ export function usePathTools({
   points,
   dancers,
   stage,
+  progress,
   blocked,
 }: {
   form: Formation;
@@ -198,6 +207,7 @@ export function usePathTools({
   points: Point[]; // Including wing positions and a selection preview.
   dancers: Dancers;
   stage: Stage;
+  progress: number; // Through the travel time.
   blocked: boolean; // The selection tools own the stage.
 }) {
   const [mode, setMode] = useState(false),
@@ -211,6 +221,7 @@ export function usePathTools({
   const from = points[who],
     targets = next && stagePoints(next),
     to = targets?.[who];
+  const timing = useTiming({ form, next, who, active });
   useEffect(() => {
     setDraft(null);
   }, [form, playing]);
@@ -222,11 +233,12 @@ export function usePathTools({
     function keys(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
       if (draft) setDraft(null);
+      else if (timing.editing) timing.cancel();
       else setMode(false);
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [active, panel, draft]);
+  }, [active, panel, draft, timing.editing]);
 
   let controls = next && form.controls;
   if (draft) {
@@ -247,18 +259,17 @@ export function usePathTools({
   }
   function choose(i: number) {
     setDraft(null);
+    timing.cancel();
     pick(i);
   }
 
-  let handle = null;
-  if (
-    active &&
-    !playing &&
-    to &&
-    form.travel &&
+  const travels =
+    !!to &&
+    form.travel > 0 &&
     !staysOff(form, next, who) &&
-    (control || draft || !holds(from, to))
-  ) {
+    (!!control || !!draft || !holds(from, to));
+  let handle = null;
+  if (active && !playing && travels) {
     const middle = pathPoint(from, to, control, 0.5);
     const at = (e: PointerEvent<HTMLButtonElement>): Point => {
       const r = e.currentTarget.parentElement!.getBoundingClientRect();
@@ -356,9 +367,11 @@ export function usePathTools({
     active,
     who,
     controls,
+    timings: timing.timings,
     handle,
     pick: choose,
-    enter: () => {
+    // Optionally for one dancer, whether or not they have a move.
+    enter: (chosen?: number) => {
       const { highlight } = get();
       const moves = (i: number) =>
         targets &&
@@ -367,21 +380,35 @@ export function usePathTools({
         !holds(points[i], targets[i]);
       // Start with a dancer from the inspected warning, or keep the last one.
       const first = [...highlight, who, ...points.keys()].find(moves);
-      pick(first ?? who);
+      pick(chosen ?? first ?? who);
       set({ paths: true, playing: false, highlight: [] });
       setMode(true);
     },
     toolbar: active ? (
-      <PathBar
-        {...{ form, next, controls, points, dancers, stage, who }}
-        onPick={choose}
-        onReset={() => commit(null)}
-        onHide={() => {
-          setMode(false);
-          set({ paths: false });
-        }}
-        onDone={() => setMode(false)}
-      />
+      <div className="moveTools">
+        <PathBar
+          {...{ form, next, controls, points, dancers, stage, who }}
+          timings={timing.timings}
+          onPick={choose}
+          onReset={() => commit(null)}
+          onHide={() => {
+            setMode(false);
+            set({ paths: false });
+          }}
+          onDone={() => setMode(false)}
+        />
+        <TimingBar
+          name={dancers[who].name}
+          color={dancers[who].color}
+          travel={form.travel}
+          timing={timing.timing}
+          progress={progress}
+          disabled={!travels}
+          resettable={!!next && !!form.timings?.[who]}
+          grip={timing.grip}
+          onReset={timing.reset}
+        />
+      </div>
     ) : null,
   };
 }

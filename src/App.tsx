@@ -28,6 +28,7 @@ import { GhostControl, GhostLayer, GhostLegend } from "./GhostPositions";
 import { ghostFrames, type GhostMode } from "./ghosts";
 import { PathLayer, usePathTools } from "./PathTools";
 import { pathPoint } from "./paths";
+import { moveProgress } from "./timing";
 import { Transport, togglePlay } from "./Transport";
 import { Dialogs } from "./Dialogs";
 
@@ -201,6 +202,7 @@ function Stage() {
           form.travel,
           stageSettings(data),
           form.controls,
+          form.timings,
         ).issues;
       }),
     [data],
@@ -212,7 +214,9 @@ function Stage() {
     () => ghostFrames(data.forms, index, playing ? "off" : ghostMode),
     [data.forms, index, playing, ghostMode],
   );
-  const selection = useSelection(f, stage, snap ? step : 0);
+  const selection = useSelection(f, stage, snap ? step : 0, (i) =>
+    pathing.enter(i),
+  );
   const points = stagePoints({ ...f, points: selection.preview }),
     targets = next && stagePoints(next);
   // Once a routine uses the wings, keep their docks so the stage stays put
@@ -224,15 +228,17 @@ function Stage() {
     points,
     dancers: data.dancers,
     stage,
+    progress,
     blocked: selection.active,
   });
+  const traveled = (i: number) => moveProgress(progress, pathing.timings?.[i]);
   const dock = (side: "left" | "right") => (
     <WingDock
       side={side}
       form={f}
       next={next}
       dancers={data.dancers}
-      moving={progress > 0}
+      entered={(i) => traveled(i) > 0}
       chosen={
         pathing.active
           ? [pathing.who]
@@ -304,13 +310,13 @@ function Stage() {
               />
               <Button
                 id="paths"
-                title="Show and curve paths to next formation"
-                aria-label="Paths"
+                title="Curve paths and set when each dancer moves"
+                aria-label="Paths and timing"
                 className={paths ? "active" : ""}
                 symbol="route"
-                onClick={pathing.enter}
+                onClick={() => pathing.enter()}
               >
-                <span>Paths</span>
+                <span>Paths & timing</span>
               </Button>
               <Button
                 id="focusMode"
@@ -367,15 +373,18 @@ function Stage() {
                 {selection.box}
                 <div id="people">
                   {data.dancers.map((d, i) => {
+                    const t = traveled(i);
                     // Waiting dancers appear in a dock until they move on.
-                    if (f.wings?.[i] && (!progress || staysOff(f, next, i)))
+                    if (f.wings?.[i] && (!t || staysOff(f, next, i)))
                       return null;
+                    // An early exit ends in the wing.
+                    if (t === 1 && next?.wings?.[i]) return null;
                     const from = points[i],
                       [x, y] = pathPoint(
                         from,
                         targets?.[i] ?? from,
                         pathing.controls?.[i],
-                        progress,
+                        t,
                       ),
                       facing = f.facing?.[i];
                     return (

@@ -105,7 +105,7 @@
 #paths {
   font-size: 13px;
 }
-@media (max-width: 1200px) {
+@media (max-width: 1000px) {
   #paths span {
     display: none;
   }

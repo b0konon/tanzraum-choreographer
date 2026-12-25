@@ -132,15 +132,17 @@ export function edit(
 ) {
   const old = snapshot(),
     data = structuredClone(old.data);
-  // A curve belongs to a particular pair of adjacent formations. A duplicate
-  // inherits the original move, while the move into the duplicate is straight.
+  // A duplicate inherits the outgoing move. Changed destinations start
+  // with straight paths and full travel for everyone.
   const destinations = new Map(
     data.forms.map((form, i) => [form, data.forms[i + 1]]),
   );
   change(data, old.index);
   data.forms.forEach((form, i) => {
-    if (destinations.has(form) && destinations.get(form) !== data.forms[i + 1])
+    if (destinations.has(form) && destinations.get(form) !== data.forms[i + 1]) {
       delete form.controls;
+      delete form.timings;
+    }
   });
   apply(
     { data, index: clamp(index, 0, data.forms.length - 1) },

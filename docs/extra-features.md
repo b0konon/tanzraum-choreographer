@@ -10,6 +10,7 @@ Compare against the **Documented ArrangeUs behavior** column in the [original fe
 | Formation suggestions | Assign dancers to preset positions to reduce travel, then rank options by warnings, distinctness and distance. | Live |
 | Routine checks | Set minimum spacing and maximum average speed. Jump to tight formations, close passes or trips that exceed the speed setting. | Live |
 | Curved route measurements | See length and average speed while bending a path. Check when two dancers actually come close during simultaneous movement. | Live |
+| Individual move timing | Set when each dancer leaves and arrives within the travel time, including wing entrances and exits. Average speed and close-pass checks follow those times. The baseline describes timed blocks for holds and travel. Whether ArrangeUs can time dancers separately within one move is **unverified**. | Live |
 | Projects with audio | Optionally include the original audio in an editable project so the recipient has the same cut. The original ArrangeUs workflow required reattaching it. | Live |
 | Wing-aware checks and suggestions | Exclude waiting dancers from suggested shapes. Check full entrance and exit distance and only flag close passes while both dancers are onstage. | Live with the offstage editor |
 
@@ -38,7 +39,7 @@ Stage and grid setup, dancer names and styling, offstage starts, copying formati
 
 ## Ideas awaiting feedback
 
-Keep timed cues for individuals or groups, dancer-specific rehearsal views, alternate casts, dated rehearsal sheets and manual count markers separate from shipped features. The choreographer's original unmet need still needs confirmation. Music analysis and cloud sync remain deferred.
+Individual move timing covers when someone travels, not what they do. Keep timed step cues for individuals or groups, dancer-specific rehearsal views, alternate casts, dated rehearsal sheets and manual count markers separate from shipped features. The choreographer's original unmet need still needs confirmation. Music analysis and cloud sync remain deferred.
 
 ## Keeping this current
 

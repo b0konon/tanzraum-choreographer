@@ -1,3 +1,4 @@
+import { validTiming } from "./timing";
 import Dexie from "dexie";
 import * as zip from "fflate";
 import { directions, type Routine, type Row, type Project } from "./model";
@@ -148,6 +149,10 @@ export function validateRoutine(p: Routine) {
           (Array.isArray(f.facing) &&
             f.facing.length === f.points.length &&
             f.facing.every((v) => v === null || directions.includes(v)))) &&
+        (f.timings === undefined ||
+          (Array.isArray(f.timings) &&
+            f.timings.length === f.points.length &&
+            f.timings.every((v) => v === null || validTiming(v)))) &&
         (f.controls === undefined ||
           (Array.isArray(f.controls) &&
             f.controls.length === f.points.length &&

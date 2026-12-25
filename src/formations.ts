@@ -1,5 +1,6 @@
+import { moveProgress } from "./timing";
 import { closestPass, motion, pathLength } from "./paths";
-import type { Point, Stage, Formation } from "./model";
+import type { Point, Stage, Formation, MoveTiming } from "./model";
 type Layout = { name: string; points: Point[] };
 type Issue = {
   kind: "speed" | "spacing" | "collision";
@@ -225,14 +226,52 @@ function segment(p: Motion, start: number, end: number) {
   };
 }
 
-// Both dancers travel over the same time interval. Minimize their relative
-// distance continuously so paths crossed at different times do not trigger it.
+type Move = { path: Motion; timing: MoveTiming; start: number; end: number };
+
+function during(move: Move, start: number, end: number) {
+  return segment(
+    move.path,
+    moveProgress(start, move.timing),
+    moveProgress(end, move.timing),
+  );
+}
+
+// Between consecutive starts and finishes each path is quadratic or still.
+// Include the boundaries themselves, where a minimum need not be smooth.
+function closestOnstage(a: Move, b: Move, start: number, end: number) {
+  const cuts = [...a.timing, ...b.timing]
+    .filter((t) => start < t && t < end)
+    .sort((x, y) => x - y);
+  let best = { t: start, distance: Infinity };
+  let lo = start;
+  let final = Infinity;
+  for (const hi of [...cuts, end]) {
+    const p = during(a, lo, hi);
+    const q = during(b, lo, hi);
+    const initial = Math.hypot(p.x - q.x, p.y - q.y);
+    if (initial < best.distance) best = { t: lo, distance: initial };
+    const pass = closestPass(p, q);
+    if (pass.distance < best.distance)
+      best = { t: lo + (hi - lo) * pass.t, distance: pass.distance };
+    if (hi === end) {
+      final = Math.hypot(
+        p.x - q.x + (p.vx - q.vx) + (p.ax - q.ax),
+        p.y - q.y + (p.vy - q.vy) + (p.ay - q.ay),
+      );
+      if (final < best.distance) best = { t: hi, distance: final };
+    }
+    lo = hi;
+  }
+  return { ...best, final };
+}
+
 export function inspectMove(
   points: Point[],
   next: Point[] | null | undefined,
   seconds: number,
   stage: Stage,
   controls?: Formation["controls"],
+  timings?: Formation["timings"],
 ) {
   const issues: Issue[] = [];
   let max = 0,
@@ -249,12 +288,17 @@ export function inspectMove(
     const distance = pathLength(path);
     total += distance;
     max = Math.max(max, distance);
-    if (distance > seconds * stage.speed + 1e-8)
-      issues.push({ kind: "speed", i, distance, t: 0 });
+    const timing: MoveTiming = timings?.[i] ?? [0, 1];
+    const span = timing[1] - timing[0];
+    if (distance > seconds * span * stage.speed + 1e-8)
+      issues.push({ kind: "speed", i, distance, t: timing[0] });
+    const edge = (entering: boolean) =>
+      timing[0] + span * edgeTime(path, stage.width, entering);
     return {
       path,
-      start: onstage(p) ? 0 : edgeTime(path, stage.width, true),
-      end: onstage(to) ? 1 : edgeTime(path, stage.width, false),
+      timing,
+      start: onstage(p) ? 0 : edge(true),
+      end: onstage(to) ? 1 : edge(false),
     };
   });
   paths.forEach((move, i) => {
@@ -265,33 +309,19 @@ export function inspectMove(
       const start = Math.max(move.start, pair.start);
       const end = Math.min(move.end, pair.end);
       if (start > end) continue;
-      const path = segment(move.path, start, end);
-      const other = segment(pair.path, start, end);
-      const initial = Math.hypot(path.x - other.x, path.y - other.y);
-      if (!start && initial < stage.spacing - 1e-8)
+      const initial =
+        start === 0
+          ? Math.hypot(move.path.x - pair.path.x, move.path.y - pair.path.y)
+          : Infinity;
+      if (initial < stage.spacing - 1e-8)
         issues.push({ kind: "spacing", i, j, distance: initial, t: 0 });
       if (!seconds) continue;
-      const final = Math.hypot(
-        path.x - other.x + (path.vx - other.vx) + (path.ax - other.ax),
-        path.y - other.y + (path.vy - other.vy) + (path.ay - other.ay),
-      );
-      // Entry and exit edges are part of the move. Formation endpoints
-      // already have their own spacing checks.
-      const pass = closestPass(path, other);
-      let t = start + (end - start) * pass.t;
-      let distance = pass.distance;
-      if (start > 0 && initial <= distance) {
-        t = start;
-        distance = initial;
-      }
-      if (end < 1 && final <= distance) {
-        t = end;
-        distance = final;
-      }
+      // Only formation endpoints already have separate spacing checks.
+      const { distance, t, final } = closestOnstage(move, pair, start, end);
       const limit = Math.min(
         stage.spacing,
-        start ? Infinity : initial,
-        end < 1 ? Infinity : final,
+        initial,
+        end === 1 ? final : Infinity,
       );
       if (distance < limit - 1e-8)
         issues.push({ kind: "collision", i, j, distance, t });

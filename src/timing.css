@@ -1,0 +1,145 @@
+.moveTools {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  gap: 4px;
+  padding-block: 4px;
+}
+.timingBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+.timingValue {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  min-width: 46px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.timingValue b {
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* The grips sit outside the span they bound, so they never cover each other
+   however short it gets. The padding leaves room for them at both ends. */
+.timingTrack {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 38px;
+  border-radius: 10px;
+  background: var(--track);
+}
+.timingScale {
+  position: relative;
+  height: 44px;
+}
+.timingScale::before {
+  content: "";
+  position: absolute;
+  inset: 14px 0;
+  border-radius: 3px;
+  background: var(--tick);
+}
+.timingSpan {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  background: var(--dancer);
+}
+.timingNow {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--surface);
+  pointer-events: none;
+}
+.timingGrip {
+  position: absolute;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+#timingStart {
+  margin-left: -44px;
+}
+.timingGrip::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  width: 22px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+}
+#timingStart::before {
+  right: 0;
+  border-radius: 8px 0 0 8px;
+}
+#timingEnd::before {
+  left: 0;
+  border-radius: 0 8px 8px 0;
+}
+.timingGrip::after {
+  content: "";
+  position: absolute;
+  inset-block: 16px;
+  width: 6px;
+  border-inline: 2px solid var(--muted);
+}
+#timingStart::after {
+  right: 8px;
+}
+#timingEnd::after {
+  left: 8px;
+}
+.timingGrip:hover:enabled {
+  background: none;
+}
+.timingGrip:active {
+  transform: none;
+}
+.timingGrip:active::before {
+  border-color: var(--accent);
+}
+.timingGrip:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.timingTrack.off .timingSpan {
+  opacity: 0.3;
+}
+#fullTravel {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+}
+#fullTravel:enabled {
+  color: var(--accent);
+  background: var(--soft);
+}
+@media (max-width: 760px) {
+  .timingBar {
+    gap: 6px;
+  }
+  #fullTravel {
+    padding: 0;
+  }
+  #fullTravel span {
+    display: none;
+  }
+}

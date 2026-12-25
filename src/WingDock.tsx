@@ -43,7 +43,7 @@ export function WingDock({
   form,
   next,
   dancers,
-  moving,
+  entered,
   chosen,
   disabled,
   onPick,
@@ -53,7 +53,7 @@ export function WingDock({
   form: Formation;
   next?: Formation;
   dancers: Routine["dancers"];
-  moving: boolean; // The move to the next formation has started.
+  entered: (i: number) => boolean; // Their move has started.
   chosen?: number[];
   disabled: boolean;
   onPick: (ids: number[]) => void;
@@ -83,7 +83,7 @@ export function WingDock({
       </Button>
       <div className="waiting">
         {ids.map((i) => {
-          const entering = moving && !staysOff(form, next, i);
+          const entering = entered(i) && !staysOff(form, next, i);
           const facing = form.facing?.[i];
           return (
             <Button

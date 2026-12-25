@@ -9,7 +9,9 @@ export interface Stage {
 export const directions = [0, 45, 90, 135, 180, 225, 270, 315] as const;
 export type Facing = (typeof directions)[number] | null;
 export type Wing = "left" | "right" | null;
+export type MoveTiming = [number, number]; // Start and end fractions of outgoing travel.
 export interface Formation {
+  timings?: (MoveTiming | null)[]; // Roster order. Null uses the full travel period.
   wings?: Wing[]; // Retain onstage points for returns. Their y sets wing depth.
   facing?: Facing[]; // Roster order. Null leaves a dancer's direction unspecified.
   name: string;
@@ -30,6 +32,7 @@ export function removeDancer(data: Routine, i: number) {
   data.dancers.splice(i, 1);
   for (const form of data.forms) {
     form.points.splice(i, 1);
+    form.timings?.splice(i, 1);
     form.controls?.splice(i, 1);
     form.locked?.splice(i, 1);
     form.wings?.splice(i, 1);

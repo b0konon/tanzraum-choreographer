@@ -21,7 +21,7 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 1. Play the silent sample. Drag the timeline to preview a transition. Use the repeat button to loop the selected formation.
 2. Drag a dancer to reposition them. Tap one to edit their name or color for the entire routine.
 3. Tap the pencil to change timing or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
-4. Use + to copy positions into a new formation. Tap **Paths** (route icon) to see and curve the paths to the next formation.
+4. Use + to copy positions into a new formation. Tap **Paths & timing** (route icon) to curve the paths to the next formation and choose when each dancer moves.
 5. Import an audio file from Files. WebM files can contain audio alone or video with an audio track. Only the audio plays. Playback and waveform support depend on the browser and codec.
 6. Use the moon or sun in the header to change the theme. Tanzraum follows the device appearance until you choose a theme.
 
@@ -54,23 +54,40 @@ Dancers can wait offstage in the left or right wing, separately for each formati
 2. The docks at the sides of the stage (below it on tall screens) list who waits where. They appear once any formation uses the wings. Swipe a dock to see more names.
 3. Tap a waiting dancer to select them, or tap **Left** or **Right** to select everyone in that wing. Tap **Return** to bring them back to the spot they left. **Wings** also moves dancers from one wing to the other.
 
-Dancers enter or leave during the travel time between formations, level with their saved spot. Play or scrub the timeline to check it, and use **Paths** to curve an entrance or exit. Tap a waiting dancer while **Paths** is open to choose their path. A dancer waiting in both formations stays hidden for the whole move, even when changing wings backstage.
+Dancers enter or leave during the travel time between formations, level with their saved spot. Play or scrub the timeline to check it, and use **Paths & timing** to curve an entrance or exit or give it its own start and finish. Tap a waiting dancer while those tools are open to choose them. A dancer waiting in both formations stays hidden for the whole move, even when changing wings backstage.
 
 Waiting dancers are left out of box selection, **All**, position tools, ghosts and thumbnails. You can still set the direction they face as they enter. Locked dancers stay where they are until you unlock them. Each send or return takes one undo step. Wings are included in local saves and exported files, and duplicating a formation copies them.
 
 ## Curved paths
 
-Choose **Paths** (route icon above the stage) to shape how each dancer travels to the next formation. Tap a dancer or pick a name from the list, then drag the round handle on their path. The bar shows the path length and average speed as you drag.
+Choose **Paths & timing** (route icon above the stage) to shape how each dancer travels to the next formation. Tap a dancer or pick a name from the list, then drag the round handle on their path. The bar shows the path length, travel time and average speed as you drag.
 
-- The handle marks where the dancer will be halfway through the move. It has limited reach near the stage edges.
-- Everyone still leaves and arrives together. Scrub the timeline or press play to check the timing. If you pause mid-move, dragging the handle also moves the dancer, which helps when you're fixing a close pass.
+- The handle marks where the dancer will be halfway through their own move. It has limited reach near the stage edges.
+- Everyone leaves and arrives together until you set individual timing. Scrub the timeline or press play to check the timing. If you pause mid-move, dragging the handle also moves the dancer, which helps when you're fixing a close pass.
 - **Straighten** resets the chosen dancer's path. Each drag or reset takes one undo step. Press Escape during a drag to cancel it.
 - With a keyboard, focus the handle and use the arrow keys. Add Shift for larger steps.
-- **Done** returns to normal editing and keeps the paths visible. Reopen **Paths** and choose **Hide** to remove them.
+- **Done** returns to normal editing and keeps the paths visible. Reopen **Paths & timing** and choose **Hide** to remove them.
 
 Curves need travel time and a following formation. Position locks don't prevent curving. Snap doesn't apply to the handle. Moving a dancer keeps the curve's bend point fixed on the floor, so check the path again after repositioning.
 
 Duplicating a formation gives the copy its outgoing curves. Inserting, removing or reordering formations straightens any path whose destination changes. Curves are included in local saves and exported files.
+
+## Individual timing
+
+Give a dancer their own start and finish within the travel time to stagger a move, hold an entrance back or clear a crossing.
+
+1. Choose **Paths & timing**, then tap a dancer or pick a name. You can also **Select** one dancer and tap **Timing**. For an entrance, pick them in the formation where they are still waiting. For an exit, pick them in the formation they leave from.
+2. Drag the left grip to set when they leave and the right grip to set when they arrive. Both are in seconds from the start of the travel time, in steps of 0.1 s. A thin line marks the playhead during travel.
+3. Scrub or play to check it. The dancer holds before their start and after their arrival. The playhead stays where it is while you adjust, so you can fix a close pass in view.
+
+**Full travel** (a circular arrow on small screens) lets the dancer use the whole travel time again. Each drag or reset takes one undo step. Escape cancels a drag. With a keyboard, focus a grip and use the arrow keys, Shift for half-second steps, or Home and End.
+
+- The speed shown and the routine checks use the dancer's own travel time, so a shorter move is faster.
+- The formation's duration and travel time stay the same. If you change the travel time, individual timings scale with it. A dancer moving from 1 s to 2 s of a 3 second move will move from 2 s to 4 s when it becomes 6 seconds.
+- Timing needs travel time, a following formation and a dancer who moves. If you set the travel time to 0, timings are kept for when you add time again.
+- Position locks don't prevent timing changes.
+
+Duplicating a formation gives the copy its outgoing timings. Inserting, removing or reordering formations resets any move whose destination changes to full travel. Timings are included in local saves and exported files.
 
 ## Ghost positions
 
@@ -111,4 +128,4 @@ Tap **Suggest** (sparkles on small screens) to see shapes for your current cast.
 
 Tap the warning count or **Check routine** below the stage. Expand the settings to set the width and depth of the usable floor, maximum speed and minimum center-to-center gap. Defaults are 10 × 7 m, 2 m/s and 0.8 m. These are editable rehearsal assumptions. The usable stage keeps its physical proportions across screen sizes, including in previews. Settings are saved in each project and included in exports.
 
-The report checks stationary spacing, simultaneous close passes and average travel speeds across the routine. Tap a finding to jump to the relevant moment. Recommendations evaluate the trip into the suggested shape. Check the full routine after insertion for the trip out. Checks follow curved paths. Speeds are averages over each path, and estimates cannot account for body positions, turns or changes of pace.
+The report checks stationary spacing, simultaneous close passes and average travel speeds across the routine. Tap a finding to jump to the relevant moment. Recommendations evaluate the trip into the suggested shape. Check the full routine after insertion for the trip out. Checks follow curved paths and individual timings. Speeds are averages over each dancer's own travel time, and estimates cannot account for body positions, turns or changes of pace.
