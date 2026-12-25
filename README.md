@@ -244,6 +244,24 @@ Use the ghost icon below the stage to show each dancer's position in the **Previ
 
 The names above the stage show which formations you are comparing, or **None** at the start or end of the routine. Ghosts can't be tapped or dragged. They hide during playback and return when you pause or scrub. The setting is temporary and isn't saved or exported.
 
+## Saved crews
+
+Save a group you work with often, then start new projects with it. A crew keeps each dancer's name and color in cast order. Positions, formations and music stay with the project.
+
+Tap the dancer count above the stage to open **Dancers**, then find **Saved crews**:
+
+- **Save:** type a name and tap **Save crew** or press Enter. It stores everyone in the current cast. A crew holds 1 to 60 dancers. Names can have up to 80 characters, and two crews can't share a name, even with different capitals.
+- **Look inside:** tap a crew to see its dancers in order.
+- **Rename:** changes only the crew's name.
+- **Update from current cast:** replaces the crew's dancers with the ones in the open project. You see the new list and confirm first. The button is off while both already match.
+- **Delete:** removes the crew after you confirm.
+
+To use a crew, open **My projects → New project** and choose it under **Start with**.
+
+A crew is a copy. Saving, updating or deleting one never changes a project, and editing a project's dancers never changes a crew. Undo doesn't cover crews. They are saved in this browser on this device and aren't included in exported files, so clearing site data removes them.
+
+With a keyboard, Escape cancels a rename or confirmation, then closes the dialog.
+
 ## Projects and transfers
 
 Tap the project title for **My projects**. Create a routine, open one, duplicate one with its music, or rename the current project. Deletion is permanent after confirmation. The last project cannot be deleted until another exists.
