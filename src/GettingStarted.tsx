@@ -76,17 +76,12 @@ function begin(id: StepId, rehearse: () => void) {
   if (id === "rehearse") rehearse();
 }
 
-/** Shows where sections, cues and counts are. */
+/** Opens the menu with sections, cues and counts, which explains each. */
 function pointOut() {
   setGuide({ pointed: true });
-  const sections = document.getElementById("markers");
-  // Smaller screens have one button for all of them. Its dialog explains them.
-  if (!document.getElementById("counts")?.offsetParent)
-    return sections?.click();
-  sections?.focus();
-  const tools = sections?.parentElement;
-  tools?.classList.add("pointedOut");
-  setTimeout(() => tools?.classList.remove("pointedOut"), 4000);
+  const marks = document.getElementById("songMarks");
+  marks?.focus({ preventScroll: true });
+  marks?.click();
 }
 
 /**

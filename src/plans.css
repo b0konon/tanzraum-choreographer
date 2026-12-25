@@ -1,39 +1,3 @@
-.plansOpen {
-  flex: none;
-  margin-right: 6px;
-  color: var(--control);
-  font-size: 13px;
-}
-/* The header is hidden there, so the stage tools offer it. */
-#plansShort {
-  display: none;
-}
-@media (max-height: 510px) {
-  #plansShort {
-    display: flex;
-  }
-}
-@media (min-width: 480px) {
-  .expanded #plansShort {
-    display: flex;
-  }
-}
-.tools .plansOpen {
-  margin-right: 0;
-}
-.tools .plansOpen span {
-  display: none;
-}
-@media (max-width: 1080px) {
-  .plansOpen span {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
-  .plansOpen {
-    margin-right: 0;
-  }
-}
 /* Leaves room for the project's name. */
 @media (max-width: 480px) {
   header .brand {

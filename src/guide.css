@@ -254,27 +254,11 @@ button.guideText > svg {
     display: none;
   }
 }
-.pointedOut {
-  border-radius: 10px;
-  outline: 3px solid #ee8340;
-  outline-offset: 2px;
-}
 @media (prefers-reduced-motion: reduce) {
   #people .person.flash {
     animation: flash 2.7s step-end;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pointedOut {
-    animation: pointOut 1.3s 3;
-  }
-  @keyframes pointOut {
-    50% {
-      outline-color: transparent;
-    }
-  }
-}
-
 .card#nextCard {
   border-style: dashed;
   color: var(--accent);

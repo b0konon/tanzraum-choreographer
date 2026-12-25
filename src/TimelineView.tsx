@@ -38,7 +38,7 @@ import {
   replaces,
   type Press,
 } from "./pointers";
-import { Button, type SymbolName } from "./shared";
+import { Button, Icon } from "./shared";
 import {
   clampView,
   fitView,
@@ -51,6 +51,7 @@ import {
   zoomView,
   type Viewport,
 } from "./timeline";
+import { ToolMenu, ToolToggle } from "./ToolMenu";
 import "./timeline.css";
 
 export const palette = [
@@ -436,52 +437,60 @@ const modeHints = () => ({
   ],
 });
 
-/** Choices for the boundary handles, with a short explanation after a tap. */
+/** Choices for the boundary handles. The button spells out what is on. */
 export function BoundaryModes({
   modes,
   toggle,
-  draft,
-}: Pick<Timeline, "modes" | "toggle" | "draft">) {
-  const [changed, explain] = useState<keyof Modes | null>(null);
-  useEffect(() => {
-    if (!changed) return;
-    const timer = setTimeout(() => explain(null), 3500);
-    return () => clearTimeout(timer);
-  }, [changed, modes]);
-  const button = (
-    name: keyof Modes,
-    text: string,
-    label: string,
-    symbol: SymbolName,
-  ) => (
-    <Button
-      id={name === "ripple" ? "shiftLater" : "snapPlayhead"}
-      title={modeHints()[name][Number(modes[name])]}
-      aria-label={label}
-      aria-pressed={modes[name]}
-      symbol={symbol}
-      onClick={() => {
-        toggle(name);
-        explain(name);
-      }}
-    >
-      <span>{text}</span>
-    </Button>
-  );
+}: Pick<Timeline, "modes" | "toggle">) {
+  const choices = [
+    {
+      id: "shiftLater",
+      name: "ripple",
+      symbol: "list-end",
+      label: tr("Move later formations along"),
+      state: modes.ripple
+        ? tr("Later formations move along")
+        : tr("Later formations stay"),
+      short: modes.ripple ? tr("Later ones move along") : tr("Later ones stay"),
+    },
+    {
+      id: "snapPlayhead",
+      name: "snap",
+      symbol: "snap-playhead",
+      label: tr("Snap to playhead"),
+      state: modes.snap ? tr("Snaps to playhead") : tr("No snapping"),
+      short: modes.snap ? tr("Snaps to playhead") : tr("No snapping"),
+    },
+  ] as const;
   return (
-    <div id="boundaryModes" role="group" aria-label={tr("Formation handles")}>
-      {button(
-        "ripple",
-        tr("Shift later"),
-        tr("Shift later formations"),
-        "list-end",
-      )}
-      {button("snap", tr("Snap"), tr("Snap to playhead"), "snap-playhead")}
-      <p role="status">
-        {changed && !draft && (
-          <span>{modeHints()[changed][Number(modes[changed])]}</span>
-        )}
-      </p>
+    <div id="boundaryModes">
+      <ToolMenu
+        id="timingOptions"
+        up
+        label={tr("Timing")}
+        title={tr("Timing options")}
+        status={choices.map(({ state }) => state).join(", ")}
+        badge={choices.map(({ name, symbol, short }) => (
+          <i key={name} className={modes[name] ? "" : "off"}>
+            <Icon name={symbol} />
+            <em>{short}</em>
+          </i>
+        ))}
+      >
+        <p>{tr("When you drag Travel or End")}</p>
+        {choices.map(({ id, name, symbol, label }) => (
+          <ToolToggle
+            key={id}
+            id={id}
+            symbol={symbol}
+            on={modes[name]}
+            onClick={() => toggle(name)}
+          >
+            {label}
+            <em>{modeHints()[name][Number(modes[name])]}</em>
+          </ToolToggle>
+        ))}
+      </ToolMenu>
     </div>
   );
 }

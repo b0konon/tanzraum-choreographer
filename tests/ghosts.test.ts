@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
-import { GhostControl, GhostLayer, GhostLegend } from "../src/GhostPositions";
-import { ghostFrames, type GhostMode } from "../src/ghosts";
+import { GhostLayer, GhostLegend } from "../src/GhostPositions";
+import { ghostFrames, withGhosts, type GhostMode } from "../src/ghosts";
 import { sample } from "../src/model";
 
 const { forms, dancers } = sample();
@@ -50,10 +50,11 @@ test("ghosts use neighboring positions and cannot take focus", () => {
   const [x, y] = forms[0].points[0];
   expect(html).toContain(`left:${x}%;top:${y}%">${dancers[0].name[0]}`);
 });
-test("the control offers every mode and marks the chosen one", () => {
-  const html = renderToStaticMarkup(
-    createElement(GhostControl, { mode: "both", onChange: () => {} }),
-  );
-  expect(html.match(/<option/g)).toHaveLength(4);
-  expect(html).toContain('value="both" selected=""');
+test("each side turns on and off without touching the other", () => {
+  expect(withGhosts("off", "next", true)).toBe("next");
+  expect(withGhosts("previous", "next", true)).toBe("both");
+  expect(withGhosts("both", "next", false)).toBe("previous");
+  expect(withGhosts("both", "previous", false)).toBe("next");
+  expect(withGhosts("next", "next", false)).toBe("off");
+  expect(withGhosts("next", "previous", false)).toBe("next");
 });

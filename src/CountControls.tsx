@@ -25,7 +25,7 @@ import {
 import "./marker-controls.css";
 import "./count-controls.css";
 
-// Smaller screens open the counts from the list of sections instead.
+// The song marks menu opens this. Its entry is gone again by then.
 const useCountDialog = create(() => ({ open: false }));
 export function showCounts(open: boolean) {
   if (open) set({ playing: false });
@@ -415,11 +415,7 @@ function CountDialog() {
         }
         set({ playing: false });
         showCounts(false);
-        const opener = document.getElementById("counts");
-        (opener?.offsetParent
-          ? opener
-          : document.getElementById("markers")
-        )?.focus();
+        document.getElementById("songMarks")?.focus();
       }}
     >
       <div className="heading">
@@ -523,22 +519,5 @@ function CountDialog() {
 
 /** Opens the routine's hand-set counts. */
 export function CountControls() {
-  const open = useCountDialog((s) => s.open),
-    count = useEditor((s) => s.data.counts?.length ?? 0);
-  return (
-    <>
-      <Button
-        id="counts"
-        title={tr("Counts")}
-        aria-label={tr("Counts") + (count ? `, ${count}` : "")}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        symbol="list-ordered"
-        onClick={() => showCounts(true)}
-      >
-        <span>{tr("Counts")}</span>
-      </Button>
-      {open && <CountDialog />}
-    </>
-  );
+  return useCountDialog((s) => s.open) && <CountDialog />;
 }

@@ -22,13 +22,15 @@ import {
   clamp,
 } from "./editor";
 import { Button, Icon, Mini, meters } from "./shared";
-import { deviceTheme, preferredTheme } from "./theme";
 import { inspectMove, stageSettings, metric } from "./formations";
 import { facingLabels, useSelection } from "./SelectionTools";
 import { staysOff } from "./selection";
 import { MarkerBadges, WingDock } from "./WingDock";
 import { stagePoints } from "./wings";
-import { GhostControl, GhostLayer, GhostLegend } from "./GhostPositions";
+import { GhostLayer, GhostLegend } from "./GhostPositions";
+import { ViewMenu } from "./ViewMenu";
+import { ToolMenu } from "./ToolMenu";
+import { stageSize } from "./StageFields";
 import { ghostFrames, type GhostMode } from "./ghosts";
 import { PathLayer, usePathTools } from "./PathTools";
 import { pathPoint } from "./paths";
@@ -46,6 +48,7 @@ import { ObstacleButton, ObstacleDialog } from "./ObstacleEditor";
 import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
 import { PlanDialog, PlansButton } from "./PlanDialog";
 import { BackdropImage, gridStep, StageGrid } from "./StageBackdrop";
+import "./toolbar.css";
 import "./compact.css";
 
 type Opener = { onRehearse: (from: HTMLButtonElement) => void };
@@ -72,20 +75,6 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
     status = useEditor((s) => s.status),
     undo = useEditor((s) => s.past.length),
     redo = useEditor((s) => s.future.length);
-  const [theme, choose] = useState(preferredTheme),
-    [system, systemTheme] = useState(deviceTheme.matches);
-  const dark = theme ? theme === "dark" : system;
-  useEffect(() => {
-    // It can change while rehearsing, when this isn't listening.
-    systemTheme(deviceTheme.matches);
-    deviceTheme.onchange = (e) => systemTheme(e.matches);
-    return () => {
-      deviceTheme.onchange = null;
-    };
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-  }, [dark]);
   return (
     <header>
       <div className="brand">
@@ -103,7 +92,7 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
         <strong>Tanzraum</strong>
       </div>
       <Button
-        title={tr("Projects and language")}
+        title={tr("Projects, versions and settings")}
         id="project"
         onClick={() => open("project")}
       >
@@ -121,20 +110,6 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
       <div className="space" />
       <PlansButton id="plans" onOpen={onPlans} />
       <RehearseButton id="rehearse" onRehearse={onRehearse} />
-      <Button
-        id="theme"
-        title={dark ? tr("Switch to light mode") : tr("Switch to dark mode")}
-        aria-label={tr("Dark mode")}
-        aria-pressed={dark}
-        symbol={dark ? "sun" : "moon"}
-        onClick={() => {
-          const value = dark ? "light" : "dark";
-          choose(value);
-          try {
-            localStorage.setItem("tanzraum-theme", value);
-          } catch {}
-        }}
-      />
       <Button
         id="undo"
         title={tr("Undo")}
@@ -169,26 +144,107 @@ function duplicateFormation() {
   }, get().index + 1);
 }
 
-/** What the header and formation list offer, for where they are hidden. */
-function StageMenu() {
+/** The stage's size, objects and picture. Below the stage and in its menu. */
+function StageTools({
+  suffix = "",
+  close,
+  onObstacles,
+  onBackground,
+}: ObstacleOpener &
+  BackgroundOpener & { suffix?: string; close: () => void }) {
+  const size = useEditor((s) => stageSize(stageSettings(s.data)));
+  // These dialogs return the focus to the menu's button.
+  const show = (open: (from: HTMLButtonElement) => void) => () => {
+    close();
+    open(document.activeElement as HTMLButtonElement);
+  };
+  return (
+    <>
+      <Button
+        id={"dimensions" + suffix}
+        title={tr("Edit stage dimensions")}
+        symbol="settings-2"
+        onClick={show(() => open("dimensions"))}
+      >
+        <span>{tr("Stage dimensions")}</span>
+        <em>{size}</em>
+      </Button>
+      <ObstacleButton id={"obstacles" + suffix} onOpen={show(onObstacles)} />
+      <BackgroundButton
+        id={"stageBackground" + suffix}
+        onOpen={show(onBackground)}
+      />
+    </>
+  );
+}
+function CheckButton({
+  id,
+  count,
+  onOpen,
+}: {
+  id: string;
+  count: number;
+  onOpen: () => void;
+}) {
+  const text = count ? quantity(count, "warning") : tr("Check routine");
+  return (
+    <Button
+      id={id}
+      title={tr("Check choreography")}
+      aria-label={text}
+      symbol={count ? "triangle-alert" : "circle-check"}
+      className={"quality" + (count ? " warn" : "")}
+      onClick={onOpen}
+    >
+      <span>{text}</span>
+      {count > 0 && <b aria-hidden>{count}</b>}
+    </Button>
+  );
+}
+
+/** What the header, formation list and row below the stage offer, for where
+    they are hidden. */
+function StageMenu({
+  warnings,
+  onRehearse,
+  onPlans,
+  onRange,
+  onObstacles,
+  onBackground,
+}: Opener &
+  PlansOpener &
+  RangeOpener &
+  ObstacleOpener &
+  BackgroundOpener & { warnings: number }) {
   const undo = useEditor((s) => s.past.length),
     redo = useEditor((s) => s.future.length),
-    menu = useRef<HTMLDivElement>(null);
-  const show = (panel: "project" | "add" | "export") => {
-    // Put the menu away before the dialog takes over.
+    menu = useRef<HTMLDivElement>(null),
+    opener = useRef<HTMLButtonElement>(null);
+  // Put the menu away before a dialog takes over.
+  const close = () => {
     menu.current?.hidePopover();
-    document.getElementById("stageMenuOpen")?.focus();
+    opener.current?.focus();
+  };
+  const show = (panel: "project" | "add" | "export" | "quality") => {
+    close();
     open(panel);
+  };
+  const lead = (to: (from: HTMLButtonElement) => void) => () => {
+    close();
+    to(opener.current!);
   };
   return (
     <>
       <Button
         id="stageMenuOpen"
+        ref={opener}
         title={tr("Projects, undo, add and export")}
         aria-label={tr("More")}
         symbol="ellipsis"
         popoverTarget="stageMenu"
-      />
+      >
+        <span>{tr("More")}</span>
+      </Button>
       <div
         id="stageMenu"
         ref={menu}
@@ -203,6 +259,9 @@ function StageMenu() {
         >
           {tr("Projects")}
         </Button>
+        <PlansButton id="plansShort" onOpen={lead(onPlans)} />
+        {/* Above the stage instead where it fits. */}
+        <RehearseButton id="rehearseMenu" onRehearse={lead(onRehearse)} />
         <Button id="addShort" symbol="plus" onClick={() => show("add")}>
           {tr("Add formation")}
         </Button>
@@ -216,6 +275,11 @@ function StageMenu() {
         >
           {tr("Duplicate formation")}
         </Button>
+        <SplitButton
+          id="splitShort"
+          onSplit={() => menu.current?.hidePopover()}
+        />
+        <RangeButton id="rangeShort" onOpen={lead(onRange)} />
         {/* These leave the menu open to step several times. */}
         <Button
           id="undoShort"
@@ -240,6 +304,18 @@ function StageMenu() {
         >
           Export
         </Button>
+        {/* A phone held sideways keeps the row below the stage. */}
+        <div className="stageShort">
+          <StageTools
+            suffix="Short"
+            {...{ close, onObstacles, onBackground }}
+          />
+          <CheckButton
+            id="qualityShort"
+            count={warnings}
+            onOpen={() => show("quality")}
+          />
+        </div>
         <DeleteButton
           id="removeShort"
           onDelete={() => menu.current?.hidePopover()}
@@ -514,10 +590,6 @@ function Stage({
                 <Icon name="pencil" />
               </Button>
               <div className="space" />
-              {/* Only shown where the formation list and header aren't. */}
-              <RangeButton id="rangeShort" onOpen={onRange} />
-              <PlansButton id="plansShort" onOpen={onPlans} />
-              <RehearseButton id="rehearseShort" onRehearse={onRehearse} />
               <Button
                 id="selectDancers"
                 title={tr("Select dancers")}
@@ -530,6 +602,7 @@ function Stage({
               <Button
                 id="suggest"
                 title={tr("Suggest next formation or use a preset")}
+                aria-label={tr("Suggest")}
                 symbol="sparkles"
                 onClick={() => open("suggest")}
               >
@@ -546,36 +619,54 @@ function Stage({
                   {" " + tr("Dancers")}
                 </span>
               </Button>
-              <div className="line" />
-              <Button
-                id="grid"
-                className={plain ? "" : "active"}
-                title={tr("Toggle grid ({0} m squares)", step)}
-                symbol="grid-3x3"
-                onClick={() => {
-                  grid(!plain);
-                  if (!plain) snapping(false);
-                }}
-              />
               <Button
                 id="paths"
                 title={tr("Curve paths and set when each dancer moves")}
                 aria-label={tr("Paths and timing")}
-                className={paths ? "active" : ""}
                 symbol="route"
                 onClick={() => pathing.enter()}
               >
                 <span>{tr("Paths & timing")}</span>
               </Button>
+              <div className="line" />
+              <ViewMenu
+                step={step}
+                grid={!plain}
+                onGrid={(shown) => {
+                  grid(!shown);
+                  if (!shown) snapping(false);
+                }}
+                snap={snap}
+                onSnap={(on) => {
+                  if (on) grid(false);
+                  snapping(on);
+                }}
+                ghosts={ghostMode}
+                onGhosts={ghost}
+              />
               <Button
                 id="focusMode"
+                className={expanded ? "active" : ""}
                 title={tr("Expand stage")}
+                aria-label={tr("Expand stage")}
+                aria-pressed={expanded}
                 symbol={expanded ? "minimize" : "maximize"}
                 onClick={() =>
                   expand(document.body.classList.toggle("expanded"))
                 }
               />
-              <StageMenu />
+              {/* Only shown where the header isn't. */}
+              <RehearseButton id="rehearseShort" onRehearse={onRehearse} />
+              <StageMenu
+                warnings={count}
+                {...{
+                  onRehearse,
+                  onPlans,
+                  onRange,
+                  onObstacles,
+                  onBackground,
+                }}
+              />
             </>
           )}{" "}
         </div>
@@ -694,51 +785,24 @@ function Stage({
           {docks && dock("right")}
         </div>
         <div className="stageInfo">
-          <Button
-            id="dimensions"
-            title={tr("Edit stage dimensions")}
-            symbol="settings-2"
-            onClick={() => open("dimensions")}
+          <ToolMenu
+            id="stageTools"
+            symbol="proportions"
+            label={tr("Stage")}
+            badge={stageSize(stage)}
           >
-            <span>
-              {width} × {depth} m
-            </span>
-          </Button>
-          <ObstacleButton onOpen={onObstacles} />
-          <BackgroundButton id="stageBackground" onOpen={onBackground} />
-          <Button
-            id="snap"
-            title={tr("Snap to {0} m grid", step)}
-            aria-label={tr("Snap to grid")}
-            aria-pressed={snap}
-            className={snap ? "active" : ""}
-            symbol="magnet"
-            onClick={() => {
-              if (!snap) grid(false);
-              snapping(!snap);
-            }}
-          >
-            <span>{snap ? step + " m" : tr("Snap")}</span>
-          </Button>
-          <GhostControl mode={ghostMode} onChange={ghost} />
+            {(close) => (
+              <StageTools {...{ close, onObstacles, onBackground }} />
+            )}
+          </ToolMenu>
           <Button id="notes" symbol="sticky-note" onClick={() => open("edit")}>
             <span>{f.note || tr("Add a rehearsal note")}</span>
           </Button>
-          <Button
+          <CheckButton
             id="quality"
-            title={tr("Check choreography")}
-            aria-label={
-              count ? quantity(count, "warning") : tr("Check routine")
-            }
-            symbol={count ? "triangle-alert" : "circle-check"}
-            className={count ? "warn" : ""}
-            onClick={() => open("quality")}
-          >
-            <span>
-              {count ? quantity(count, "warning") : tr("Check routine")}
-            </span>
-            {count > 0 && <b>{count}</b>}
-          </Button>
+            count={count}
+            onOpen={() => open("quality")}
+          />
         </div>
         <DeletedNotice />
       </section>

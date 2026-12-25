@@ -7,19 +7,6 @@
   --loop: #5fd3c6;
   --on-loop: #10211f;
 }
-#abLoop {
-  min-width: 44px;
-  padding: 0 6px;
-  color: var(--control);
-  font-size: 13px;
-}
-#abLoop[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-#abLoop.active {
-  color: var(--loop);
-  background: color-mix(in srgb, var(--loop) 14%, transparent);
-}
 /* Takes its own row, so nothing is covered while rehearsing. */
 #loopBar {
   display: flex;
@@ -28,6 +15,13 @@
   justify-content: center;
   gap: 4px 6px;
   padding-bottom: 8px;
+}
+/* Apart from the A–B loop, which it takes turns with. */
+#loop {
+  margin-right: 8px;
+}
+#loopBar .short {
+  display: none;
 }
 #loopBar button {
   min-width: 44px;
@@ -56,7 +50,7 @@
   opacity: 0.4;
   cursor: default;
 }
-#loopRange[aria-pressed="true"] {
+#loopBar button[aria-pressed="true"] {
   color: var(--on-loop);
   background-color: var(--loop);
 }
@@ -115,24 +109,28 @@
 #viewRange .loop {
   background: var(--loop);
 }
-@media (min-width: 1241px) {
-  /* Beside the centered playback buttons, without moving them. */
-  #abLoop {
-    position: absolute;
-    right: calc(100% + 9px);
-  }
-}
 @media (max-width: 760px) {
   #loopBar {
     gap: 2px 4px;
     padding-bottom: 6px;
   }
   #loopBar button {
-    padding: 0 9px;
-    gap: 6px;
+    padding: 0 7px;
+    gap: 5px;
+    font-size: 12px;
   }
-  #loopRange svg {
+  #loopBar button {
+    min-width: 40px;
+  }
+  #loop {
+    margin-right: 2px;
+  }
+  #loopBar .full,
+  #loopBar button[aria-pressed] svg {
     display: none;
+  }
+  #loopBar .short {
+    display: inline;
   }
 }
 @media (max-width: 480px) {
@@ -157,13 +155,28 @@
     background: var(--surface);
   }
 }
-@media (max-width: 345px) {
-  .expanded .controls button,
-  .expanded #abLoop {
-    min-width: 34px;
-    padding: 0 4px;
+@media (max-width: 384px) {
+  #loopBar {
+    gap: 1px;
   }
-  .expanded .controls {
-    gap: 0;
+  #loopBar button {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 350px) {
+  #loopBar button {
+    min-width: 36px;
+    padding: 0 3px;
+    gap: 3px;
+    font-size: 11px;
+  }
+  #loopBar button b {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 760px) and (max-height: 510px) {
+  #loopBar p {
+    font-size: 11px;
   }
 }

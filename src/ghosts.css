@@ -1,35 +1,3 @@
-.ghostControl {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 6px;
-  border-radius: 10px;
-  white-space: nowrap;
-}
-.ghostControl select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  /* Smaller text makes iOS Safari zoom when the picker opens. */
-  font-size: 16px;
-  touch-action: manipulation;
-}
-.ghostControl:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-}
-@media (hover: hover) {
-  .ghostControl:not(.active):hover {
-    background: var(--hover);
-  }
-}
 .ghostLayer {
   position: absolute;
   inset: 0;
@@ -130,11 +98,6 @@
   }
   .ghostLegend {
     font-size: 11px;
-  }
-}
-@media (max-width: 620px) {
-  .ghostControl > span {
-    display: none;
   }
 }
 @media (max-height: 510px) {

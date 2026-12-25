@@ -4,7 +4,6 @@ import { beforeEach, expect, test } from "vitest";
 import { set, useEditor } from "../src/editor";
 import {
   findProblem,
-  MarkerControls,
   MarkerForm,
   MarkerList,
   newDraft,
@@ -109,14 +108,6 @@ test("new markers start from the playhead or the marked A–B", () => {
   });
   state([{ id: "a", name: "Section 1", start: 1, end: 2 }]);
   expect(newDraft("Section").name).toBe("Section 2");
-});
-
-test("the button counts the markers it opens", () => {
-  const button = () => renderToStaticMarkup(createElement(MarkerControls));
-  expect(button()).toContain('aria-label="Sections and bookmarks"');
-  expect(button()).toContain('aria-haspopup="dialog"');
-  state([{ id: "a", name: "Drop", start: 3 }]);
-  expect(button()).toContain('aria-label="Sections and bookmarks, 1"');
 });
 
 test("only sections offer a loop", () => {

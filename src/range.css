@@ -20,32 +20,6 @@
   color: var(--accent);
   background: var(--soft);
 }
-/* The stage tools offer it where the formation list is hidden. */
-#rangeShort {
-  display: none;
-}
-#rangeShort span {
-  display: none;
-}
-#rangeShort small {
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  font-size: 10px;
-}
-@media (max-height: 510px) {
-  #rangeShort {
-    display: flex;
-  }
-}
-@media (min-width: 420px) {
-  .expanded #rangeShort {
-    display: flex;
-  }
-}
 /* Two buttons share a row here to leave room for the formation list. */
 @media (min-width: 761px) and (max-height: 820px) {
   aside .addbox {

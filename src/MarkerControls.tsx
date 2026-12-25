@@ -4,8 +4,8 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type RefObject,
 } from "react";
+import { create } from "zustand";
 import {
   end,
   fineClock,
@@ -15,8 +15,6 @@ import {
   start as formationStart,
   useEditor,
 } from "./editor";
-import { showCounts } from "./CountControls";
-import { showCues } from "./CueControls";
 import { deleteMarker, jumpMarker, loopMarker, saveMarker } from "./markers";
 import type { SongMarker } from "./model";
 import { Button } from "./shared";
@@ -28,6 +26,13 @@ import {
   type TimeEntry,
 } from "./SongTime";
 import "./marker-controls.css";
+
+// The song marks menu opens this. Its entry is gone again by then.
+const useMarkerDialog = create(() => ({ open: false }));
+export function showMarkers(open: boolean) {
+  if (open) set({ playing: false });
+  useMarkerDialog.setState({ open });
+}
 
 type Kind = "Bookmark" | "Section";
 export type Draft = {
@@ -381,17 +386,9 @@ export function MarkerForm({
   );
 }
 
-function MarkerDialog({
-  opener,
-  onClose,
-}: {
-  opener: RefObject<HTMLButtonElement | null>;
-  onClose: () => void;
-}) {
+function MarkerDialog() {
   const dialog = useRef<HTMLDialogElement>(null),
-    focusNext = useRef(""),
-    cues = useEditor((s) => s.data.cues?.length ?? 0),
-    counts = useEditor((s) => s.data.counts?.length ?? 0);
+    focusNext = useRef("");
   const [draft, edit] = useState<Draft | null>(null),
     [notice, notify] = useState<{ text: string; undo?: boolean } | null>(null);
   useLayoutEffect(() => {
@@ -416,7 +413,7 @@ function MarkerDialog({
   function close() {
     dialog.current?.close();
     // Safari doesn't focus tapped buttons, so it has nothing to restore.
-    opener.current?.focus();
+    document.getElementById("songMarks")?.focus();
   }
   function begin(next: Draft) {
     notify(null);
@@ -446,7 +443,7 @@ function MarkerDialog({
         e.preventDefault();
         cancel();
       }}
-      onClose={onClose}
+      onClose={() => showMarkers(false)}
     >
       <div className="heading">
         {draft && (
@@ -493,32 +490,6 @@ function MarkerDialog({
           onDone={close}
         />
       )}
-      {!draft && (
-        <>
-          <Button
-            id="openCues"
-            symbol="message-square"
-            onClick={() => {
-              close();
-              showCues(true);
-            }}
-          >
-            {tr("Step cues")}
-            {cues > 0 && ` (${cues})`}
-          </Button>
-          <Button
-            id="openCounts"
-            symbol="list-ordered"
-            onClick={() => {
-              close();
-              showCounts(true);
-            }}
-          >
-            {tr("Counts")}
-            {counts > 0 && ` (${counts})`}
-          </Button>
-        </>
-      )}
       <div className="markerNotice">
         <p role="status">{notice?.text}</p>
         {notice?.undo && (
@@ -538,30 +509,7 @@ function MarkerDialog({
   );
 }
 
-/** Opens the routine's named sections and bookmarks. */
+/** The routine's named sections and bookmarks, once the menu asks for them. */
 export function MarkerControls() {
-  const [open, show] = useState(false),
-    count = useEditor((s) => s.data.markers?.length ?? 0),
-    opener = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      <Button
-        id="markers"
-        ref={opener}
-        title={tr("Sections and bookmarks")}
-        aria-label={tr("Sections and bookmarks") + (count ? `, ${count}` : "")}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        symbol="bookmark"
-        onClick={() => {
-          set({ playing: false });
-          show(true);
-        }}
-      >
-        <span>{tr("Sections")}</span>
-        {count > 0 && <small>{count}</small>}
-      </Button>
-      {open && <MarkerDialog opener={opener} onClose={() => show(false)} />}
-    </>
-  );
+  return useMarkerDialog((s) => s.open) && <MarkerDialog />;
 }

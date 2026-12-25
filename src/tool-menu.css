@@ -1,0 +1,105 @@
+.toolMenuButton {
+  position: relative;
+}
+.toolMenuButton b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A dot says that something inside is switched on. The filled look is only for
+   buttons that are switched on themselves. */
+.toolMenuButton.active {
+  color: inherit;
+  background: none;
+  box-shadow: none;
+}
+.toolMenuButton.active::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.toolMenuButton:has(+ .toolMenu:popover-open) {
+  background-color: var(--hover);
+}
+.toolMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  width: max-content;
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px #17183040;
+}
+.toolMenu:popover-open {
+  display: grid;
+  gap: 2px;
+}
+.toolMenu > button {
+  justify-content: flex-start;
+  min-height: 44px;
+  font-size: 14px;
+  white-space: normal;
+  text-align: start;
+}
+.toolMenu > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.toolMenu > button > :is(b, small, i, em):last-child {
+  margin-left: auto;
+}
+
+/* A switch, so that on and off differ in more than their color. */
+.toolToggle em {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 450;
+  color: var(--muted);
+}
+.toolToggle > i {
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin-left: 14px;
+  padding: 2px;
+  border: 1px solid var(--muted);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.toolToggle > i::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: translate 0.15s;
+}
+.toolToggle[aria-pressed="true"] > i {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.toolToggle[aria-pressed="true"] > i::before {
+  translate: 16px;
+  background: white;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolToggle > i::before {
+    transition: none;
+  }
+}

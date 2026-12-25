@@ -25,7 +25,7 @@ import {
 import "./marker-controls.css";
 import "./cue-controls.css";
 
-// On phones the sections list opens the cues, so the state sits outside.
+// The song marks menu opens this. Its entry is gone again by then.
 const useCueDialog = create(() => ({ open: false }));
 export function showCues(open: boolean) {
   if (open) set({ playing: false });
@@ -512,12 +512,7 @@ function CueDialog() {
           return;
         }
         showCues(false);
-        // Phones hide the button. There, the list of sections led here.
-        const opener = document.getElementById("cues");
-        (opener?.offsetParent
-          ? opener
-          : document.getElementById("markers")
-        )?.focus();
+        document.getElementById("songMarks")?.focus();
       }}
     >
       <div className="heading">
@@ -580,23 +575,5 @@ function CueDialog() {
 
 /** Opens the routine's timed instructions. */
 export function CueControls() {
-  const open = useCueDialog((s) => s.open),
-    count = useEditor((s) => s.data.cues?.length ?? 0);
-  return (
-    <>
-      <Button
-        id="cues"
-        title={tr("Step cues")}
-        aria-label={tr("Step cues") + (count ? `, ${count}` : "")}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        symbol="message-square"
-        onClick={() => showCues(true)}
-      >
-        <span>{tr("Cues")}</span>
-        {count > 0 && <small>{count}</small>}
-      </Button>
-      {open && <CueDialog />}
-    </>
-  );
+  return useCueDialog((s) => s.open) && <CueDialog />;
 }

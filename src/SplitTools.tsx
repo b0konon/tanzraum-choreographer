@@ -47,10 +47,13 @@ export function ExplainedButton({
   );
 }
 
-export function SplitButton({ onSplit }: { onSplit?: () => void } = {}) {
+export function SplitButton({
+  id = "split",
+  onSplit,
+}: { id?: string; onSplit?: () => void } = {}) {
   return (
     <ExplainedButton
-      id="split"
+      id={id}
       symbol="square-split-horizontal"
       reason={useReason()}
       title={tr("Split this formation at the playhead")}

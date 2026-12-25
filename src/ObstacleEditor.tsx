@@ -52,14 +52,16 @@ const sizeOf = (o: Obstacle, stage: Stage) => {
 };
 
 export function ObstacleButton({
+  id = "obstacles",
   onOpen,
 }: {
+  id?: string;
   onOpen: (from: HTMLButtonElement) => void;
 }) {
   const count = useEditor((s) => s.data.obstacles?.length ?? 0);
   return (
     <Button
-      id="obstacles"
+      id={id}
       symbol="shapes"
       title={tr("Add or edit stage props and restricted zones")}
       aria-label={

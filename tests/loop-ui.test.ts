@@ -1,6 +1,7 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { useEditor } from "../src/editor";
 import { LoopControls, LoopRow } from "../src/LoopControls";
 import { fitView } from "../src/timeline";
 import { LoopMarks, loopView } from "../src/TimelineView";
@@ -18,11 +19,40 @@ const row = (props: Partial<ComponentProps<typeof LoopRow>>) =>
 const button = (html: string, id: string) =>
   html.match(new RegExp(`<button[^>]*id="${id}".*?</button>`, "s"))![0];
 
-test("the formation repeat keeps its button beside the A–B one", () => {
-  const html = renderToStaticMarkup(createElement(LoopControls));
-  expect(button(html, "loop")).toContain('title="Loop current formation"');
-  expect(button(html, "abLoop")).toContain('aria-expanded="false"');
-  expect(button(html, "abLoop")).toContain("A–B");
+/** Server rendering reads the store's initial state. */
+function control(state: object) {
+  Object.assign(useEditor.getInitialState(), {
+    loop: false,
+    rangeLoop: false,
+    index: 0,
+    ...state,
+  });
+  return button(renderToStaticMarkup(createElement(LoopControls)), "abLoop");
+}
+
+test("one button says which loop is running", () => {
+  const off = control({});
+  expect(off).toContain('aria-expanded="false"');
+  expect(off).toContain('aria-label="Loop, off"');
+  expect(off).not.toMatch(/running|<b>/);
+  const formation = control({ loop: true, index: 1 });
+  expect(formation).toContain('class="running"');
+  expect(formation).toContain('aria-label="Loop, repeating formation 2"');
+  expect(formation).toContain("<b>02</b>");
+  const range = control({ rangeLoop: true });
+  expect(range).toContain('class="running"');
+  expect(range).toContain("<b>A–B</b>");
+  control({});
+});
+
+test("the row offers the formation beside A and B", () => {
+  expect(button(row({}), "loop")).toContain('title="Loop current formation"');
+  expect(button(row({}), "loop")).toContain('aria-pressed="false"');
+  const running = row({ formation: true });
+  expect(button(running, "loop")).toContain('aria-pressed="true"');
+  expect(running).toContain("Repeating this formation");
+  // Setting up the other loop still says what comes next.
+  expect(row({ formation: true, a: 12 })).toContain("then set B.");
 });
 
 test("the row leads from A to B to a running loop", () => {

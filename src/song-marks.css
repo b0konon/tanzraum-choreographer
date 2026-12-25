@@ -1,0 +1,16 @@
+/* Tells what each kind is for, since the names alone don't. */
+#songMarksMenu button {
+  min-height: 52px;
+}
+#songMarksMenu svg {
+  color: var(--accent);
+}
+#songMarksMenu button em {
+  display: block;
+  margin-top: 2px;
+  padding: 0;
+}
+#songMarksMenu small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

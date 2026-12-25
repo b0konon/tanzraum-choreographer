@@ -164,37 +164,6 @@
   opacity: 0.35;
   cursor: default;
 }
-#openCounts {
-  justify-content: flex-start;
-  margin-top: 12px;
-  border: 1px solid var(--edge);
-}
-#openCounts svg {
-  color: var(--accent);
-}
-#openCues + #openCounts {
-  margin-top: 8px;
-}
-/* The other buttons need the room here. The list of sections opens the counts. */
-@media (max-width: 1240px) {
-  #counts {
-    display: none;
-  }
-}
-@media (min-width: 1241px) {
-  #openCounts {
-    display: none;
-  }
-}
-@media (max-width: 1500px) {
-  .songTools > #counts {
-    min-width: 44px;
-    padding: 0;
-  }
-  #counts span {
-    display: none;
-  }
-}
 @media (max-width: 420px) {
   .tapTransport,
   .tapSummary {

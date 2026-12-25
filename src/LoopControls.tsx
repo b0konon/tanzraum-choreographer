@@ -24,34 +24,34 @@ function escape(e: KeyboardEvent) {
   document.getElementById("abLoop")?.focus();
 }
 
-/** The formation repeat button and the one that opens the A–B row. */
+/** Opens the loop row and shows which loop is running. */
 export function LoopControls() {
-  const loop = useEditor((s) => s.loop),
+  const formation = useEditor((s) => (s.loop ? s.index + 1 : 0)),
     range = useEditor((s) => s.rangeLoop),
     open = useLoopBar((s) => s.open);
+  const title = range
+    ? tr("A–B loop, on")
+    : formation
+      ? tr("Loop, repeating formation {0}", formation)
+      : tr("Loop, off");
   return (
-    <>
-      <Button
-        id="abLoop"
-        title={range ? tr("A–B loop, on") : tr("A–B loop")}
-        aria-label={range ? tr("A–B loop, on") : tr("A–B loop")}
-        aria-expanded={open}
-        aria-controls="loopBar"
-        className={range ? "active" : ""}
-        onClick={() => show(!open)}
-        onKeyDown={escape}
-      >
-        A–B
-      </Button>
-      <Button
-        id="loop"
-        title={tr("Loop current formation")}
-        aria-pressed={loop}
-        symbol="repeat-2"
-        className={loop ? "active" : ""}
-        onClick={toggleFormationLoop}
-      />
-    </>
+    <Button
+      id="abLoop"
+      title={title}
+      aria-label={title}
+      aria-expanded={open}
+      aria-controls="loopBar"
+      className={range || formation ? "running" : ""}
+      symbol="repeat-2"
+      onClick={() => show(!open)}
+      onKeyDown={escape}
+    >
+      <span>{tr("Loop")}</span>
+      {/* Numbered like the formation's block on the timeline. */}
+      {(range || formation > 0) && (
+        <b>{range ? "A–B" : String(formation).padStart(2, "0")}</b>
+      )}
+    </Button>
   );
 }
 
@@ -63,17 +63,19 @@ export function loopHint(a: number | null, b: number | null, active: boolean) {
     : tr("Loop off. A and B stay here.");
 }
 
-/** Marks a section at the playhead and turns its loop on and off. */
+/** Repeats the current formation, or a part marked at the playhead. */
 export function LoopRow({
   a,
   b,
   active,
   ready,
+  formation = false,
 }: {
   a: number | null;
   b: number | null;
   active: boolean;
   ready: boolean; // The playhead is far enough past A for B.
+  formation?: boolean; // The current formation repeats instead.
 }) {
   const [refused, refuse] = useState(false);
   useEffect(() => {
@@ -109,7 +111,11 @@ export function LoopRow({
         }}
       >
         <b>{name}</b>
-        <span>{time === null ? tr("Set") + " " + name : fineClock(time)}</span>
+        <span>{time !== null
+            ? fineClock(time)
+            : name === "A"
+              ? tr("Set A")
+              : tr("Set B")}</span>
       </Button>
     );
   };
@@ -117,9 +123,20 @@ export function LoopRow({
     <div
       id="loopBar"
       role="group"
-      aria-label={tr("A–B loop")}
+      aria-label={tr("Loop")}
       onKeyDown={escape}
     >
+      <Button
+        id="loop"
+        title={tr("Loop current formation")}
+        aria-label={tr("Loop current formation")}
+        aria-pressed={formation}
+        symbol="repeat-2"
+        onClick={toggleFormationLoop}
+      >
+        <span className="full">{tr("This formation")}</span>
+        <span className="short">{tr("Formation")}</span>
+      </Button>
       {mark("A", a)}
       {mark("B", b)}
       <Button
@@ -131,7 +148,7 @@ export function LoopRow({
         symbol="repeat-2"
         onClick={toggleRange}
       >
-        <span>{tr("Loop")}</span>
+        <span>A–B</span>
       </Button>
       <Button
         id="loopClear"
@@ -147,7 +164,9 @@ export function LoopRow({
       <p role="status">
         {refused && a !== null
           ? tr("B has to be at least 0.1 s after A.")
-          : loopHint(a, b, active)}
+          : formation && (a === null || complete)
+            ? tr("Repeating this formation")
+            : loopHint(a, b, active)}
       </p>
     </div>
   );
@@ -158,6 +177,7 @@ export function LoopBar() {
     a = useEditor((s) => s.loopA),
     b = useEditor((s) => s.loopB),
     active = useEditor((s) => s.rangeLoop),
-    ready = useEditor(canMarkB);
-  return open && <LoopRow {...{ a, b, active, ready }} />;
+    ready = useEditor(canMarkB),
+    formation = useEditor((s) => s.loop);
+  return open && <LoopRow {...{ a, b, active, ready, formation }} />;
 }

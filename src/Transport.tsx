@@ -11,14 +11,12 @@ import {
   fineClock,
   open,
 } from "./editor";
-import { CountControls } from "./CountControls";
-import { CueControls } from "./CueControls";
 import { LoopControls } from "./LoopControls";
-import { MarkerControls } from "./MarkerControls";
 import { ImportStatus } from "./ImportStatus";
 import { importMusic } from "./musicImport";
 import { runPlayback, togglePlay } from "./rehearsal";
 import { Button } from "./shared";
+import { SongMarks } from "./SongMarks";
 import { buildPeaks } from "./timeline";
 import {
   BoundaryModes,
@@ -26,6 +24,8 @@ import {
   useViewport,
   ZoomControls,
 } from "./TimelineView";
+import { ToolMenu } from "./ToolMenu";
+import "./transport.css";
 const audio = new Audio();
 export { togglePlay };
 /**
@@ -116,49 +116,89 @@ function CurrentTime() {
   const display = useEditor((s) => fineClock(s.time));
   return <b id="now">{display}</b>;
 }
+const speeds = [0.5, 0.75, 1, 1.25, 1.5];
+/** Slowing down is the usual reason to be here, so no value is far away. */
+function Speed() {
+  const speed = useEditor((s) => s.speed);
+  return (
+    <ToolMenu
+      id="speed"
+      up
+      label={speed + "×"}
+      title={tr("Playback speed")}
+      status={speed + "×"}
+      active={speed !== 1}
+    >
+      {(close) => (
+        <>
+          <p>{tr("Playback speed")}</p>
+          <div className="speeds">
+            {speeds.map((n) => (
+              <Button
+                key={n}
+                aria-pressed={n === speed}
+                onClick={() => {
+                  set({ speed: n });
+                  close();
+                }}
+              >
+                {n}×
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
+    </ToolMenu>
+  );
+}
 export function Transport() {
   const index = useEditor((s) => s.index);
   const track = useEditor((s) => s.track);
   const playing = useEditor((s) => s.playing);
-  const speed = useEditor((s) => s.speed);
   // Edits, undo and loaded tracks can all change the length.
   const total = useEditor(end),
     timeline = useViewport(total);
   return (
     <footer>
       <div className="transport">
-        <Button
-          id="music"
-          aria-label={track ? tr("Music: {0}", track.name) : tr("Import music")}
-          symbol="music-2"
-          onClick={() => {
-            set({ playing: false });
-            if (track) open("music");
-            else document.getElementById("audioFile")?.click();
-          }}
-        >
-          <span>{track?.name || tr("Import music")}</span>
-        </Button>
-        <input
-          id="audioFile"
-          type="file"
-          // No accept filter. On iPads "audio/*" means movies, which leaves
-          // MP3 files greyed out. The import checks the content instead.
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void importMusic(file);
-          }}
-        />
-        <ImportStatus />
-        <div className="songTools">
-          <MarkerControls />
-          <CueControls />
-          <CountControls />
+        <div className="songSide">
+          <Button
+            id="music"
+            className={track ? "" : "missing"}
+            aria-label={
+              track ? tr("Music: {0}", track.name) : tr("Import music")
+            }
+            symbol="music-2"
+            onClick={() => {
+              set({ playing: false });
+              if (track) open("music");
+              else document.getElementById("audioFile")?.click();
+            }}
+          >
+            <span className="full">{track?.name || tr("Import music")}</span>
+            <span className="short">{track ? tr("Music") : tr("Add music")}</span>
+            <span className="tiny">{tr("Music")}</span>
+          </Button>
+          <input
+            id="audioFile"
+            type="file"
+            // No accept filter. On iPads "audio/*" means movies, which leaves
+            // MP3 files greyed out. The import checks the content instead.
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void importMusic(file);
+            }}
+          />
+          <ImportStatus />
+          <div className="songTools">
+            <SongMarks />
+            <LoopControls />
+            <BoundaryModes {...timeline} />
+          </div>
         </div>
         <div className="controls">
-          <LoopControls />
           <Button
             id="prev"
             title={tr("Previous formation")}
@@ -177,24 +217,14 @@ export function Transport() {
             symbol="skip-forward"
             onClick={() => select(index + 1)}
           />
-          <Button
-            id="speed"
-            title={tr("Playback speed")}
-            onClick={() => {
-              const speeds = [1, 1.25, 1.5, 0.5, 0.75];
-              set({
-                speed: speeds[(speeds.indexOf(speed) + 1) % speeds.length],
-              });
-            }}
-          >
-            {speed}×
-          </Button>
+          <Speed />
         </div>
-        <div className="time">
-          <CurrentTime /> / <span id="total">{clock(timeline.total)}</span>
+        <div className="timeSide">
+          <div className="time">
+            <CurrentTime /> / <span id="total">{clock(timeline.total)}</span>
+          </div>
+          <ZoomControls {...timeline} />
         </div>
-        <BoundaryModes {...timeline} />
-        <ZoomControls {...timeline} />
       </div>
       <TimelineView timeline={timeline} />
     </footer>

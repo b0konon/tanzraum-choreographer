@@ -11,7 +11,7 @@ aside .addbox {
   border: 1px solid var(--edge);
   font-size: 13px;
 }
-#split i {
+.split i {
   font-style: normal;
 }
 .split button[aria-disabled="true"] {

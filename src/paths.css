@@ -118,14 +118,6 @@
 .pathBar > button svg {
   display: none;
 }
-#paths {
-  font-size: 13px;
-}
-@media (max-width: 1000px) {
-  #paths span {
-    display: none;
-  }
-}
 /* Narrow stages: the picker and buttons share the first row, the status sits below. */
 @media (max-width: 930px) {
   .pathBar {

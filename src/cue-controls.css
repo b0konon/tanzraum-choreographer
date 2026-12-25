@@ -38,11 +38,3 @@
 #cueForm :is(textarea, select)[aria-invalid] {
   border-color: var(--danger);
 }
-#openCues {
-  justify-content: flex-start;
-  margin-top: 12px;
-  border: 1px solid var(--edge);
-}
-#openCues svg {
-  color: var(--accent);
-}

@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, test } from "vitest";
 import {
-  CountControls,
   CountForm,
   CountList,
   findCountProblem,
@@ -110,14 +109,6 @@ test("the suggestion follows an edited time until a count is chosen", () => {
   expect(retime(draft(), at(10.2), data).count).toBe(8);
   expect(retime(draft({ count: 5 }), at(NaN), data).count).toBe(5);
   expect(retime(draft({ count: 5, picked: true }), at(10.2), data).count).toBe(5);
-});
-
-test("the button counts the counts it opens", () => {
-  const button = () => renderToStaticMarkup(createElement(CountControls));
-  expect(button()).toContain('aria-label="Counts"');
-  expect(button()).toContain('aria-haspopup="dialog"');
-  state(counts);
-  expect(button()).toContain('aria-label="Counts, 2"');
 });
 
 test("the list names every action and marks where the song is", () => {

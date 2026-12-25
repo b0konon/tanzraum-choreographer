@@ -14,6 +14,7 @@ import { library, projectFiles, type ListedProject } from "./storage";
 import { example } from "./example";
 import { showGuide } from "./guide";
 import { Button, Mini } from "./shared";
+import { ThemeToggle } from "./ThemeToggle";
 import { Modal } from "./Modal";
 import { Versions, VersionsButton } from "./Versions";
 import { buildLabel } from "./build";
@@ -79,6 +80,7 @@ export function Projects() {
   if (view === "versions") return <Versions onBack={() => show("back")} />;
   return (
     <Modal title={tr("My projects")}>
+      <div className="appSettings">
       <label className="languagePicker">
         {tr("Language")}
         <select
@@ -96,6 +98,8 @@ export function Projects() {
           </option>
         </select>
       </label>
+        <ThemeToggle />
+      </div>
       <div className="row">
         <Button
           id="newProject"
@@ -123,6 +127,8 @@ export function Projects() {
           }}
         />
       </div>
+      {/* Above the list, which can get long. */}
+      <VersionsButton title={title} onOpen={() => show("versions")} />
       <div className="projects">
         {rows.map((row) => {
           const { id, data, music, updated } = row;
@@ -190,7 +196,6 @@ export function Projects() {
           );
         })}
       </div>
-      <VersionsButton title={title} onOpen={() => show("versions")} />
       <Button id="rename" symbol="pencil" onClick={() => open("rename")}>
         {tr("Rename current project")}
       </Button>

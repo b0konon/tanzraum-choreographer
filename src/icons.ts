@@ -1,4 +1,5 @@
 export const icons = {
+  eye: '<path d="M2 12c4-9 16-9 20 0-4 9-16 9-20 0"/><circle cx="12" cy="12" r="3"/>',
   "eye-off": '<path d="M3 3l18 18M9 5.5Q16 3 22 12l-3 4M5 8l-3 4q6 9 14 6M10 10a3 3 0 0 0 4 4"/>',
   "s-curve": '<path d="M17 4H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8H7"/><circle cx="19" cy="4" r="2"/><circle cx="5" cy="20" r="2"/>',
   shapes:
@@ -81,6 +82,8 @@ export const icons = {
     '<path d="M18 21a8 8 0 0 0-16 0" />\n  <circle cx="10" cy="8" r="5" />\n  <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />',
   "grid-3x3":
     '<rect width="18" height="18" x="3" y="3" rx="2" />\n  <path d="M3 9h18" />\n  <path d="M3 15h18" />\n  <path d="M9 3v18" />\n  <path d="M15 3v18" />',
+  proportions:
+    '<rect width="20" height="16" x="2" y="4" rx="2" />\n  <path d="M12 9v11" />\n  <path d="M2 9h13a2 2 0 0 1 2 2v9" />',
   route:
     '<path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" />\n  <circle cx="18" cy="19" r="3" />\n  <circle cx="6" cy="5" r="3" />',
   maximize:

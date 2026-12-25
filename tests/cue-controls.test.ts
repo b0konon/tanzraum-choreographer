@@ -4,7 +4,6 @@ import { beforeEach, expect, test } from "vitest";
 import {
   countGroups,
   CountPicker,
-  CueControls,
   CueForm,
   CueList,
   findCueProblem,
@@ -122,14 +121,6 @@ test("a new cue starts at the playhead and stays within the song", () => {
     start: { value: 46 },
     end: { value: 48 },
   });
-});
-
-test("the button counts the cues it opens", () => {
-  const button = () => renderToStaticMarkup(createElement(CueControls));
-  expect(button()).toContain('aria-label="Step cues"');
-  expect(button()).toContain('aria-haspopup="dialog"');
-  state([cue()]);
-  expect(button()).toContain('aria-label="Step cues, 1"');
 });
 
 test("the list tells when and for whom, and names every action", () => {

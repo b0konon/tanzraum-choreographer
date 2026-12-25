@@ -46,26 +46,6 @@
     display: none;
   }
 }
-/* Slightly narrower icons leave room for the formation's name. */
-@media (max-width: 540px) {
-  .expanded .tools > button:not(#edit) {
-    min-width: 36px;
-    padding: 0;
-  }
-}
-@media (max-width: 540px) and (max-height: 510px) {
-  .tools > button:not(#edit) {
-    min-width: 36px;
-    padding: 0;
-  }
-}
-/* The song buttons share the first column with the music in some layouts, and
-   would push it to a row of its own. */
-@media (min-width: 460px) and (max-width: 760px) {
-  footer #music {
-    grid-area: 1 / 1;
-  }
-}
 /* Small phones held upright: the stage comes first. */
 @media (max-width: 760px) and (min-height: 511px) and (max-height: 700px) {
   body header {
@@ -125,19 +105,6 @@
 /* With marks to line up with as well, the shortest phones do without it. */
 @media (max-width: 760px) and (min-height: 511px) and (max-height: 600px) {
   #timeline :is(#markerLane, #cueLane, #countLane) ~ #wave {
-    display: none;
-  }
-}
-
-/* Leave the playhead time readable beside the longer German labels. */
-@media (max-width: 410px) {
-  :lang(de) #boundaryModes button {
-    min-width: 34px;
-  }
-  :lang(de) #boundaryModes button svg {
-    display: block;
-  }
-  :lang(de) #boundaryModes button span {
     display: none;
   }
 }

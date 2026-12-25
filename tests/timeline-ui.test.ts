@@ -275,20 +275,27 @@ test("an end that keeps later cues shows both formations and stops at the next o
   expect(caught.match(/caught/g)).toHaveLength(1);
 });
 
-test("both timeline choices announce their state", () => {
-  const states = (ripple: boolean, snap: boolean) =>
-    [
-      ...renderToStaticMarkup(
-        createElement(BoundaryModes, {
-          modes: { ripple, snap },
-          toggle: none,
-          draft: null,
-        }),
-      ).matchAll(/aria-label="([^"]+)" aria-pressed="(\w+)"/g),
-    ].map((m) => [m[1], m[2]]);
-  expect(states(true, false)).toEqual([
-    ["Shift later formations", "true"],
-    ["Snap to playhead", "false"],
-  ]);
-  expect(states(false, true).map((s) => s[1])).toEqual(["false", "true"]);
+test("the timing menu shows both choices on its button", () => {
+  const render = (ripple: boolean, snap: boolean) =>
+    renderToStaticMarkup(
+      createElement(BoundaryModes, { modes: { ripple, snap }, toggle: none }),
+    );
+  const opener = (html: string) =>
+    html.match(/<button[^>]*id="timingOptions".*?<\/button>/s)![0];
+  const pressed = (html: string, id: string) =>
+    html
+      .match(new RegExp(`<button[^>]*id="${id}"[^>]*>`))![0]
+      .match(/aria-pressed="(\w+)"/)![1];
+  const both = render(true, true);
+  expect(opener(both)).toContain(
+    'aria-label="Timing options, Later formations move along, Snaps to playhead"',
+  );
+  expect(opener(both)).not.toContain('class="off"');
+  const one = render(true, false);
+  expect(opener(one)).toContain("No snapping");
+  expect(opener(one).match(/class="off"/g)).toHaveLength(1);
+  expect(pressed(one, "shiftLater")).toBe("true");
+  expect(pressed(one, "snapPlayhead")).toBe("false");
+  expect(one).toContain("Move later formations along");
+  expect(one).toContain("Handles move freely past the playhead.");
 });
