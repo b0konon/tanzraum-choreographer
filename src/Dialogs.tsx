@@ -15,12 +15,15 @@ import {
   recommend,
   stageSettings,
 } from "./formations";
-import { colors, line, removeDancer, type Point, type Stage } from "./model";
+import { colors, removeDancer, type Stage } from "./model";
 import { Modal, Name, nameOf, num, close } from "./Modal";
 import { Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
 import { SplitField } from "./SplitTools";
-import { library } from "./storage";
+import { library, type Crew } from "./storage";
+import { CrewManager } from "./CrewManager";
+import { CrewPicker } from "./CrewPicker";
+import { newRoutine, numberedDancers } from "./newRoutine";
 
 type Report = ReturnType<typeof inspectMove>["issues"][];
 function Dimensions({
@@ -452,6 +455,30 @@ function EditFormation({ add }: { add: boolean }) {
     </Modal>
   );
 }
+function NewProject() {
+  const [crew, choose] = useState<Crew | null>(null);
+  return (
+    <Modal
+      title="New project"
+      label="Create project"
+      submit={(fields) =>
+        switchProject(() =>
+          library.create({
+            data: newRoutine({
+              title: nameOf(fields),
+              stage: size(fields, defaultStage),
+              dancers: crew?.dancers ?? numberedDancers(num(fields, "size")),
+            }),
+          }),
+        )
+      }
+    >
+      <Name label="Project title" value="Untitled" />
+      <CrewPicker crew={crew} choose={choose} />
+      <Dimensions stage={defaultStage} />
+    </Modal>
+  );
+}
 export function Dialogs({ findings }: { findings: Report }) {
   const panel = useEditor((s) => s.panel);
   const data = useEditor((s) => s.data),
@@ -470,61 +497,7 @@ export function Dialogs({ findings }: { findings: Report }) {
     case "add":
       return <EditFormation add={panel === "add"} />;
     case "newProject":
-      return (
-        <Modal
-          title="New project"
-          label="Create project"
-          submit={(fields) => {
-            const n = num(fields, "size"),
-              points: Point[] = [];
-            for (let i = 0; i < n; i += 8)
-              points.push(
-                ...line(
-                  Math.min(8, n - i),
-                  50 +
-                    (i / 8 - (Math.ceil(n / 8) - 1) / 2) *
-                      Math.min(25, 92 / Math.ceil(n / 8)),
-                ),
-              );
-            switchProject(() =>
-              library.create({
-                data: {
-                  title: nameOf(fields),
-                  stage: size(fields, defaultStage),
-                  dancers: points.map((_, i) => ({
-                    name: String(i + 1),
-                    color: colors[i % 8],
-                  })),
-                  forms: [
-                    {
-                      name: "Opening",
-                      duration: 8,
-                      travel: 3,
-                      note: "",
-                      points,
-                    },
-                  ],
-                },
-              }),
-            );
-          }}
-        >
-          <Name label="Project title" value="Untitled" />
-          <label>
-            Dancers
-            <input
-              id="size"
-              name="size"
-              type="number"
-              required
-              min="1"
-              max="60"
-              defaultValue="8"
-            />
-          </label>
-          <Dimensions stage={defaultStage} />
-        </Modal>
-      );
+      return <NewProject />;
     case "rename":
       return (
         <Modal
@@ -594,6 +567,7 @@ export function Dialogs({ findings }: { findings: Report }) {
           >
             Add dancer
           </Button>
+          <CrewManager />
           {data.dancers.map((d, i) => (
             <Button
               key={i}

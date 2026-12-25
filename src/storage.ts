@@ -9,6 +9,32 @@ import {
   type Project,
 } from "./model";
 
+export type Crew = {
+  id: number;
+  name: string;
+  dancers: Routine["dancers"];
+  updated: number;
+};
+
+function trimmedName(value: unknown, label: string) {
+  const name = typeof value === "string" ? value.trim() : "";
+  if (!name || name.length > 80)
+    throw Error(`Enter a ${label} name between 1 and 80 characters.`);
+  return name;
+}
+
+function snapshotDancers(dancers: Routine["dancers"]) {
+  if (!Array.isArray(dancers) || dancers.length < 1 || dancers.length > 60)
+    throw Error("A crew needs between 1 and 60 dancers.");
+  return Array.from(dancers, (dancer) => {
+    const name = trimmedName(dancer?.name, "dancer");
+    const color = dancer.color;
+    if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color))
+      throw Error("Use a six-digit hex color for each dancer, such as #123456.");
+    return { name, color };
+  });
+}
+
 // Providers exchange { data, track } with an optional original audio File.
 // Local IDs and revision counters never travel with an exported project.
 export function createLibrary(name: string) {
@@ -18,6 +44,8 @@ export function createLibrary(name: string) {
     tracks: "",
     preferences: "",
   });
+  db.version(2).stores({ crews: "++id,updated" });
+  const crews = db.table<Crew, number, Omit<Crew, "id">>("crews");
   const projects = db.table<Row, number, Omit<Row, "id"> & { id?: number }>(
     "projects",
   );
@@ -26,6 +54,34 @@ export function createLibrary(name: string) {
   const write = <T>(fn: () => Promise<T>) =>
     db.transaction("rw", projects, tracks, preferences, fn);
   const list = () => projects.orderBy("updated").reverse().toArray();
+
+  async function requireCrew(id: number) {
+    if (!Number.isSafeInteger(id) || id < 1 || !(await crews.get(id)))
+      throw Error("The crew no longer exists.");
+  }
+
+  async function saveCrew(
+    input: string,
+    dancers: Routine["dancers"],
+    id?: number,
+  ): Promise<Crew> {
+    const name = trimmedName(input, "crew");
+    const snapshot = snapshotDancers(dancers);
+    return db.transaction("rw", crews, async () => {
+      if (id !== undefined) await requireCrew(id);
+      const key = name.normalize().toLowerCase();
+      const duplicate = await crews
+        .filter(
+          (crew) => crew.id !== id && crew.name.normalize().toLowerCase() === key,
+        )
+        .first();
+      if (duplicate) throw Error("A crew with that name already exists.");
+      const row = { name, dancers: snapshot, updated: Date.now() };
+      if (id === undefined) return { ...row, id: await crews.add(row) };
+      await crews.update(id, row);
+      return { ...row, id };
+    });
+  }
 
   async function read(id: number) {
     const row = await projects.get(id);
@@ -53,6 +109,13 @@ export function createLibrary(name: string) {
   return {
     close: () => db.close(),
     list,
+    listCrews: () => crews.orderBy("updated").reverse().toArray(),
+    saveCrew,
+    deleteCrew: (id: number) =>
+      db.transaction("rw", crews, async () => {
+        await requireCrew(id);
+        await crews.delete(id);
+      }),
     initialize: (initial: Routine) =>
       write(async () => {
         const active = await preferences.get("active");
