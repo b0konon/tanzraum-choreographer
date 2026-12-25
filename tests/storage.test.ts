@@ -46,7 +46,8 @@ async function testStorage() {
       copy.id !== first.id && copy.track?.name === track.name,
       "Independent copy",
     );
-    const restored = await db.remove(copy.id, copy.id);
+    const listed = (await db.list()).find((row) => row.id === copy.id)!;
+    const restored = await db.remove(listed, copy.id);
     assert(restored.id === first.id, "Deletion selects remaining project");
     for (const media of [track, null]) {
       const file = await projectFiles.save({ data, track: media });

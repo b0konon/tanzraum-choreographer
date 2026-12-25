@@ -1,3 +1,4 @@
+import { unzipVerified } from "./archiveIntegrity";
 import { countError, normalizeCount } from "./counts";
 import { cueError } from "./cues";
 import { loadBackground, validateBackground } from "./stageBackground";
@@ -14,6 +15,8 @@ import {
   type Row,
   type Project,
 } from "./model";
+
+export type ListedProject = Row & { versionIds: number[] };
 
 export type VersionInfo = {
   id: number;
@@ -155,7 +158,17 @@ export function createLibrary(name: string) {
   }
   return {
     close: () => db.close(),
-    list,
+    // Versions are immutable and can be added without advancing the project
+    // revision. Read their keys alongside the displayed rows in one snapshot.
+    list: () =>
+      db.transaction("r", projects, versions, async () =>
+        Promise.all(
+          (await list()).map(async (row): Promise<ListedProject> => ({
+            ...row,
+            versionIds: await history(row.id).primaryKeys(),
+          })),
+        ),
+      ),
     listVersions: (projectId: number) => history(projectId).reverse().toArray(),
     saveVersion: (projectId: number, revision: number, input: string) =>
       db.transaction("rw", projects, tracks, versions, snapshots, async () => {
@@ -222,11 +235,22 @@ export function createLibrary(name: string) {
         project.data.title = project.data.title.slice(0, 40) + " copy";
         return create(project);
       }),
-    remove: (id: number, currentId: number) =>
+    remove: ({ id, revision, versionIds }: ListedProject, currentId: number) =>
       writeHistory(async () => {
-        const remaining = (await list()).filter((row) => row.id !== id);
-        if (!remaining.length) throw Error("Keep at least one project.");
+        const rows = await list();
+        const target = rows.find((row) => row.id === id);
         const ids = await history(id).primaryKeys();
+        if (
+          !target ||
+          target.revision !== revision ||
+          ids.length !== versionIds.length ||
+          ids.some((key, i) => key !== versionIds[i])
+        )
+          throw Error(
+            "The project or its saved versions changed. Review the refreshed list before deleting.",
+          );
+        const remaining = rows.filter((row) => row.id !== id);
+        if (!remaining.length) throw Error("Keep at least one project.");
         await snapshots.bulkDelete(ids);
         await versions.bulkDelete(ids);
         await projects.delete(id);
@@ -474,18 +498,19 @@ export const projectFiles = (() => {
         "choreography.json",
         "audio/original",
       ]);
-      const entries = zip.unzipSync(bytes, {
-        filter: (entry) => {
-          if (!allowed.delete(entry.name)) return false;
-          if (
-            entry.compression !== 0 ||
-            entry.size !== entry.originalSize ||
-            entry.size > bytes.length
-          )
-            throw Error("Invalid archive entry.");
-          return true;
-        },
+      const entries = unzipVerified(bytes, (entry) => {
+        if (!allowed.delete(entry.name)) return false;
+        if (
+          entry.compression !== 0 ||
+          entry.size !== entry.originalSize ||
+          entry.size > bytes.length
+        )
+          throw Error("Invalid archive entry.");
+        return true;
       });
+      for (const name of ["manifest.json", "choreography.json"])
+        if (!entries[name])
+          throw Error(`This is not a complete Tanzraum project: ${name} is missing.`);
       const manifest = decode(entries["manifest.json"]);
       if (manifest.format !== "tanzraum" || manifest.version !== 1)
         throw Error("Unsupported archive.");

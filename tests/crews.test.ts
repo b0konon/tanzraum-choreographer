@@ -112,7 +112,10 @@ test("upgrading v1 and changing crews preserves projects, active ID and audio", 
   await db.saveCrew("Solo", active.data.dancers.slice(0, 1), crew.id);
   await db.deleteCrew(crew.id);
   db.close();
-  expect(await other.list()).toEqual([next, active]);
+  expect(await other.list()).toEqual([
+    { ...next, versionIds: [] },
+    { ...active, versionIds: [] },
+  ]);
   const { track, ...row } = await other.initialize(sample());
   expect(row).toEqual(active);
   expect(track?.name).toBe(active.music);

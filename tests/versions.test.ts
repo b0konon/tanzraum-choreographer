@@ -40,7 +40,7 @@ test("v2 upgrade keeps projects, crews, preferences and audio", async () => {
   }
   expect(await db.listVersions(1)).toEqual([]);
   expect(await db.listCrews()).toEqual([crew]);
-  expect(await db.list()).toEqual([newer, active]);
+  expect(await db.list()).toEqual([newer, active].map((row) => ({ ...row, versionIds: [] })));
   const { track, ...row } = await db.initialize(sample());
   expect(row).toEqual(active);
   expect(await track?.text()).toBe("audio");
@@ -116,12 +116,13 @@ test("guards ownership and rolls back history deletion with project deletion", a
   await expect(db.restoreVersion(b.id, first.id)).rejects.toThrow();
   expect((await db.initialize(sample())).id).toBe(b.id);
   expect(await db.list()).toHaveLength(2);
-  await expect(db.remove(a.id, 999)).rejects.toThrow();
+  const listed = async () => (await db.list()).find((row) => row.id === a.id)!;
+  await expect(db.remove(await listed(), 999)).rejects.toThrow();
   expect(await db.listVersions(a.id)).toEqual([second, first]);
   await db.deleteVersion(a.id, first.id);
   await expect(db.restoreVersion(a.id, first.id)).rejects.toThrow();
   expect(await db.listVersions(a.id)).toEqual([second]);
-  await db.remove(a.id, b.id);
+  await db.remove(await listed(), b.id);
   expect(await db.listVersions(a.id)).toEqual([]);
   expect(await db.listVersions(b.id)).toEqual([kept]);
   await expect(db.restoreVersion(a.id, second.id)).rejects.toThrow();
@@ -132,4 +133,33 @@ test("guards ownership and rolls back history deletion with project deletion", a
   } finally {
     raw.close();
   }
+});
+
+test("a stale deletion cannot discard another tab's edits, music or versions", async () => {
+  const { db, other } = fixture();
+  const { id } = await db.create({ data: sample() });
+  const current = await db.create({ data: sample() });
+  const listed = async () => (await db.list()).find((row) => row.id === id)!;
+  const beforeEdit = await listed();
+  const data = { ...sample(), title: "Revised" };
+  const track = new File(["beat"], "song.mp3", { type: "audio/mpeg" });
+  const revision = await other.save(id, beforeEdit.revision, { data, track }, true);
+  await expect(db.remove(beforeEdit, current.id)).rejects.toThrow("changed");
+  expect((await db.open(id)).data.title).toBe("Revised");
+
+  const beforeVersion = await listed();
+  const first = await other.saveVersion(id, revision, "First");
+  await expect(db.remove(beforeVersion, current.id)).rejects.toThrow("changed");
+  const beforeReplacement = await listed();
+  await other.deleteVersion(id, first.id);
+  const second = await other.saveVersion(id, revision, "Second");
+  await expect(db.remove(beforeReplacement, current.id)).rejects.toThrow("changed");
+  expect(await db.listVersions(id)).toEqual([second]);
+  expect(await (await db.open(id)).track?.text()).toBe("beat");
+  expect(await (await db.restoreVersion(id, second.id)).track?.text()).toBe("beat");
+
+  const fresh = await listed();
+  await other.remove(fresh, current.id);
+  await expect(db.remove(fresh, current.id)).rejects.toThrow("changed");
+  expect(await db.listVersions(id)).toEqual([]);
 });

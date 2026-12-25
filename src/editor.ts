@@ -1,6 +1,11 @@
 import { create } from "zustand";
 import { sample, type Formation, type Routine, type Loaded } from "./model";
-import { library, validateRoutine, type VersionInfo } from "./storage";
+import {
+  library,
+  validateRoutine,
+  type ListedProject,
+  type VersionInfo,
+} from "./storage";
 
 export type Panel =
   | "project"
@@ -214,16 +219,27 @@ export function changeTrack(track: File | null) {
   });
   save();
 }
-async function replaceProject(operation: () => Promise<Loaded>) {
+async function runProjectOperation(operation: () => Promise<void>) {
   set({ busy: true });
   try {
     await pending;
     if (failed)
       throw Error("Export your unsaved edits before reloading the library.");
-    activate(await operation());
+    await operation();
   } finally {
     set({ busy: false });
   }
+}
+function replaceProject(operation: () => Promise<Loaded>) {
+  return runProjectOperation(async () => activate(await operation()));
+}
+export async function deleteProject(row: ListedProject) {
+  const current = requireIdle();
+  await runProjectOperation(async () => {
+    const next = await library.remove(row, current.id);
+    if (row.id === current.id) activate(next);
+    else open(null);
+  });
 }
 export async function switchProject(operation: () => Promise<Loaded>) {
   if (get().busy) return;

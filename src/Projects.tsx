@@ -1,13 +1,15 @@
+import { DamagedArchiveError } from "./archiveIntegrity";
 import { useState, useEffect } from "react";
 import {
   open,
   switchProject,
+  deleteProject,
   listProjects,
   activeId,
   useEditor,
 } from "./editor";
-import { library, projectFiles } from "./storage";
-import { sample, type Row } from "./model";
+import { library, projectFiles, type ListedProject } from "./storage";
+import { sample } from "./model";
 import { Button, Mini } from "./shared";
 import { Modal } from "./Modal";
 import { Versions, VersionsButton } from "./Versions";
@@ -17,13 +19,23 @@ export function deleteWarning(title: string) {
 }
 export function Projects() {
   const title = useEditor((s) => s.data.title);
-  const [rows, load] = useState<Row[]>([]),
+  const [rows, load] = useState<ListedProject[]>([]),
+    [refresh, reload] = useState(0),
     [view, show] = useState<"list" | "versions" | "back">("list");
   useEffect(() => {
+    if (view === "versions") return;
+    let cancelled = false;
     listProjects()
-      .then(load)
-      .catch(() => alert("Cannot read the library."));
-  }, []);
+      .then((projects) => {
+        if (!cancelled) load(projects);
+      })
+      .catch(() => {
+        if (!cancelled) alert("Cannot read the library.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view, refresh]);
   useEffect(() => {
     if (view === "back") document.getElementById("versions")?.focus();
   }, [view]);
@@ -55,7 +67,8 @@ export function Projects() {
             e.target.value = "";
             if (file)
               switchProject(async () => {
-                const project = await projectFiles.open(file).catch(() => {
+                const project = await projectFiles.open(file).catch((error) => {
+                  if (error instanceof DamagedArchiveError) throw error;
                   throw Error(
                     "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.",
                   );
@@ -66,55 +79,68 @@ export function Projects() {
         />
       </div>
       <div className="projects">
-        {rows.map(({ id, data, music, updated }) => (
-          <div
-            key={id}
-            className={"projectRow" + (id === activeId() ? " chosen" : "")}
-          >
-            <Button
-              className="openProject"
-              data-open={id}
-              onClick={() => switchProject(() => library.open(id))}
+        {rows.map((row) => {
+          const { id, data, music, updated } = row;
+          return (
+            <div
+              key={id}
+              className={"projectRow" + (id === activeId() ? " chosen" : "")}
             >
-              <Mini
-                data={data}
-                points={data.forms[0].points}
-                wings={data.forms[0].wings}
+              <Button
+                className="openProject"
+                data-open={id}
+                onClick={() => switchProject(() => library.open(id))}
+              >
+                <Mini
+                  data={data}
+                  points={data.forms[0].points}
+                  wings={data.forms[0].wings}
+                />
+                <span>
+                  <b>{data.title}</b>
+                  <em>
+                    {data.dancers.length} dancers · {data.forms.length} formations
+                  </em>
+                  <em>
+                    {new Date(updated).toLocaleString([], {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    {music ? " · Music" : ""}
+                    {row.versionIds.length > 0 &&
+                      ` · ${row.versionIds.length} ${row.versionIds.length === 1 ? "version" : "versions"}`}
+                  </em>
+                </span>
+              </Button>
+              <Button
+                symbol="copy"
+                data-copy={id}
+                title={"Duplicate " + data.title}
+                onClick={() => switchProject(() => library.duplicate(id))}
               />
-              <span>
-                <b>{data.title}</b>
-                <em>
-                  {data.dancers.length} dancers · {data.forms.length} formations
-                </em>
-                <em>
-                  {new Date(updated).toLocaleString([], {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                  {music ? " · Music" : ""}
-                </em>
-              </span>
-            </Button>
-            <Button
-              symbol="copy"
-              data-copy={id}
-              title={"Duplicate " + data.title}
-              onClick={() => switchProject(() => library.duplicate(id))}
-            />
-            <Button
-              symbol="trash-2"
-              data-delete={id}
-              title={"Delete " + data.title}
-              disabled={rows.length === 1}
-              onClick={() => {
-                if (confirm(deleteWarning(data.title)))
-                  switchProject(() => library.remove(id, activeId()!));
-              }}
-            />
-          </div>
-        ))}
+              <Button
+                symbol="trash-2"
+                data-delete={id}
+                title={"Delete " + data.title}
+                disabled={rows.length === 1}
+                onClick={() => {
+                  if (confirm(deleteWarning(data.title)))
+                    deleteProject(row).catch((error) => {
+                      load([]);
+                      reload((value) => value + 1);
+                      alert(
+                        error instanceof Error
+                          ? error.message
+                          : "Cannot delete project.",
+                      );
+                    });
+                }}
+              />
+            </div>
+          );
+        })}
       </div>
       <VersionsButton title={title} onOpen={() => show("versions")} />
       <Button id="rename" symbol="pencil" onClick={() => open("rename")}>

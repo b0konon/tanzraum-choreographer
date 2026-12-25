@@ -3,7 +3,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   activeId,
   changeTrack,
+  deleteProject,
   deleteVersion,
+  historyStep,
+  seek,
   edit,
   get,
   init,
@@ -13,6 +16,7 @@ import {
   saveVersion,
   switchProject,
 } from "../src/editor";
+import { copyRange } from "../src/formationRanges";
 import { library } from "../src/storage";
 import { sample } from "../src/model";
 
@@ -164,4 +168,50 @@ test("deleting a version keeps the project and its other versions", async () => 
   await deleteVersion(first.id);
   expect(await listVersions()).toEqual([second]);
   expect(get().data).toEqual(await stored(activeId()!));
+});
+
+test("deleting another project keeps a pending cut, playhead and undo history", async () => {
+  const id = activeId()!;
+  const other = await library.create({ data: sample() });
+  const row = (await listProjects()).find((entry) => entry.id === other.id)!;
+  const original = get().data;
+  expect(copyRange(1, 2, true)).toBeNull();
+  seek(1.25);
+  const cut = get();
+  await deleteProject(row);
+  expect(activeId()).toBe(id);
+  expect(get().data).toBe(cut.data);
+  expect(get().time).toBe(1.25);
+  expect(get().rangeClipboard).toBe(cut.rangeClipboard);
+  expect(get().past).toBe(cut.past);
+  expect((await library.open(id)).data).toEqual(cut.data);
+  await expect(library.open(other.id)).rejects.toThrow();
+  historyStep();
+  expect(get().data).toEqual(original);
+  expect(await stored(id)).toEqual(original);
+});
+
+test("deleting the active project still resets the editor for its replacement", async () => {
+  const id = activeId()!;
+  await library.create({ data: sample() });
+  expect(copyRange(1, 2, true)).toBeNull();
+  seek(1.25);
+  const row = (await listProjects()).find((entry) => entry.id === id)!;
+  await deleteProject(row);
+  expect(activeId()).not.toBe(id);
+  expect(get()).toMatchObject({ rangeClipboard: null, time: 0, past: [] });
+  await expect(library.open(id)).rejects.toThrow();
+});
+
+test("failed queued saves block deletion and leave the unsaved editor intact", async () => {
+  const other = await library.create({ data: sample() });
+  const row = (await listProjects()).find((entry) => entry.id === other.id)!;
+  vi.spyOn(library, "save").mockRejectedValueOnce(Error("Disk full"));
+  rename("Unsaved");
+  await expect(deleteProject(row)).rejects.toThrow("unsaved edits");
+  expect(get().data.title).toBe("Unsaved");
+  expect(get().busy).toBe(false);
+  expect((await library.open(other.id)).id).toBe(other.id);
+  rename("Recovered");
+  await listProjects();
 });
