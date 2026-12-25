@@ -351,13 +351,31 @@ Tap **Export** and choose a format. PDFs and images never include music and can'
 | **PDF · Overview** | Every formation with its times, four to an A4 page. No notes. |
 | **PDF · Detailed** | Every formation larger, with its times and rehearsal notes. Long notes continue on another page. |
 | **PDF · Personal** | A cue sheet for one dancer: formation diagrams with them highlighted, their travel, the rehearsal notes and their timed step cues. Choose the dancer first. |
+| **Personal PDFs (ZIP)** | A ZIP with a separate personal PDF for each dancer. Starts with the whole cast, or [choose who to include](#personal-pdfs-for-the-whole-cast). |
 | **PNG image** | The formation at the playhead, with its times and note. You can highlight one dancer. |
 
 For each formation, a personal PDF says when the dancer leaves and arrives, enters, exits or holds. It also lists every step cue that overlaps the formation and is for the dancer, a group they belong to or everyone, with its start and end times. Cues that overlap each other are all listed. One that runs into the next formation is listed there again, marked **From previous formation**. Cues after the last formation appear with it, marked **After final formation**. Cues for other dancers and groups are left out. Below the menu, the dialog shows how many step cues the chosen dancer has. The other PDF layouts and images don't include step cues.
 
+#### Personal PDFs for the whole cast
+
+Make everyone's cue sheets in one go instead of exporting them one at a time.
+
+1. Tap **Export** and choose **Personal PDFs (ZIP)**.
+2. Everyone is included at first. Clear the dancers you don't need. At least one has to stay selected.
+3. Tap **Create ZIP**. The PDFs are made one dancer after another. The dialog shows how many are done, and you can cancel.
+4. Tap **Download** or **Share file**, then unpack it and send each dancer their own file.
+
+Each PDF is the same as that dancer's **PDF · Personal**, with only the step cues for them, their groups and everyone. Diagrams still show the whole cast, and rehearsal notes appear in every PDF, so keep private remarks out of them.
+
+Filenames start with the dancer's number in the cast, such as `03 - Zoe - Midnight Motion.pdf`. Numbers stay the same when you include only some dancers, and dancers who share a name get separate files.
+
+No ZIP is made if you cancel or if one of the PDFs fails. A large cast with a long routine takes a while and needs enough working memory for all the PDFs.
+
+#### Paths, files and names
+
 **Show paths** adds the routes to the next formation. It starts on and is unavailable when no dancer has travel time to draw, for example in an image of the last formation.
 
-The file is made again after each change, and **Download** and **Share file** wait until it matches your choices. A long routine can take a moment. If a file can't be made, the dialog says so and offers **Try again**. PDF pages are pictures, so their text can't be selected or searched. Filenames include the project title and the layout, dancer or formation.
+Personal PDFs (ZIP) wait for **Create ZIP**, and changing a choice means creating the ZIP again. Every other file is made again after each change, and **Download** and **Share file** wait until it matches your choices. A long routine can take a moment. If a file can't be made, the dialog says so and offers **Try again**. PDF pages are pictures, so their text can't be selected or searched. Filenames include the project title and the layout, dancer or formation.
 
 ## Development
 

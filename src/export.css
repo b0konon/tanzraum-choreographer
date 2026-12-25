@@ -29,7 +29,8 @@
   background: var(--selected);
 }
 .exportChoices label:has(:focus-visible),
-#exportDancer:focus-visible {
+#exportDancer:focus-visible,
+.batchRoster label:has(:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -127,6 +128,8 @@
 }
 /* The padding leaves room for focus outlines. */
 #fields:has(.exportChoices) {
+  /* Otherwise the result can't grow past its minimum height. */
+  grid-auto-rows: max-content;
   min-height: 0;
   margin: 7px -6px;
   padding: 5px 6px;
@@ -139,4 +142,101 @@
   margin-inline: -6px;
   padding: 6px;
   background: var(--surface);
+}
+.batchRoster {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.batchRoster legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.batchTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+}
+.batchTools span {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.batchTools button {
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.batchRoster ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.batchRoster li {
+  min-width: 0;
+}
+.batchRoster label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--input-edge);
+  border-radius: 10px;
+  font-weight: 450;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.batchRoster label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+.batchRoster input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  outline: none;
+  accent-color: var(--accent);
+}
+.batchRoster i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--axis);
+  border-radius: 50%;
+}
+.batchRoster label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Keeps focused dancers clear of the status that covers the bottom edge. */
+#fields:has(.batchRoster) {
+  scroll-padding-bottom: 130px;
+}
+.batchProgress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.batchProgress progress {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.batchProgress span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.exportResult button {
+  min-height: 44px;
 }

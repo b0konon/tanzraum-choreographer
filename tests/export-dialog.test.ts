@@ -66,7 +66,7 @@ test("the dialog opens on the editable project and waits for its file", () => {
 test("every option is a labelled radio with its own description", () => {
   const html = render({ format: "pdf" });
   const radios = html.match(/<input type="radio"[^>]*>/g)!;
-  expect(radios).toHaveLength(6);
+  expect(radios).toHaveLength(7);
   expect(html.match(/<legend>/g)).toHaveLength(2);
   for (const radio of radios)
     for (const name of ["labelledby", "describedby"]) {

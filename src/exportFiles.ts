@@ -5,6 +5,13 @@ export type PdfLayout = "overview" | "detailed" | "personal";
 export type ExportOptions =
   | { format: "project"; track: File | null }
   | { format: "pdf"; layout: PdfLayout; focus: number | null; paths: boolean }
+  | {
+      format: "batch";
+      paths: boolean;
+      indices: number[];
+      signal?: AbortSignal;
+      onProgress?: (completed: number, total: number) => void;
+    }
   | { format: "png"; index: number; focus: number | null; paths: boolean };
 
 /** Joins the parts into a filename that every common file system accepts. */
@@ -41,6 +48,10 @@ export async function createExport(
 ): Promise<File> {
   if (options.format === "project")
     return projectFiles.save({ data, track: options.track });
+  if (options.format === "batch") {
+    const { batchPdf } = await import("./batchPdf");
+    return batchPdf(data, options);
+  }
   const { focus, paths } = options,
     dancer = focus === null ? [] : [data.dancers[focus].name];
   if (options.format === "png") {

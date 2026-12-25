@@ -1,10 +1,14 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { useEditor } from "./editor";
 import {
-  createExport,
-  type ExportOptions,
-  type PdfLayout,
-} from "./exportFiles";
+  batchIndices,
+  BatchProgress,
+  BatchRoster,
+  batchStatus,
+  type BatchPhase,
+} from "./BatchExport";
+import { useEditor } from "./editor";
+import type { ExportOptions, PdfLayout } from "./exportFiles";
+import { startExport, type ExportJob, type ExportResult } from "./exportJob";
 import type { Routine } from "./model";
 import { Modal, close } from "./Modal";
 import { personalCues } from "./personalCues";
@@ -17,6 +21,7 @@ export type ExportChoice = {
   layout: PdfLayout;
   focus: number | null;
   paths: boolean;
+  skipped: number[]; // Roster positions left out of the batch.
 };
 export const defaultChoice: ExportChoice = {
   format: "project",
@@ -24,6 +29,7 @@ export const defaultChoice: ExportChoice = {
   layout: "overview",
   focus: null,
   paths: true,
+  skipped: [],
 };
 type Source = { data: Routine; index: number; track: File | null };
 type Choice<T> = {
@@ -44,6 +50,12 @@ const formats: Choice<ExportChoice["format"]>[] = [
     symbol: "file-text",
     name: "PDF",
     about: "The whole routine to print or read. Can't be edited.",
+  },
+  {
+    value: "batch",
+    symbol: "users-round",
+    name: "Personal PDFs (ZIP)",
+    about: "A separate cue sheet for everyone in the cast, or only those you pick.",
   },
   {
     value: "png",
@@ -92,6 +104,10 @@ export function exportOptions(
   if (format === "project")
     return { format, track: include ? source.track : null };
   const paths = choice.paths && hasPaths(source, choice);
+  if (format === "batch") {
+    const indices = batchIndices(source.data, choice.skipped);
+    return indices.length ? { format, paths, indices } : null;
+  }
   if (format === "png") return { format, index: source.index, focus, paths };
   if (layout !== "personal") return { format, layout, focus: null, paths };
   return focus === null ? null : { format, layout, focus, paths };
@@ -145,7 +161,7 @@ export function ExportFields({
   onChange: (change: Partial<ExportChoice>) => void;
 }) {
   const { data, index, track } = source,
-    { format, include, layout, focus, paths } = choice;
+    { format, include, layout, focus, paths, skipped } = choice;
   const personal = format === "pdf" && layout === "personal",
     drawable = hasPaths(source, choice),
     summary = personal && focus !== null ? cueSummary(data, focus) : null;
@@ -228,11 +244,19 @@ export function ExportFields({
               : "No paths to show in this routine"}
         </label>
       )}
+      {/* Last, so that a long roster doesn't push other options out of view. */}
+      {format === "batch" && (
+        <BatchRoster
+          data={data}
+          skipped={skipped}
+          onChange={(skipped) => onChange({ skipped })}
+        />
+      )}
     </>
   );
 }
 
-const kinds = { project: "file", pdf: "PDF", png: "image" };
+const kinds = { project: "file", pdf: "PDF", batch: "ZIP", png: "image" };
 export function exportStatus(
   choice: ExportChoice,
   size: number | null,
@@ -259,49 +283,77 @@ export function exportStatus(
     " KB"
   );
 }
+/** A batch is only created on request. Every run is a job of its own, so a
+    cancelled or failed one can't finish a later one. */
+type Run = { wanted: ExportJob; job: ExportJob; cancelled: boolean };
+
 export function Export() {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     track = useEditor((s) => s.track);
   const [choice, choose] = useState(defaultChoice),
     [attempt, retry] = useState(0),
-    [result, finish] = useState<{ job: object; file: File | null }>();
+    [latest, start] = useState<Run>(),
+    [progress, setProgress] = useState<{ job: ExportJob; completed: number }>(),
+    [result, finish] = useState<{ job: ExportJob; result: ExportResult }>();
   // Each change starts a new job. A file only counts for the job that made it,
   // so an outdated one can't be downloaded or shared.
-  const job = useMemo(() => {
+  const wanted = useMemo((): ExportJob | null => {
     const options = exportOptions({ data, index, track }, choice);
-    return options && { data, options, attempt };
+    return options && { data, options };
+    // Each attempt repeats the choice as a new job.
   }, [data, index, track, choice, attempt]);
-  const done = job && result?.job === job ? result : null,
-    file = done?.file ?? null,
+  const batched = choice.format === "batch",
+    run = wanted && latest?.wanted === wanted ? latest : null,
+    job = !batched ? wanted : run && !run.cancelled ? run.job : null;
+  const done = job && result?.job === job ? result.result : null,
+    file = done && "file" in done ? done.file : null,
     failed = !!done && !file;
   useEffect(() => {
     if (!job) return;
-    let live = true;
-    // Skip drawing files for choices that are only passed over.
-    const wait = setTimeout(
-      () =>
-        createExport(job.data, job.options)
-          .catch((error) => {
-            console.error("Export failed", error);
-            return null;
-          })
-          .then((file) => {
-            if (live) finish({ job, file });
-          }),
-      job.options.format === "project" ? 0 : 150,
+    return startExport(
+      job,
+      // Skip drawing files for choices that are only passed over.
+      job.options.format === "pdf" || job.options.format === "png" ? 150 : 0,
+      (result) => finish({ job, result }),
+      (completed) => setProgress({ job, completed }),
     );
-    return () => {
-      live = false;
-      clearTimeout(wait);
-    };
   }, [job]);
+
+  const phase: BatchPhase = file
+    ? "done"
+    : failed
+      ? "failed"
+      : job
+        ? "running"
+        : run?.cancelled
+          ? "cancelled"
+          : "idle";
+  // Create and Cancel go away or turn off once used. Focus moves on to what can
+  // be done next, unless it is still on something else.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (
+      batched &&
+      (!active || active.matches("body, dialog, #submit, :disabled"))
+    )
+      document
+        .querySelector<HTMLElement>(
+          "#cancelExport, #retryExport, #submit:enabled",
+        )
+        ?.focus();
+  }, [batched, phase]);
+  const create = () => {
+    if (wanted) start({ wanted, job: { ...wanted }, cancelled: false });
+  };
+  const count = batchIndices(data, choice.skipped).length;
   return (
     <Modal
       title="Export project"
-      label="Download"
-      disabled={!file}
+      label={batched && !job ? "Create ZIP" : "Download"}
+      disabled={batched && !job ? !wanted : !file}
       submit={() => {
+        if (batched && !job) return create();
         if (!file) return;
         const link = document.createElement("a");
         link.href = URL.createObjectURL(file);
@@ -316,38 +368,53 @@ export function Export() {
         choice={choice}
         onChange={(change) => choose((old) => ({ ...old, ...change }))}
       />
+      {/* Buttons stay with the status, which is in view at any scroll position. */}
       <div className="exportResult" aria-busy={!!job && !done}>
         {file && <strong>{file.name}</strong>}
         <p id="exportStatus" role="status" className={failed ? "danger" : ""}>
-          {exportStatus(choice, file && file.size, failed, !!job)}
+          {batched
+            ? batchStatus(
+                phase,
+                count,
+                file?.size,
+                done && "error" in done ? done.error : "",
+              )
+            : exportStatus(choice, file && file.size, failed, !!job)}
         </p>
+        {batched && phase === "running" && (
+          <BatchProgress
+            completed={progress?.job === job ? progress!.completed : 0}
+            total={count}
+            onCancel={() => run && start({ ...run, cancelled: true })}
+          />
+        )}
+        {failed && (
+          <Button
+            id="retryExport"
+            symbol="rotate-cw"
+            onClick={() => (batched ? create() : retry((n) => n + 1))}
+          >
+            Try again
+          </Button>
+        )}
+        {file && navigator.canShare?.({ files: [file] }) && (
+          <Button
+            id="shareFile"
+            symbol="upload"
+            onClick={async () => {
+              try {
+                await navigator.share({ files: [file] });
+                close();
+              } catch (err) {
+                if (!(err instanceof DOMException && err.name === "AbortError"))
+                  alert("Download the file to share it.");
+              }
+            }}
+          >
+            Share file
+          </Button>
+        )}
       </div>
-      {failed && (
-        <Button
-          id="retryExport"
-          symbol="rotate-cw"
-          onClick={() => retry((n) => n + 1)}
-        >
-          Try again
-        </Button>
-      )}
-      {file && navigator.canShare?.({ files: [file] }) && (
-        <Button
-          id="shareFile"
-          symbol="upload"
-          onClick={async () => {
-            try {
-              await navigator.share({ files: [file] });
-              close();
-            } catch (err) {
-              if (!(err instanceof DOMException && err.name === "AbortError"))
-                alert("Download the file to share it.");
-            }
-          }}
-        >
-          Share file
-        </Button>
-      )}
     </Modal>
   );
 }
