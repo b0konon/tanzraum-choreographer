@@ -8,7 +8,9 @@ export interface Stage {
 // Clockwise degrees from the top of the floor. The audience is at 180°.
 export const directions = [0, 45, 90, 135, 180, 225, 270, 315] as const;
 export type Facing = (typeof directions)[number] | null;
+export type Wing = "left" | "right" | null;
 export interface Formation {
+  wings?: Wing[]; // Retain onstage points for returns. Their y sets wing depth.
   facing?: Facing[]; // Roster order. Null leaves a dancer's direction unspecified.
   name: string;
   note: string;
@@ -30,6 +32,7 @@ export function removeDancer(data: Routine, i: number) {
     form.points.splice(i, 1);
     form.controls?.splice(i, 1);
     form.locked?.splice(i, 1);
+    form.wings?.splice(i, 1);
     form.facing?.splice(i, 1);
   }
 }

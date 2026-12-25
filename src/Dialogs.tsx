@@ -190,6 +190,14 @@ function Suggest() {
       ),
     [data, f, travel],
   );
+  if (!choices.length)
+    return (
+      <Modal title="Suggest next formation">
+        Bring at least one dancer onstage to see suggestions.
+      </Modal>
+    );
+  const onstage = (_: unknown, i: number) => !f.wings?.[i];
+  const preview = { ...data, dancers: data.dancers.filter(onstage) };
   const pick = choices.find((c) => c.name === name) ?? choices[0];
   return (
     <Modal
@@ -201,7 +209,8 @@ function Suggest() {
           d.forms[i].travel = travel;
           d.forms.splice(i + 1, 0, {
             name: pick.name,
-            points: pick.points,
+            points: structuredClone(pick.points),
+            wings: f.wings?.slice(),
             travel,
             duration: f.duration,
             note: "",
@@ -213,9 +222,9 @@ function Suggest() {
         <div id="preview">
           <Mini
             key={play}
-            data={data}
-            points={pick.points}
-            from={play ? f.points : undefined}
+            data={preview}
+            points={pick.points.filter(onstage)}
+            from={play ? f.points.filter(onstage) : undefined}
             duration={travel}
           />
         </div>
@@ -267,7 +276,7 @@ function Suggest() {
               replay(play + 1);
             }}
           >
-            <Mini data={data} points={c.points} />
+            <Mini data={preview} points={c.points.filter(onstage)} />
             <b>{c.name}</b>
             <em className={c.warnings ? "warn" : ""}>
               {c.warnings
@@ -311,6 +320,7 @@ function EditFormation({ add }: { add: boolean }) {
               d.forms.splice(i + 1, 0, {
                 ...details,
                 points: structuredClone(f.points),
+                wings: f.wings?.slice(),
               });
             else Object.assign(d.forms[i], details);
           },
@@ -569,6 +579,7 @@ export function Dialogs({ findings }: { findings: Report }) {
                     5 + (i % 8) * 12,
                     95 - (Math.floor(i / 8) % 5) * 19,
                   ]);
+                  f.wings?.push(null);
                   f.locked?.push(false);
                   f.facing?.push(null);
                   f.controls?.push(null);

@@ -1305,7 +1305,7 @@ dialog.wide {
 .person:has(.positionLock) {
   cursor: pointer;
 }
-.person .positionLock {
+.positionLock {
   position: absolute;
   top: -6px;
   right: -6px;
@@ -1317,13 +1317,13 @@ dialog.wide {
   background: #24253b;
   pointer-events: none;
 }
-.person .facing {
+.facing {
   filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.person .facing::before {
+.facing::before {
   content: "";
   position: absolute;
   top: -8px;
@@ -1352,7 +1352,7 @@ dialog.facingPicker {
   color: white;
   background: var(--primary);
 }
-.facingPicker > button {
+.picker > button {
   margin-top: 14px;
   width: 100%;
 }

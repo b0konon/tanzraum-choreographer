@@ -1,4 +1,9 @@
 export const icons = {
+  "arrow-left-to-line":
+    '<path d="M3 19V5" />\n  <path d="m13 6-6 6 6 6" />\n  <path d="M7 12h14" />',
+  "arrow-right-to-line":
+    '<path d="M17 12H3" />\n  <path d="m11 18 6-6-6-6" />\n  <path d="M21 5v14" />',
+  square: '<rect width="18" height="18" x="3" y="3" rx="2" />',
   ghost:
     '<path d="M9 10h.01" />\n  <path d="M15 10h.01" />\n  <path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z" />',
   magnet:

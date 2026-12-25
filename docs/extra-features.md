@@ -1,0 +1,45 @@
+# Tanzraum extra features
+
+Compare against the **Documented ArrangeUs behavior** column in the [original feature analysis](feature-analysis.md), including Premium. An extra here means Tanzraum goes beyond that written baseline. The original review was based on public documentation. Silence in that review does not establish that ArrangeUs lacks a feature.
+
+## Additions to the baseline
+
+| Feature | What Tanzraum adds | Status |
+| --- | --- | --- |
+| Stage measurements | Set width and depth in metres, read a dancer's distance from the edges and rotate groups in physical proportions. | Live |
+| Formation suggestions | Assign dancers to preset positions to reduce travel, then rank options by warnings, distinctness and distance. | Live |
+| Routine checks | Set minimum spacing and maximum average speed. Jump to tight formations, close passes or trips that exceed the speed setting. | Live |
+| Curved route measurements | See length and average speed while bending a path. Check when two dancers actually come close during simultaneous movement. | Live |
+| Projects with audio | Optionally include the original audio in an editable project so the recipient has the same cut. The original ArrangeUs workflow required reattaching it. | Live |
+| Wing-aware checks and suggestions | Exclude waiting dancers from suggested shapes. Check full entrance and exit distance and only flag close passes while both dancers are onstage. | Live with the offstage editor |
+
+## ArrangeUs comparison update · 2026-12-25
+
+The [official tutorials](https://arrangeus.app/tutorials/) document the following overlap. “Unverified” means the reviewed sources do not settle the question. This was a documentation review, without hands-on testing.
+
+| Tanzraum feature | ArrangeUs coverage | Detail |
+| --- | --- | --- |
+| Multi-selection and group movement | Confirmed | Tap multiple dancers or draw a rectangle, then drag the group. |
+| Mirroring | Confirmed | Flip the selection horizontally or vertically. |
+| Grid snapping | Confirmed | Optional snapping and a command to resnap selected dancers. |
+| Previous and next ghosts | Confirmed | Independent toggles allow either or both. |
+| Facing | Similar | Directional triangle shapes can vary by formation. Tanzraum adds a separate eight-way pointer without changing the marker. |
+| Row and column alignment | Similar | Horizontal and vertical line presets exist. Preserving each dancer’s coordinate on the other axis is unverified. |
+| Equal spacing | Similar | Stretch and line presets exist. Redistributing uneven gaps between fixed endpoints is unverified. |
+| Per-formation position locks | Unverified | No documented pin that excludes a dancer from group movement. |
+| Desktop keyboard shortcuts | Unverified | Mac availability does not establish shortcut support. |
+| Installable offline web editor | Different platform | The [official FAQ](https://arrangeus.app/) describes a web version as planned. Native offline capability is a separate question. |
+
+**Corrections to the original comparison.** ArrangeUs also assigns dancers to nearby preset positions and has stage distance labels in grid units. Compare Tanzraum’s warning-based ranking, travel optimization and physical measurements specifically. ArrangeUs documents two-control-point curves as well as single bends. Tanzraum currently uses one bend per move.
+
+## Already in the baseline
+
+Stage and grid setup, dancer names and styling, offstage starts, copying formations, swaps, group rotation, presets, animated and curved routes, music sync, waveform scrubbing, slow playback, formation notes and editable file sharing all appeared in the original comparison. This list describes overlap in scope, not full parity. For example, the original review confirms offstage starts but does not detail how ArrangeUs handles subsequent entrances and exits.
+
+## Ideas awaiting feedback
+
+Keep timed cues for individuals or groups, dancer-specific rehearsal views, alternate casts, dated rehearsal sheets and manual count markers separate from shipped features. The choreographer's original unmet need still needs confirmation. Music analysis and cloud sync remain deferred.
+
+## Keeping this current
+
+When adding a feature, check the original comparison and record the specific extra behavior here. Update its status after integration and again after verifying deployment. Keep the original comparison intact. Link evidence before claiming a feature is exclusive to Tanzraum.

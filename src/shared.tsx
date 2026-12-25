@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentPropsWithRef } from "react";
 import { icons } from "./icons";
 import { stageSettings } from "./formations";
-import type { Point, Routine } from "./model";
+import type { Point, Routine, Wing } from "./model";
 export type SymbolName = keyof typeof icons;
 export function Icon({ name }: { name: SymbolName }) {
   return (
@@ -35,11 +35,13 @@ export const meters = (value: number) => value.toFixed(2) + " m";
 export function Mini({
   data,
   points,
+  wings,
   from,
   duration,
 }: {
   data: Routine;
   points: Point[];
+  wings?: Wing[]; // Dancers waiting in a wing get no marker.
   from?: Point[];
   duration?: number;
 }) {
@@ -55,8 +57,9 @@ export function Mini({
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    ref.current?.querySelectorAll("circle").forEach((el, i) => {
-      const [x, y] = from[i],
+    ref.current?.querySelectorAll("circle").forEach((el) => {
+      const i = Number(el.dataset.index),
+        [x, y] = from[i],
         [a, b] = points[i];
       el.animate(
         [
@@ -79,9 +82,10 @@ export function Mini({
         stroke="var(--axis)"
         strokeWidth=".65"
       />
-      {points.map(([x, y], i) => (
+      {points.map(([x, y], i) => wings?.[i] ? null : (
         <circle
           key={i}
+          data-index={i}
           cx={(x * w) / 100}
           cy={(y * h) / 100}
           r={Math.min(4.4, 25 / Math.sqrt(points.length))}

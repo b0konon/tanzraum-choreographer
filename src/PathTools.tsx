@@ -10,6 +10,8 @@ import { inspectMove } from "./formations";
 import type { Formation, Point, Routine, Stage } from "./model";
 import { bendThrough, holds, setControl } from "./pathEditing";
 import { pathPoint } from "./paths";
+import { staysOff } from "./selection";
+import { stagePoints } from "./wings";
 import { Button, meters } from "./shared";
 import "./paths.css";
 
@@ -28,14 +30,17 @@ export function PathLayer({
   controls,
   dancers,
   chosen,
+  hidden,
 }: {
   points: Point[];
   next: Point[];
   controls: Controls;
   dancers: Dancers;
   chosen?: number;
+  hidden?: (i: number) => boolean;
 }) {
   return points.map(([x, y], i) => {
+    if (hidden?.(i)) return null;
     const [a, b] = next[i],
       control = controls?.[i],
       color = dancers[i].color;
@@ -76,7 +81,7 @@ export function PathBar({
   form: Formation;
   next?: Formation;
   controls: Controls;
-  points: Point[];
+  points: Point[]; // Including wing positions.
   dancers: Dancers;
   stage: Stage;
   who: number;
@@ -85,9 +90,10 @@ export function PathBar({
   onHide: () => void;
   onDone: () => void;
 }) {
-  const control = controls?.[who];
+  const control = controls?.[who],
+    targets = next && stagePoints(next);
   let status;
-  if (!next) status = "Last formation. There is no move to curve.";
+  if (!next || !targets) status = "Last formation. There is no move to curve.";
   else if (!form.travel)
     status = (
       <>
@@ -95,12 +101,14 @@ export function PathBar({
         <Button onClick={() => open("edit")}>Set time</Button>
       </>
     );
-  else if (!control && holds(points[who], next.points[who]))
+  else if (staysOff(form, next, who))
+    status = "Offstage for the whole move. Pick another dancer.";
+  else if (!control && holds(points[who], targets[who]))
     status = "Stays in place. Pick another dancer.";
   else {
     const { max } = inspectMove(
       [points[who]],
-      [next.points[who]],
+      [targets[who]],
       form.travel,
       stage,
       [control ?? null],
@@ -138,7 +146,11 @@ export function PathBar({
           {dancers.map((d, i) => (
             <option key={i} value={i}>
               {d.name}
-              {controls?.[i] ? " (curved)" : ""}
+              {next && staysOff(form, next, i)
+                ? " (offstage)"
+                : controls?.[i]
+                  ? " (curved)"
+                  : ""}
             </option>
           ))}
         </select>
@@ -183,7 +195,7 @@ export function usePathTools({
 }: {
   form: Formation;
   next?: Formation;
-  points: Point[]; // Current positions, including a selection preview.
+  points: Point[]; // Including wing positions and a selection preview.
   dancers: Dancers;
   stage: Stage;
   blocked: boolean; // The selection tools own the stage.
@@ -197,7 +209,8 @@ export function usePathTools({
   const draft = active && !playing && stored?.form === form ? stored : null;
   const who = Math.min(picked, dancers.length - 1);
   const from = points[who],
-    to = next?.points[who];
+    targets = next && stagePoints(next),
+    to = targets?.[who];
   useEffect(() => {
     setDraft(null);
   }, [form, playing]);
@@ -243,6 +256,7 @@ export function usePathTools({
     !playing &&
     to &&
     form.travel &&
+    !staysOff(form, next, who) &&
     (control || draft || !holds(from, to))
   ) {
     const middle = pathPoint(from, to, control, 0.5);
@@ -347,7 +361,10 @@ export function usePathTools({
     enter: () => {
       const { highlight } = get();
       const moves = (i: number) =>
-        next && points[i] && !holds(points[i], next.points[i]);
+        targets &&
+        points[i] &&
+        !staysOff(form, next, i) &&
+        !holds(points[i], targets[i]);
       // Start with a dancer from the inspected warning, or keep the last one.
       const first = [...highlight, who, ...points.keys()].find(moves);
       pick(first ?? who);

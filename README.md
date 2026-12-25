@@ -32,7 +32,7 @@ Choose **Select** (dashed square with a pointer) above the stage. Tap dancers to
 - Two selected dancers can swap positions.
 - **Row** and **Column** align dancers at the midpoint of their vertical or horizontal range. Check for overlaps after alignment.
 - With three or more dancers, **Space X** and **Space Y** distribute the group evenly between the outermost positions on that axis.
-- Use **Done** or Escape to exit. On desktop, Shift-click to toggle a dancer, Shift-drag to add a rectangle, or press Ctrl/Command+A to select everyone.
+- Use **Done** or Escape to exit. On desktop, Shift-click to toggle a dancer, Shift-drag to add a rectangle, or press Ctrl/Command+A to select everyone on stage.
 
 Choose **Transform** (curved arrow) with at least two dancers selected. Mirror left/right or front/back, rotate with the slider in one-degree increments, or use the quarter-turn arrows. Mirroring happens before rotation around the center of the selection's bounding box. The preview uses physical metres. If a dancer would leave the stage, change the angle or cancel and reposition the group. **Apply** commits the preview in one undo step.
 
@@ -45,6 +45,18 @@ Select one or more dancers and tap **Facing**. Pick one of eight arrows as seen 
 Duplicating a formation copies its directions. New dancers and older projects start with no facing set. Directions are included in local saves and exported files.
 
 Each move or toolbar action changes the current formation only and takes one undo step. Selection itself is temporary.
+
+## Wings
+
+Dancers can wait offstage in the left or right wing, separately for each formation. Left and right are as seen from the audience, matching the screen.
+
+1. Choose **Select**, tap one or more dancers, then tap **Wings** and pick **Left wing** or **Right wing**.
+2. The docks at the sides of the stage (below it on tall screens) list who waits where. They appear once any formation uses the wings. Swipe a dock to see more names.
+3. Tap a waiting dancer to select them, or tap **Left** or **Right** to select everyone in that wing. Tap **Return** to bring them back to the spot they left. **Wings** also moves dancers from one wing to the other.
+
+Dancers enter or leave during the travel time between formations, level with their saved spot. Play or scrub the timeline to check it, and use **Paths** to curve an entrance or exit. Tap a waiting dancer while **Paths** is open to choose their path. A dancer waiting in both formations stays hidden for the whole move, even when changing wings backstage.
+
+Waiting dancers are left out of box selection, **All**, position tools, ghosts and thumbnails. You can still set the direction they face as they enter. Locked dancers stay where they are until you unlock them. Each send or return takes one undo step. Wings are included in local saves and exported files, and duplicating a formation copies them.
 
 ## Curved paths
 

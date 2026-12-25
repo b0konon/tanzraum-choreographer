@@ -60,7 +60,7 @@ export const GhostLayer = memo(function GhostLayer({
   return (
     <div className="ghostLayer" aria-hidden>
       {frames.map(({ side, form }) =>
-        form?.points.map(([x, y], i) => (
+        form?.points.map(([x, y], i) => form.wings?.[i] ? null : (
           <div
             key={side + i}
             className={"ghost " + side}

@@ -65,7 +65,11 @@ export function Projects() {
               data-open={id}
               onClick={() => switchProject(() => library.open(id))}
             >
-              <Mini data={data} points={data.forms[0].points} />
+              <Mini
+                data={data}
+                points={data.forms[0].points}
+                wings={data.forms[0].wings}
+              />
               <span>
                 <b>{data.title}</b>
                 <em>

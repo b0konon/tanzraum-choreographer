@@ -3,6 +3,8 @@ import { Button, type SymbolName } from "./shared";
 import { edit, open, select, set, clamp, useEditor } from "./editor";
 import {
   movable,
+  onStage,
+  unlocked,
   setLocked,
   setFacing,
   arrange,
@@ -14,7 +16,8 @@ import {
   type Transform,
   snapDelta,
 } from "./selection";
-import type { Facing, Formation, Point, Stage } from "./model";
+import type { Facing, Formation, Point, Stage, Wing } from "./model";
+import { setWing } from "./wings";
 
 type Gesture = {
   id: number;
@@ -78,7 +81,7 @@ function FacingPicker({ form, ids, disabled }: {
       </Button>
       <dialog
         ref={dialog}
-        className="facingPicker"
+        className="picker facingPicker"
         aria-label="Set facing direction"
         onKeyDown={(e) => e.stopPropagation()}
       >
@@ -115,8 +118,69 @@ function FacingPicker({ form, ids, disabled }: {
   );
 }
 
+const places: [Wing, SymbolName, string][] = [
+  ["left", "arrow-left-to-line", "Left wing"],
+  [null, "square", "On stage"],
+  ["right", "arrow-right-to-line", "Right wing"],
+];
+
+export function WingPicker({ form, ids, disabled }: {
+  form: Formation;
+  ids: number[];
+  disabled: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const free = unlocked(form, ids),
+    pinned = ids.length - free.length;
+  return (
+    <>
+      <Button
+        id="wings"
+        title={free.length ? "Send to a wing or return" : "Unlock to send to a wing"}
+        disabled={disabled || !free.length}
+        onClick={() => dialog.current?.showModal()}
+      >
+        Wings
+      </Button>
+      <dialog
+        ref={dialog}
+        className="picker wingPicker"
+        aria-label="Send dancers to a wing"
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <strong>Wings · {free.length} selected</strong>
+        <div className="places">
+          {places.map(([wing, symbol, label]) => {
+            const current = free.every((i) => (form.wings?.[i] ?? null) === wing);
+            return (
+              <Button
+                key={label}
+                data-wing={wing ?? "stage"}
+                symbol={symbol}
+                aria-pressed={current}
+                onClick={() => {
+                  dialog.current?.close();
+                  if (!current) edit((d, i) => setWing(d.forms[i], free, wing));
+                }}
+              >
+                {label}
+              </Button>
+            );
+          })}
+        </div>
+        <p className="hint">
+          Left and right as seen from the audience. Dancers return to the spot
+          they left.
+          {pinned > 0 && ` ${pinned} locked and staying put.`}
+        </p>
+        <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+      </dialog>
+    </>
+  );
+}
+
 export function useSelection(form: Formation, stage: Stage, snap: number) {
-  const { points, locked } = form;
+  const { points } = form;
   const [transform, change] = useState<Transform | null>(null);
   const [ids, choose] = useState<number[] | null>(null);
   const [drag, gesture] = useState<Gesture | null>(null);
@@ -127,7 +191,7 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
     change(null);
   }, [points]);
   const active = ids !== null;
-  const all = points.map((_, i) => i);
+  const all = onStage(form);
   const exit = () => {
     change(null);
     choose(null);
@@ -150,15 +214,18 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
         e.preventDefault();
         select(index);
-        choose(points.map((_, i) => i));
+        choose(onStage(form));
       }
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [index, points, panel, transform]);
+  }, [index, form, panel, transform]);
 
   const selected = ids?.filter((i) => i < points.length) ?? [];
-  const free = movable(form, selected);
+  const free = movable(form, selected),
+    unpinned = unlocked(form, selected);
+  const waiting = unpinned.filter((i) => form.wings?.[i]);
+  const fixed = (i: number) => !movable(form, [i]).length;
   const transformed = transform
     ? transformGroup(points, free, stage, transform)
     : points;
@@ -169,7 +236,10 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
     const [x, y] = drag.origin,
       [a, b] = drag.current;
     if (drag.marker === null) {
-      const inside = inBox(points, drag.origin, drag.current);
+      const inside = onStage(
+        form,
+        inBox(points, drag.origin, drag.current),
+      );
       visible = drag.add ? [...new Set([...selected, ...inside])] : inside;
       box = (
         <div
@@ -182,7 +252,7 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
           }}
         />
       );
-    } else if (!locked?.[drag.marker]) {
+    } else if (!fixed(drag.marker)) {
       visible = selected.includes(drag.marker) ? selected : [drag.marker];
       const delta: Point = [a - x, b - y];
       preview = translate(
@@ -239,7 +309,7 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
     if (!drag || drag.id !== e.pointerId) return;
     gesture(null);
     if (drag.current) {
-      if (drag.marker !== null && locked?.[drag.marker]) return;
+      if (drag.marker !== null && fixed(drag.marker)) return;
       if (active || drag.marker === null) choose(visible);
       if (drag.marker !== null) commit(preview);
     } else if (drag.marker === null) {
@@ -320,7 +390,10 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
       <div className="groupActions">
         <Button
           onClick={() => choose(all)}
-          disabled={selected.length === points.length}
+          title="Select everyone on stage"
+          disabled={
+            selected.length === all.length && !selected.some((i) => form.wings?.[i])
+          }
         >
           All
         </Button>
@@ -334,13 +407,28 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
           <Button
             disabled={!!drag}
             title={
-              free.length ? "Lock selected positions" : "Unlock selected positions"
+              unpinned.length
+                ? "Lock selected positions"
+                : "Unlock selected positions"
             }
             onClick={() =>
-              edit((d, i) => setLocked(d.forms[i], selected, free.length > 0))
+              edit((d, i) => setLocked(d.forms[i], selected, unpinned.length > 0))
             }
           >
-            {free.length ? "Lock" : "Unlock"}
+            {unpinned.length ? "Lock" : "Unlock"}
+          </Button>
+        )}
+        {selected.length > 0 && (
+          <WingPicker form={form} ids={selected} disabled={!!drag} />
+        )}
+        {waiting.length > 0 && (
+          <Button
+            id="returnDancers"
+            title="Return waiting dancers to the stage"
+            disabled={!!drag}
+            onClick={() => edit((d, i) => setWing(d.forms[i], waiting, null))}
+          >
+            Return
           </Button>
         )}
         {free.length >= 2 && (
@@ -393,9 +481,20 @@ export function useSelection(form: Formation, stage: Stage, snap: number) {
     preview,
     box,
     point:
-      drag?.current && drag.marker !== null && !locked?.[drag.marker]
+      drag?.current && drag.marker !== null && !fixed(drag.marker)
         ? preview[drag.marker]
         : undefined,
+    // Tap one waiting dancer or a whole wing. Taps toggle while selecting.
+    pickWaiting: (who: number[]) => {
+      if (transform || drag) return;
+      select(index);
+      set({ highlight: [] });
+      choose(
+        who.every((i) => selected.includes(i))
+          ? selected.filter((i) => !who.includes(i))
+          : [...new Set([...selected, ...who])],
+      );
+    },
     enter: () => {
       select(index);
       set({ highlight: [] });

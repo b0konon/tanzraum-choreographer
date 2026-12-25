@@ -140,6 +140,10 @@ export function validateRoutine(p: Routine) {
           (Array.isArray(f.locked) &&
             f.locked.length === f.points.length &&
             f.locked.every((value) => typeof value === "boolean"))) &&
+        (f.wings === undefined ||
+          (Array.isArray(f.wings) &&
+            f.wings.length === f.points.length &&
+            f.wings.every((v) => v === null || v === "left" || v === "right"))) &&
         (f.facing === undefined ||
           (Array.isArray(f.facing) &&
             f.facing.length === f.points.length &&

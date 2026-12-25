@@ -21,6 +21,9 @@ import { Button, Icon, Mini, meters } from "./shared";
 import { deviceTheme, preferredTheme } from "./theme";
 import { inspectMove, stageSettings, metric } from "./formations";
 import { facingLabels, useSelection } from "./SelectionTools";
+import { staysOff } from "./selection";
+import { MarkerBadges, WingDock } from "./WingDock";
+import { stagePoints } from "./wings";
 import { GhostControl, GhostLayer, GhostLegend } from "./GhostPositions";
 import { ghostFrames, type GhostMode } from "./ghosts";
 import { PathLayer, usePathTools } from "./PathTools";
@@ -142,7 +145,7 @@ function Sidebar() {
             onClick={() => select(i)}
             ref={i === index ? selected : null}
           >
-            <Mini data={data} points={f.points} />
+            <Mini data={data} points={f.points} wings={f.wings} />
             <span>
               <b>{f.name}</b>
               <em>
@@ -190,16 +193,16 @@ function Stage() {
   );
   const warnings = useMemo(
     () =>
-      data.forms.map(
-        (form, i) =>
-          inspectMove(
-            form.points,
-            data.forms[i + 1]?.points,
-            form.travel,
-            stageSettings(data),
-            form.controls,
-          ).issues,
-      ),
+      data.forms.map((form, i) => {
+        const next = data.forms[i + 1];
+        return inspectMove(
+          stagePoints(form),
+          next && stagePoints(next),
+          form.travel,
+          stageSettings(data),
+          form.controls,
+        ).issues;
+      }),
     [data],
   );
   const count = warnings.reduce((sum, w) => sum + w.length, 0);
@@ -210,14 +213,40 @@ function Stage() {
     [data.forms, index, playing, ghostMode],
   );
   const selection = useSelection(f, stage, snap ? step : 0);
+  const points = stagePoints({ ...f, points: selection.preview }),
+    targets = next && stagePoints(next);
+  // Once a routine uses the wings, keep their docks so the stage stays put
+  // from one formation to the next.
+  const docks = data.forms.some((form) => form.wings?.some(Boolean));
   const pathing = usePathTools({
     form: f,
     next,
-    points: selection.preview,
+    points,
     dancers: data.dancers,
     stage,
     blocked: selection.active,
   });
+  const dock = (side: "left" | "right") => (
+    <WingDock
+      side={side}
+      form={f}
+      next={next}
+      dancers={data.dancers}
+      moving={progress > 0}
+      chosen={
+        pathing.active
+          ? [pathing.who]
+          : selection.active
+            ? selection.visible
+            : undefined
+      }
+      disabled={selection.transforming}
+      onPick={(ids) =>
+        pathing.active ? pathing.pick(ids[0]) : selection.pickWaiting(ids)
+      }
+      onPickAll={pathing.active ? undefined : selection.pickWaiting}
+    />
+  );
   const [dx, dy] = metric(selection.point ?? [0, 0], stage);
   return (
     <>
@@ -294,117 +323,103 @@ function Stage() {
             </>
           )}{" "}
         </div>
-        <div id="stageArea">
-          <GhostLegend frames={ghosts} />
-          <div
-            id="stage"
-            className={plain ? "plain" : ""}
-            style={
-              {
-                "--ratio": width / depth,
-                backgroundSize: `${(100 * step) / width}% ${(100 * step) / depth}%`,
-              } as CSSProperties
-            }
-          >
-            <div className="label back">Backstage</div>
-            {selection.outside && (
-              <div className="outsideStage" role="alert">
-                Outside stage · Try a smaller angle
-              </div>
-            )}
+        <div className={"stageRow" + (docks ? " winged" : "")}>
+          {docks && dock("left")}
+          <div id="stageArea">
+            <GhostLegend frames={ghosts} />
             <div
-              id="floor"
-              inert={selection.transforming}
-              className={
-                selection.active ? "selecting" : pathing.active ? "pathing" : ""
+              id="stage"
+              className={plain ? "plain" : ""}
+              style={
+                {
+                  "--ratio": width / depth,
+                  backgroundSize: `${(100 * step) / width}% ${(100 * step) / depth}%`,
+                } as CSSProperties
               }
-              {...(pathing.active ? {} : selection.events)}
             >
-              <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none">
-                {paths && next && (
-                  <PathLayer
-                    points={selection.preview}
-                    next={next.points}
-                    controls={pathing.controls}
-                    dancers={data.dancers}
-                    chosen={pathing.active ? pathing.who : undefined}
-                  />
-                )}
-              </svg>
-              <GhostLayer frames={ghosts} dancers={data.dancers} />
-              {selection.box}
-              <div id="people">
-                {data.dancers.map((d, i) => {
-                  const from = selection.preview[i],
-                    [x, y] = pathPoint(
-                      from,
-                      next?.points[i] ?? from,
-                      pathing.controls?.[i],
-                      progress,
-                    ),
-                    facing = f.facing?.[i];
-                  return (
-                    <Button
-                      key={i}
-                      className={
-                        "person" + (highlight.includes(i) ? " flash" : "")
-                      }
-                      aria-pressed={
-                        selection.active
-                          ? selection.visible.includes(i)
-                          : pathing.active
-                            ? pathing.who === i
-                            : undefined
-                      }
-                      aria-label={
-                        d.name +
-                        (f.locked?.[i] ? ", position locked" : "") +
-                        (facing == null ? "" : ", facing " + facingLabels[facing])
-                      }
-                      data-index={i}
-                      style={{
-                        backgroundColor: d.color,
-                        left: x + "%",
-                        top: y + "%",
-                      }}
-                      onClick={(e) => {
-                        if (pathing.active) pathing.pick(i);
-                        else if (e.detail === 0) selection.keyboard(i);
-                      }}
-                    >
-                      {facing != null && (
-                        <i
-                          aria-hidden="true"
-                          className="facing"
-                          style={{ transform: `rotate(${facing}deg)` }}
-                        />
-                      )}
-                      {f.locked?.[i] && (
-                        <svg
-                          className="positionLock"
-                          style={facing === 45 ? { left: -6, right: "auto" } : undefined}
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                        >
-                          <path
-                            d="M5 7V5a3 3 0 0 1 6 0v2"
-                            fill="none"
-                            stroke="white"
-                            strokeWidth="2"
-                          />
-                          <rect x="3" y="7" width="10" height="7" rx="1.5" fill="white" />
-                        </svg>
-                      )}
-                      {d.name[0]}
-                      <span>{d.name}</span>
-                    </Button>
-                  );
-                })}
+              <div className="label back">Backstage</div>
+              {selection.outside && (
+                <div className="outsideStage" role="alert">
+                  Outside stage · Try a smaller angle
+                </div>
+              )}
+              <div
+                id="floor"
+                inert={selection.transforming}
+                className={
+                  selection.active ? "selecting" : pathing.active ? "pathing" : ""
+                }
+                {...(pathing.active ? {} : selection.events)}
+              >
+                <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  {paths && targets && (
+                    <PathLayer
+                      points={points}
+                      next={targets}
+                      hidden={(i) => staysOff(f, next, i)}
+                      controls={pathing.controls}
+                      dancers={data.dancers}
+                      chosen={pathing.active ? pathing.who : undefined}
+                    />
+                  )}
+                </svg>
+                <GhostLayer frames={ghosts} dancers={data.dancers} />
+                {selection.box}
+                <div id="people">
+                  {data.dancers.map((d, i) => {
+                    // Waiting dancers appear in a dock until they move on.
+                    if (f.wings?.[i] && (!progress || staysOff(f, next, i)))
+                      return null;
+                    const from = points[i],
+                      [x, y] = pathPoint(
+                        from,
+                        targets?.[i] ?? from,
+                        pathing.controls?.[i],
+                        progress,
+                      ),
+                      facing = f.facing?.[i];
+                    return (
+                      <Button
+                        key={i}
+                        className={
+                          "person" + (highlight.includes(i) ? " flash" : "")
+                        }
+                        aria-pressed={
+                          selection.active
+                            ? selection.visible.includes(i)
+                            : pathing.active
+                              ? pathing.who === i
+                              : undefined
+                        }
+                        aria-label={
+                          d.name +
+                          (f.locked?.[i] ? ", position locked" : "") +
+                          (facing == null ? "" : ", facing " + facingLabels[facing])
+                        }
+                        data-index={i}
+                        style={{
+                          backgroundColor: d.color,
+                          left: x + "%",
+                          top: y + "%",
+                        }}
+                        onClick={(e) => {
+                          if (pathing.active) pathing.pick(i);
+                          else if (e.detail === 0) selection.keyboard(i);
+                        }}
+                      >
+                        <MarkerBadges form={f} i={i} />
+                        {d.name[0]}
+                        <span>{d.name}</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+                {pathing.handle}
               </div>
-              {pathing.handle}
+              <div className="label front">Audience</div>
             </div>
-            <div className="label front">Audience</div>
           </div>
+          {docks && dock("right")}
         </div>
         <div className="stageInfo">
           <Button

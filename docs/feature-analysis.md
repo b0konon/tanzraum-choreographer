@@ -60,3 +60,7 @@ These are hypotheses. The documentation reviewed does not establish whether Arra
 Use one real excerpt, the group's actual roster and **one confirmed reason ArrangeUs falls short**. Support importing the user's audio, arranging and copying formations, timing travel, playing and scrubbing, undoing edits, saving and reopening, and one way to share the result. Choose the sharing format from the rehearsal test.
 
 The test passes when the choreographer can plan the excerpt, revise a cue without disturbing later timing, reopen it in sync and teach it to a dancer using the shared result. Defer 3D, prop libraries and simultaneous editing unless the demonstration shows they are essential.
+
+## Tracking additions
+
+See the [Tanzraum extra features tracker](extra-features.md) for additions since this comparison and their release status.

@@ -7,8 +7,23 @@ export function setFacing(form: Formation, ids: number[], value: Facing) {
   else delete form.facing;
 }
 
-export function movable(form: Formation, ids: number[]) {
+export function unlocked(form: Formation, ids: number[]) {
   return ids.filter((i) => !form.locked?.[i]);
+}
+
+export function onStage(form: Formation, ids = [...form.points.keys()]) {
+  return ids.filter((i) => !form.wings?.[i]);
+}
+
+// Position tools leave locked dancers and those waiting in a wing alone.
+export function movable(form: Formation, ids: number[]) {
+  return onStage(form, unlocked(form, ids));
+}
+
+// A dancer waiting at both ends of a move never appears on the floor, even
+// when the two wings differ. Without a next formation, only this one counts.
+export function staysOff(form: Formation, next: Formation | undefined, i: number) {
+  return !!form.wings?.[i] && (!next || !!next.wings?.[i]);
 }
 
 export function setLocked(form: Formation, ids: number[], value: boolean) {

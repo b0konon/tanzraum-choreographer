@@ -194,6 +194,37 @@ export function matchPositions(
   return result;
 }
 
+type Motion = ReturnType<typeof motion>;
+const onstage = ([x]: Point) => x >= 0 && x <= 100;
+
+// With an onstage control and exactly one wing endpoint, the path crosses
+// that edge once. Locate it in the original move's time coordinates.
+function edgeTime(path: Motion, width: number, entering: boolean) {
+  let lo = 0,
+    hi = 1;
+  for (let i = 0; i < 52; i++) {
+    const t = (lo + hi) / 2;
+    const x = path.x + t * (path.vx + t * path.ax);
+    if ((x >= 0 && x <= width) === entering) hi = t;
+    else lo = t;
+  }
+  return (lo + hi) / 2;
+}
+
+// Reparameterize the shared onstage interval to [0, 1] for closestPass.
+function segment(p: Motion, start: number, end: number) {
+  if (start === 0 && end === 1) return p;
+  const span = end - start;
+  return {
+    x: p.x + start * (p.vx + start * p.ax),
+    y: p.y + start * (p.vy + start * p.ay),
+    vx: span * (p.vx + 2 * start * p.ax),
+    vy: span * (p.vy + 2 * start * p.ay),
+    ax: span * span * p.ax,
+    ay: span * span * p.ay,
+  };
+}
+
 // Both dancers travel over the same time interval. Minimize their relative
 // distance continuously so paths crossed at different times do not trigger it.
 export function inspectMove(
@@ -207,10 +238,12 @@ export function inspectMove(
   let max = 0,
     total = 0;
   const paths = points.map((p, i) => {
+    const to = next?.[i] ?? p;
+    if (!onstage(p) && !onstage(to)) return null;
     const control = next?.[i] && controls?.[i];
     const path = motion(
       metric(p, stage),
-      metric(next?.[i] ?? p, stage),
+      metric(to, stage),
       control ? metric(control, stage) : undefined,
     );
     const distance = pathLength(path);
@@ -218,28 +251,49 @@ export function inspectMove(
     max = Math.max(max, distance);
     if (distance > seconds * stage.speed + 1e-8)
       issues.push({ kind: "speed", i, distance, t: 0 });
-    return path;
+    return {
+      path,
+      start: onstage(p) ? 0 : edgeTime(path, stage.width, true),
+      end: onstage(to) ? 1 : edgeTime(path, stage.width, false),
+    };
   });
-  paths.forEach((path, i) => {
+  paths.forEach((move, i) => {
+    if (!move) return;
     for (let j = 0; j < i; j++) {
-      const other = paths[j];
+      const pair = paths[j];
+      if (!pair) continue;
+      const start = Math.max(move.start, pair.start);
+      const end = Math.min(move.end, pair.end);
+      if (start > end) continue;
+      const path = segment(move.path, start, end);
+      const other = segment(pair.path, start, end);
       const initial = Math.hypot(path.x - other.x, path.y - other.y);
-      if (initial < stage.spacing - 1e-8)
+      if (!start && initial < stage.spacing - 1e-8)
         issues.push({ kind: "spacing", i, j, distance: initial, t: 0 });
       if (!seconds) continue;
-      const { t, distance } = closestPass(path, other);
-      if (
-        t <= 0 ||
-        t >= 1 ||
-        distance >= Math.min(stage.spacing, initial) - 1e-8
-      )
-        continue;
-      // The next formation reports its own endpoint spacing.
       const final = Math.hypot(
         path.x - other.x + (path.vx - other.vx) + (path.ax - other.ax),
         path.y - other.y + (path.vy - other.vy) + (path.ay - other.ay),
       );
-      if (distance < final - 1e-8)
+      // Entry and exit edges are part of the move. Formation endpoints
+      // already have their own spacing checks.
+      const pass = closestPass(path, other);
+      let t = start + (end - start) * pass.t;
+      let distance = pass.distance;
+      if (start > 0 && initial <= distance) {
+        t = start;
+        distance = initial;
+      }
+      if (end < 1 && final <= distance) {
+        t = end;
+        distance = final;
+      }
+      const limit = Math.min(
+        stage.spacing,
+        start ? Infinity : initial,
+        end < 1 ? Infinity : final,
+      );
+      if (distance < limit - 1e-8)
         issues.push({ kind: "collision", i, j, distance, t });
     }
   });
@@ -247,20 +301,25 @@ export function inspectMove(
 }
 
 export function recommend(
-  form: Pick<Formation, "points" | "travel">,
+  form: Pick<Formation, "points" | "travel" | "wings">,
   stage: Stage,
 ) {
-  return shapes(form.points.length, stage)
+  const active = form.points.filter((_, i) => !form.wings?.[i]);
+  if (!active.length) return [];
+  return shapes(active.length, stage)
     .map(({ name, points }) => {
-      const assigned = matchPositions(form.points, points, stage);
-      const move = inspectMove(form.points, assigned, form.travel, stage);
+      const assigned = matchPositions(active, points, stage);
+      const move = inspectMove(active, assigned, form.travel, stage);
       const arrival = inspectMove(assigned, null, 0, stage);
       const warnings =
         move.issues.filter((w) => w.kind !== "spacing").length +
         arrival.issues.length;
+      let index = 0;
       return {
         name,
-        points: assigned,
+        points: form.points.map((p, i) =>
+          form.wings?.[i] ? p : assigned[index++],
+        ),
         warnings,
         max: move.max,
         total: move.total,
