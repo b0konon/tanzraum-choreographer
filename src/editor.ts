@@ -12,6 +12,7 @@ export type Panel =
   | "dimensions"
   | "suggest"
   | "cast"
+  | "castVariation"
   | "edit"
   | "add"
   | number

@@ -21,6 +21,7 @@ import { Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
 import { SplitField } from "./SplitTools";
 import { library, type Crew } from "./storage";
+import { CastDialog } from "./CastDialog";
 import { CrewManager } from "./CrewManager";
 import { CrewPicker } from "./CrewPicker";
 import { PresetLibrary } from "./PresetLibrary";
@@ -610,6 +611,13 @@ export function Dialogs({ findings }: { findings: Report }) {
           >
             Add dancer
           </Button>
+          <Button
+            id="castVariation"
+            symbol="users-round"
+            onClick={() => open("castVariation")}
+          >
+            Create alternative cast
+          </Button>
           <CrewManager />
           {data.dancers.map((d, i) => (
             <Button
@@ -623,6 +631,8 @@ export function Dialogs({ findings }: { findings: Report }) {
           ))}
         </Modal>
       );
+    case "castVariation":
+      return <CastDialog />;
     default: {
       const i = panel,
         dancer = data.dancers[i];

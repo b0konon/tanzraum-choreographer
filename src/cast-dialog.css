@@ -1,0 +1,240 @@
+.castVariation {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.castVariation > * {
+  min-width: 0;
+}
+.castVariation p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.castVariation button {
+  min-height: 44px;
+}
+/* The whole dialog scrolls. Its button stays in reach below a long cast. */
+dialog:has(.castVariation) {
+  scroll-padding-block: 16px 72px;
+}
+dialog:has(.castVariation) #submit {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  min-height: 44px;
+  /* Also covers the dialog's padding, where the list would peek out. */
+  box-shadow:
+    0 0 0 8px var(--surface),
+    0 16px 0 8px var(--surface);
+}
+/* Fading the whole button would let the list show through. */
+dialog:has(.castVariation) #submit:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--badge);
+}
+.castDancers {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.castDancers legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 650;
+}
+.castDancers ul,
+.castSummary {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.castDancers li {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.castDancers li.absent {
+  border-color: var(--accent);
+}
+.castDancer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.castDancer span,
+.castSummary span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.castDancers :is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  outline: none;
+  accent-color: var(--accent);
+}
+.castDancers label:has(:is([type="checkbox"], [type="radio"]):focus-visible),
+.castVariation select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.castDot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--axis);
+  border-radius: 50%;
+}
+.castFill {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+.castFill label {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--input-edge);
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.castFill label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+.castFill span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.castFill em {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 450;
+  line-height: 1.35;
+}
+.castSubstitute {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+.castDetails {
+  display: flex;
+  gap: 10px;
+}
+.castDetails label:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.castDetails input {
+  height: 44px;
+}
+.castDetails [type="color"] {
+  width: 60px;
+}
+.castDetails [aria-invalid] {
+  border-color: var(--danger);
+}
+.castVariation .castSubstitute select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin-top: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--input-edge);
+  border-radius: 9px;
+  color: inherit;
+  background: var(--surface);
+  /* Safari zooms in on fields with smaller text. */
+  font: 16px Inter, system-ui, sans-serif;
+  text-overflow: ellipsis;
+}
+.castProblem {
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.castRetry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.castRetry p {
+  flex: 1;
+}
+.castRetry button {
+  flex: none;
+  color: var(--accent);
+}
+.castTally {
+  font-size: 13px;
+}
+.castReviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.castReviewHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  outline: none;
+}
+.castReviewHead button {
+  color: var(--accent);
+  background: var(--soft);
+}
+.castSummary li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--preview);
+  font-size: 13px;
+}
+.castSummary span + :is(.castDot, .castGap) {
+  margin-left: auto;
+}
+.castSummary b,
+.castNote b {
+  font-weight: 650;
+}
+.castGap {
+  color: var(--muted);
+}
+.castNote {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.castNote b {
+  color: var(--ink);
+}
+@media (max-width: 430px) {
+  .castFill {
+    grid-template-columns: 1fr;
+  }
+}

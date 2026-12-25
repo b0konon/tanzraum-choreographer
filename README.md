@@ -279,6 +279,23 @@ A crew is a copy. Saving, updating or deleting one never changes a project, and 
 
 With a keyboard, Escape cancels a rename or confirmation, then closes the dialog.
 
+## Alternative casts
+
+When someone can't make a rehearsal or show, make a second version of the routine without rewriting the first. Tap the dancer count above the stage to open **Dancers**, then **Create alternative cast**.
+
+1. Check everyone who is absent. It applies to the whole routine, not just the current formation.
+2. For each of them, choose what happens to their place:
+   - **Leave a gap** takes the dancer out of every formation. The spot stays empty.
+   - **Substitute** gives a new dancer all their positions, paths, timing, facing, locks, wings and group memberships. Type a name and pick a color, or choose someone **From a saved crew**. A substitute can't share a name with anyone else in the new cast.
+3. Tap **Review changes** to compare both lineups, one formation at a time. **Edit changes** goes back with everything you entered.
+4. Name the new project and tap **Create project**. It opens right away. The original stays in **My projects**, unchanged.
+
+The new project is a one-time copy with the same formations, notes, sections and music. You can edit it like any other. Later changes to either project don't carry over to the other, so make the alternative once the routine has settled.
+
+Tanzraum doesn't spread the remaining dancers out to fill a gap. Everyone keeps their positions, so adjust the spacing yourself in the new project. At least one dancer has to remain.
+
+With a keyboard, Tab moves between dancers and Space marks one absent. Escape goes back from the review, then closes the dialog without creating anything.
+
 ## Projects and transfers
 
 Tap the project title for **My projects**. Create a routine, open one, duplicate one with its music, or rename the current project. Deletion is permanent after confirmation. The last project cannot be deleted until another exists.

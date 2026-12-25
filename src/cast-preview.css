@@ -1,0 +1,98 @@
+.castPreview {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--preview);
+}
+.castSteps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 550;
+}
+.castSteps button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.castSteps button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Side by side on phones too, so the floors can be compared at a glance. */
+.castLineups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.castLineup {
+  /* Holds the hidden positions, so they can't stretch the dialog. */
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+/* The count wraps only when enlarged text needs the room. */
+.castLineup figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  font-size: 13px;
+}
+.castLineup figcaption strong {
+  color: var(--accent);
+}
+.castLineup figcaption span,
+.castLineup p {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.castLineup p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.castLineup b {
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.castFloor {
+  display: grid;
+}
+/* Both drawings fill one cell. A deep stage shrinks to fit the height. */
+.castFloor svg {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(260px, 40dvh);
+}
+.castFloor text {
+  fill: white;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.castPositions {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.castLineup .castMissing {
+  padding: 24px 4px;
+  text-align: center;
+}

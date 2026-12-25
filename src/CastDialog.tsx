@@ -1,0 +1,467 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CastPreview } from "./CastPreview";
+import { createCastProject, planCast, type CastChange } from "./castVariation";
+import { dancerCount } from "./CrewManager";
+import type { Crews } from "./CrewPicker";
+import { useEditor } from "./editor";
+import { Modal } from "./Modal";
+import type { Routine } from "./model";
+import { Button } from "./shared";
+import { library } from "./storage";
+import "./cast-dialog.css";
+
+type Cast = Routine["dancers"];
+/** Kept when someone is marked present again, so a slip doesn't lose a name. */
+export type Draft = {
+  absent: boolean;
+  substitute: boolean;
+  name: string;
+  color: string;
+  pick: string; // Crew id and position, or empty for a typed substitute.
+};
+export type Drafts = Record<number, Draft>;
+
+export const newDraft = (color: string): Draft => ({
+  absent: false,
+  substitute: false,
+  name: "",
+  color,
+  pick: "",
+});
+export function toChanges(drafts: Drafts): CastChange[] {
+  return Object.entries(drafts)
+    .filter(([, draft]) => draft.absent)
+    .map(([index, { substitute, name, color }]) => ({
+      index: Number(index),
+      ...(substitute && { substitute: { name: name.trim(), color } }),
+    }));
+}
+export function suggestTitle(title: string) {
+  const suffix = " · alt cast";
+  return title.trim().slice(0, 45 - suffix.length).trimEnd() + suffix;
+}
+const nameKey = (name: string) => name.trim().normalize().toLowerCase();
+/** Says why someone can't stand in for dancer i. Empty names are fine for now. */
+export function nameProblem(cast: Cast, drafts: Drafts, i: number, name: string) {
+  const key = nameKey(name);
+  if (!key) return null;
+  if (key === nameKey(cast[i].name))
+    return `${cast[i].name} is the absent dancer. Enter someone else.`;
+  const dancing = cast.some(
+    (dancer, j) => !drafts[j]?.absent && nameKey(dancer.name) === key,
+  );
+  if (dancing)
+    return `${name.trim()} is already in this cast. Enter someone else.`;
+  const other = cast.findIndex((_, j) => {
+    const draft = drafts[j];
+    return j !== i && draft?.absent && draft.substitute && nameKey(draft.name) === key;
+  });
+  return other < 0
+    ? null
+    : `${name.trim()} already stands in for ${cast[other].name}. Enter someone else.`;
+}
+function tally(cast: Cast, changes: CastChange[]) {
+  if (!changes.length) return "Nobody is marked absent yet.";
+  const substitutes = changes.filter((change) => change.substitute).length,
+    gaps = changes.length - substitutes;
+  return (
+    [
+      `${changes.length} absent`,
+      gaps && `${gaps} gap${gaps === 1 ? "" : "s"}`,
+      substitutes && `${substitutes} substitute${substitutes === 1 ? "" : "s"}`,
+    ]
+      .filter(Boolean)
+      .join(" · ") + `. The new project has ${dancerCount(cast.length - gaps)}.`
+  );
+}
+const Dot = ({ color }: { color: string }) => (
+  <i className="castDot" style={{ background: color }} aria-hidden />
+);
+
+function Substitute({
+  i,
+  cast,
+  drafts,
+  crews,
+  change,
+}: {
+  i: number;
+  cast: Cast;
+  drafts: Drafts;
+  crews: Crews;
+  change: (part: Partial<Draft>) => void;
+}) {
+  const draft = drafts[i],
+    id = "castSubstitute" + i,
+    problem = nameProblem(cast, drafts, i, draft.name);
+  return (
+    <div className="castSubstitute">
+      {Array.isArray(crews) && crews.length > 0 && (
+        <label>
+          From a saved crew
+          <select
+            id={id + "Crew"}
+            value={draft.pick}
+            onChange={(e) => {
+              const pick = e.target.value,
+                [crew, at] = pick.split(":").map(Number),
+                dancer = crews.find((row) => row.id === crew)?.dancers[at];
+              change(
+                dancer
+                  ? { pick, name: dancer.name, color: dancer.color }
+                  : { pick: "" },
+              );
+            }}
+          >
+            <option value="">Enter details below</option>
+            {crews.map((crew) => (
+              <optgroup key={crew.id} label={crew.name}>
+                {crew.dancers.map(({ name }, at) => {
+                  const pick = `${crew.id}:${at}`,
+                    taken =
+                      pick !== draft.pick && !!nameProblem(cast, drafts, i, name);
+                  return (
+                    <option key={at} value={pick} disabled={taken}>
+                      {name}
+                      {taken ? " (unavailable)" : ""}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="castDetails">
+        <label>
+          Substitute's name
+          <input
+            id={id}
+            autoComplete="off"
+            required
+            maxLength={80}
+            pattern=".*\S.*"
+            value={draft.name}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? id + "Problem" : undefined}
+            onChange={(e) => change({ name: e.target.value, pick: "" })}
+          />
+        </label>
+        <label>
+          Color
+          <input
+            id={id + "Color"}
+            type="color"
+            value={draft.color}
+            onChange={(e) => change({ color: e.target.value })}
+          />
+        </label>
+      </div>
+      {problem && (
+        <p className="castProblem" id={id + "Problem"}>
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function CastChanges({
+  data,
+  drafts,
+  crews,
+  change,
+  retry,
+}: {
+  data: Routine;
+  drafts: Drafts;
+  crews: Crews;
+  change: (i: number, part: Partial<Draft>) => void;
+  retry: () => void;
+}) {
+  const cast = data.dancers,
+    changes = toChanges(drafts);
+  return (
+    <>
+      <p className="hint">
+        Makes a separate one-time copy of “{data.title}” for a different cast.
+        The original stays as it is, and later changes to it don't carry over.
+      </p>
+      <fieldset className="castDancers">
+        <legend>Who is absent for the whole routine?</legend>
+        <ul>
+          {cast.map((dancer, i) => {
+            const draft = drafts[i],
+              absent = !!draft?.absent;
+            return (
+              <li key={i} className={absent ? "absent" : undefined}>
+                <label className="castDancer">
+                  <input
+                    id={"castAbsent" + i}
+                    type="checkbox"
+                    checked={absent}
+                    onChange={(e) => change(i, { absent: e.target.checked })}
+                  />
+                  <Dot color={dancer.color} />
+                  <span>
+                    {i + 1}. {dancer.name}
+                  </span>
+                </label>
+                {absent && (
+                  <>
+                    <div
+                      className="castFill"
+                      role="radiogroup"
+                      aria-label={`Fill ${dancer.name}'s place`}
+                    >
+                      {[false, true].map((substitute) => (
+                        <label key={String(substitute)}>
+                          <input
+                            type="radio"
+                            name={"castFill" + i}
+                            checked={draft.substitute === substitute}
+                            onChange={() => change(i, { substitute })}
+                          />
+                          <span>
+                            {substitute ? "Substitute" : "Leave a gap"}
+                            <em>
+                              {substitute
+                                ? "Takes over every position, path and timing."
+                                : "The spot stays empty. Nobody else moves."}
+                            </em>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    {draft.substitute && (
+                      <Substitute
+                        {...{ i, cast, drafts, crews }}
+                        change={(part) => change(i, part)}
+                      />
+                    )}
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+      {crews === "failed" && changes.some((c) => c.substitute) && (
+        <div className="castRetry">
+          <p className="hint" role="status">
+            Couldn't load your saved crews. You can still enter a substitute.
+          </p>
+          <Button symbol="rotate-cw" onClick={retry}>
+            Try again
+          </Button>
+        </div>
+      )}
+      <p className="castTally" role="status">
+        {tally(cast, changes)}
+      </p>
+    </>
+  );
+}
+
+export function CastReview({
+  data,
+  variation,
+  changes,
+  index,
+  title,
+  rename,
+  back,
+}: {
+  data: Routine;
+  variation: Routine | null;
+  changes: CastChange[];
+  index: number;
+  title: string;
+  rename: (title: string) => void;
+  back: () => void;
+}) {
+  return (
+    <>
+      <div className="castReviewHead">
+        <h3 id="castReview" tabIndex={-1}>
+          {data.dancers.length} →{" "}
+          {dancerCount(variation?.dancers.length ?? 0)}
+        </h3>
+        <Button id="castBack" symbol="arrow-left" onClick={back}>
+          Edit changes
+        </Button>
+      </div>
+      <ul className="castSummary" aria-label="Cast changes">
+        {changes.map(({ index, substitute }) => (
+          <li key={index}>
+            <Dot color={data.dancers[index].color} />
+            <span>
+              <b>{data.dancers[index].name}</b> is absent
+            </span>
+            {substitute ? (
+              <>
+                <Dot color={substitute.color} />
+                <span>
+                  <b>{substitute.name}</b> stands in
+                </span>
+              </>
+            ) : (
+              <span className="castGap">Leaves a gap</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {variation && (
+        <CastPreview original={data} variation={variation} initialIndex={index} />
+      )}
+      <label>
+        New project title
+        <input
+          id="castTitle"
+          autoComplete="off"
+          required
+          maxLength={45}
+          pattern=".*\S.*"
+          value={title}
+          onChange={(e) => rename(e.target.value)}
+        />
+      </label>
+      <div className="castNote">
+        <p>
+          <b>This is a one-time copy.</b> It includes the formations, notes and
+          music. Later changes to either project don't carry over to the other.
+        </p>
+        <p>
+          <b>Nobody is moved automatically.</b> Everyone keeps their current
+          positions, so close any gaps yourself in the new project.
+        </p>
+      </div>
+    </>
+  );
+}
+
+export function CastDialog() {
+  const data = useEditor((s) => s.data),
+    index = useEditor((s) => s.index);
+  const [drafts, draft] = useState<Drafts>({}),
+    [reviewing, review] = useState(false),
+    [title, rename] = useState(() => suggestTitle(data.title)),
+    [error, fail] = useState<string | null>(null),
+    [crews, load] = useState<Crews>("loading"),
+    [attempt, retry] = useState(0);
+  const content = useRef<HTMLDivElement>(null),
+    focusNext = useRef(""),
+    reviewed = useRef(0),
+    creating = useRef(false);
+  const changes = useMemo(() => toChanges(drafts), [drafts]);
+  // Typing a title must not rebuild the preview or make it disappear.
+  const plan = useMemo(
+    () => (reviewing ? planCast(data, "Preview", changes) : null),
+    [data, changes, reviewing],
+  );
+  useEffect(() => {
+    let current = true;
+    library.listCrews().then(
+      (rows) => current && load(rows),
+      () => current && load("failed"),
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+  useLayoutEffect(() => {
+    if (!focusNext.current) return;
+    const id = focusNext.current;
+    focusNext.current = "";
+    document.getElementById(id)?.focus();
+  });
+  function back() {
+    if (creating.current) return;
+    focusNext.current = "castAbsent" + changes[0]?.index;
+    fail(null);
+    review(false);
+  }
+  // The buttons outside this content need it too, so listen on the dialog.
+  useEffect(() => {
+    if (!reviewing) return;
+    const dialog = content.current?.closest("dialog");
+    function step(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.isComposing || e.defaultPrevented) return;
+      // Step back first. The next Escape closes the dialog.
+      e.preventDefault();
+      back();
+    }
+    dialog?.addEventListener("keydown", step);
+    return () => dialog?.removeEventListener("keydown", step);
+  }, [reviewing]);
+  function next() {
+    const wrong = changes.find(
+      ({ index, substitute }) =>
+        substitute && nameProblem(data.dancers, drafts, index, substitute.name),
+    );
+    if (wrong)
+      return document.getElementById("castSubstitute" + wrong.index)?.focus();
+    const { error } = planCast(data, "Preview", changes);
+    fail(error);
+    if (error) return;
+    focusNext.current = "castReview";
+    reviewed.current = performance.now();
+    review(true);
+  }
+  async function finish() {
+    // A double tap on the first step's button must not skip the review.
+    if (creating.current || performance.now() - reviewed.current < 500) return;
+    creating.current = true;
+    fail(null);
+    let problem: string | null;
+    try {
+      problem = await createCastProject(title.trim(), changes);
+    } catch {
+      problem = "Could not create the project. Try again.";
+    }
+    creating.current = false;
+    if (problem) fail(problem);
+  }
+  return (
+    <Modal
+      title={reviewing ? "Review alternative cast" : "Alternative cast"}
+      wide
+      label={reviewing ? "Create project" : "Review changes"}
+      disabled={!changes.length}
+      submit={reviewing ? () => void finish() : next}
+    >
+      <div className="castVariation" ref={content}>
+        {reviewing ? (
+          <CastReview
+            data={data}
+            variation={plan?.data ?? null}
+            {...{ changes, index, title, rename, back }}
+          />
+        ) : (
+          <CastChanges
+            {...{ data, drafts, crews }}
+            change={(i, part) => {
+              fail(null);
+              draft({
+                ...drafts,
+                [i]: {
+                  ...(drafts[i] ?? newDraft(data.dancers[i].color)),
+                  ...part,
+                },
+              });
+            }}
+            retry={() => {
+              load("loading");
+              retry(attempt + 1);
+            }}
+          />
+        )}
+        {error && (
+          <p className="castProblem" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
