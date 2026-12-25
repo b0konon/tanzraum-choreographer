@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { routineRevision } from "./routineRevision";
 import {
   graphemes,
@@ -112,7 +113,7 @@ function layer(width: number, height: number, scale = 1) {
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw Error("Unable to draw the video.");
+  if (!ctx) throw Error(tr("Unable to draw the video."));
   ctx.scale(scale, scale);
   return { canvas, ctx };
 }
@@ -139,7 +140,14 @@ function drawScenery(
     center = floor.y + floor.height / 2;
   ctx.fillStyle = house;
   ctx.fillRect(0, 0, videoWidth, videoHeight);
-  const light = ctx.createRadialGradient(middle, center, 0, middle, center, 760);
+  const light = ctx.createRadialGradient(
+    middle,
+    center,
+    0,
+    middle,
+    center,
+    760,
+  );
   light.addColorStop(0, glow);
   light.addColorStop(1, house);
   ctx.fillStyle = light;
@@ -153,7 +161,7 @@ function drawScenery(
     ctx.lineWidth = 1;
     ctx.stroke();
     setFont(ctx, 14, 650);
-    const name = i ? "Right wing" : "Left wing";
+    const name = i ? tr("Right wing") : tr("Left wing");
     text(ctx, name, box.x + box.width / 2, box.y + wingTitle / 2 + 2, dim);
   });
 
@@ -295,7 +303,8 @@ function nameObject(ctx: Context, object: Obstacle, floor: Box) {
     height = lines.length * size * 1.2 + 2,
     down = object.y > 50 ? -1 : 1,
     // A name that would hide a low object goes beside it, towards mid-stage.
-    shift = height + 8 > box.height ? down * ((height + box.height) / 2 + 2) : 0,
+    shift =
+      height + 8 > box.height ? down * ((height + box.height) / 2 + 2) : 0,
     x = clamp(
       box.x + box.width / 2,
       floor.x + width / 2,
@@ -353,7 +362,14 @@ function nameSprite(
   size: number,
   room: number,
 ): Sprite {
-  const line = fitLine(measure, name, size, 650, room - 8, Math.max(13, size * 0.7)),
+  const line = fitLine(
+      measure,
+      name,
+      size,
+      650,
+      room - 8,
+      Math.max(13, size * 0.7),
+    ),
     width = line.width + 8,
     height = size * 1.25,
     { canvas, ctx } = layer(width, height, detail);
@@ -504,7 +520,8 @@ export async function prepareVideoFrame(
     if (note?.trim())
       notes.set(
         note,
-        wrapText(pen, note.replace(/\s+/g, " "), videoWidth - 2 * side, 2).lines,
+        wrapText(pen, note.replace(/\s+/g, " "), videoWidth - 2 * side, 2)
+          .lines,
       );
   const noteLines = Math.max(0, ...[...notes.values()].map((v) => v.length)),
     footer = noteLines ? noteLines * 26 + 14 : 0;
@@ -561,14 +578,16 @@ export async function prepareVideoFrame(
     height: size * 1.2 + size * 0.23 + fontSize * 1.25,
   };
   const [left, right] = (["left", "right"] as const).map((wing, i) =>
-    boxes[i] ? wingSlots(forms, wing, boxes[i], size, cell) : new Map<number, Slot>(),
+    boxes[i]
+      ? wingSlots(forms, wing, boxes[i], size, cell)
+      : new Map<number, Slot>(),
   );
 
   drawScenery(pen, data, floor, boxes, image);
   const middle = videoWidth / 2;
   setFont(pen, 14, 700);
-  text(pen, "BACKSTAGE", middle, floor.y - 22, dim);
-  text(pen, "AUDIENCE", middle, floor.y + floor.height + 78, white);
+  text(pen, tr("BACKSTAGE"), middle, floor.y - 22, dim);
+  text(pen, tr("AUDIENCE"), middle, floor.y + floor.height + 78, white);
 
   // Header texts. The title is the same throughout.
   const titleRoom = videoWidth - 2 * side - (counts.length ? 420 : 200),
@@ -587,8 +606,8 @@ export async function prepareVideoFrame(
   );
   if (counts.length) {
     setFont(pen, 14, 650);
-    text(pen, "Last marked", videoWidth - side - 250, 43, dim, "right");
-    text(pen, "count", videoWidth - side - 250, 62, dim, "right");
+    text(pen, tr("Last marked"), videoWidth - side - 250, 43, dim, "right");
+    text(pen, tr("count"), videoWidth - side - 250, 62, dim, "right");
   }
 
   let edge = 0;
@@ -596,14 +615,18 @@ export async function prepareVideoFrame(
     const next: Formation | undefined = forms[index + 1],
       begin = edge;
     edge += form.duration;
-    const place = `Formation ${index + 1} of ${forms.length}`;
+    const place = tr("Formation {0} of {1}", index + 1, forms.length);
     return {
       end: edge,
       travel: next ? form.travel : 0,
       leaves: begin + form.duration - form.travel,
       name: heading(form.name, 34, 750),
       hold: heading(place, 18, 500),
-      moving: heading(next ? `${place}  ·  Moving to ${next.name}` : place, 18, 500),
+      moving: heading(
+        next ? tr("{0}  ·  Moving to {1}", place, next.name) : place,
+        18,
+        500,
+      ),
       moves: dancers.map((_, i): Move => {
         const from = wingPoint(form.points[i], form.wings?.[i]);
         return {
@@ -643,7 +666,8 @@ export async function prepareVideoFrame(
     const time = Number.isFinite(value) ? Math.max(0, value) : 0;
     let index = 0;
     // The last formation holds for as long as the music lasts.
-    while (index < scenes.length - 1 && time >= scenes[index].end - 1e-8) index++;
+    while (index < scenes.length - 1 && time >= scenes[index].end - 1e-8)
+      index++;
     const scene = scenes[index],
       progress = scene.travel
         ? clamp((time - scene.leaves) / scene.travel, 0, 1)
@@ -715,7 +739,8 @@ export async function prepareVideoFrame(
           { facing } = scene.moves[i],
           w = disc.width * at.scale;
         ctx.drawImage(disc.canvas, at.x - w / 2, at.y - w / 2, w, w);
-        if (facing !== null) drawFacing(ctx, at.x, at.y, size * at.scale, facing);
+        if (facing !== null)
+          drawFacing(ctx, at.x, at.y, size * at.scale, facing);
       });
       // Names go last, so no other marker hides them.
       places.forEach((at, i) => {

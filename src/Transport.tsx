@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect } from "react";
 import {
   get,
@@ -55,7 +56,7 @@ export function usePlayback() {
     };
     audio.onerror = () => {
       set({ playing: false });
-      alert("Cannot play this track on this device. Try another format.");
+      alert(tr("Cannot play this track on this device. Try another format."));
     };
     audio.src = URL.createObjectURL(source);
     async function decode() {
@@ -110,7 +111,7 @@ export function Transport() {
             else document.getElementById("audioFile")?.click();
           }}
         >
-          <span>{track?.name || "Import music"}</span>
+          <span>{track?.name || tr("Import music")}</span>
         </Button>
         <input
           id="audioFile"
@@ -131,7 +132,9 @@ export function Transport() {
             probe.onerror = () => {
               URL.revokeObjectURL(url);
               alert(
-                "Cannot play this track on this device. Try another format.",
+                tr(
+                  "Cannot play this track on this device. Try another format.",
+                ),
               );
             };
             probe.preload = "metadata";
@@ -147,25 +150,25 @@ export function Transport() {
           <LoopControls />
           <Button
             id="prev"
-            title="Previous formation"
+            title={tr("Previous formation")}
             symbol="skip-back"
             onClick={() => select(index - 1)}
           />
           <Button
             id="play"
-            title={playing ? "Pause" : "Play"}
+            title={playing ? tr("Pause") : tr("Play")}
             symbol={playing ? "pause" : "play"}
             onClick={togglePlay}
           />
           <Button
             id="next"
-            title="Next formation"
+            title={tr("Next formation")}
             symbol="skip-forward"
             onClick={() => select(index + 1)}
           />
           <Button
             id="speed"
-            title="Playback speed"
+            title={tr("Playback speed")}
             onClick={() => {
               const speeds = [1, 1.25, 1.5, 0.5, 0.75];
               set({

@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -14,20 +15,23 @@ import "./named-groups.css";
 export type GroupDraft = Omit<DancerGroup, "id"> & { id?: string };
 type Notice = { text: string; undo?: boolean };
 
-const count = (n: number) => `${n} dancer${n === 1 ? "" : "s"}`;
+const count = (n: number) => quantity(n, "dancer");
 
 export function defaultGroupName(groups: DancerGroup[] = []) {
   const names = new Set(groups.map((group) => group.name.toLowerCase()));
   let n = 1;
-  while (names.has(`group ${n}`)) n++;
-  return `Group ${n}`;
+  while (names.has(tr("Group {0}", n).toLowerCase())) n++;
+  return tr("Group {0}", n);
 }
 
 /** Who in the group the position tools will skip in this formation. */
 export function restrictions(form: Formation, members: number[]) {
   const locked = members.filter((i) => form.locked?.[i]).length,
     waiting = members.filter((i) => form.wings?.[i]).length;
-  return [locked && `${locked} locked`, waiting && `${waiting} in a wing`]
+  return [
+    locked && tr("{0} locked", locked),
+    waiting && tr("{0} in a wing", waiting),
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -59,14 +63,14 @@ export function GroupList({
         onClick={onNew}
       >
         <span>
-          <b>Save selection as a group</b>
+          <b>{tr("Save selection as a group")}</b>
           <em>
-            {ids.length ? names(ids) : "Select dancers on the stage first"}
+            {ids.length ? names(ids) : tr("Select dancers on the stage first")}
           </em>
         </span>
       </Button>
       {groups.length ? (
-        <ul className="groupList" aria-label="Saved groups">
+        <ul className="groupList" aria-label={tr("Saved groups")}>
           {groups.map((group) => {
             const { id, name, members } = group,
               limits = restrictions(form, members);
@@ -89,8 +93,8 @@ export function GroupList({
                 </Button>
                 <Button
                   id={"edit-group-" + id}
-                  title={`Edit ${name}`}
-                  aria-label={`Edit ${name}`}
+                  title={tr("Edit {0}", name)}
+                  aria-label={tr("Edit {0}", name)}
                   symbol="pencil"
                   onClick={() => onEdit(group)}
                 />
@@ -100,8 +104,9 @@ export function GroupList({
         </ul>
       ) : (
         <p className="hint">
-          Save dancers you often move together, then select them again with one
-          tap in any formation. Groups are saved with the routine.
+          {tr(
+            "Save dancers you often move together, then select them again with one tap in any formation. Groups are saved with the routine.",
+          )}
         </p>
       )}
     </>
@@ -141,7 +146,7 @@ export function GroupForm({
     }
     const changed = get().data !== before;
     onSaved({
-      text: changed ? `Saved “${name.trim()}”.` : "Nothing changed.",
+      text: changed ? tr("Saved “{0}”.", name.trim()) : tr("Nothing changed."),
       undo: changed,
     });
   }
@@ -178,8 +183,11 @@ export function GroupForm({
         )}
       </div>
       <div className="groupCast">
-        <span aria-live="polite">{count(members.length)}, in this order</span>
-        <ol aria-label="Members">
+        <span aria-live="polite">
+          {count(members.length)}
+          {tr(", in this order")}
+        </span>
+        <ol aria-label={tr("Members")}>
           {members.map((i) => (
             <li key={i}>
               <i style={{ background: dancers[i].color }} aria-hidden />
@@ -197,14 +205,17 @@ export function GroupForm({
             aria-describedby="updateGroupHint"
             onClick={() => replace(ids)}
           >
-            Use current selection ({ids.length})
+            {tr("Use current selection (")}
+            {ids.length})
           </Button>
           <p className="hint" id="updateGroupHint">
             {!ids.length
-              ? "To change the members, close this, select the dancers you want, then come back."
+              ? tr(
+                  "To change the members, close this, select the dancers you want, then come back.",
+                )
               : updatable
-                ? "Replaces the members and their order once you save."
-                : "The members match your current selection."}
+                ? tr("Replaces the members and their order once you save.")
+                : tr("The members match your current selection.")}
           </p>
         </>
       )}
@@ -216,11 +227,11 @@ export function GroupForm({
             symbol="trash-2"
             onClick={onDelete}
           >
-            Delete
+            {tr("Delete")}
           </Button>
         )}
         <button id="saveGroup" className="primary">
-          {initial.id ? "Save changes" : "Save group"}
+          {initial.id ? tr("Save changes") : tr("Save group")}
         </button>
       </div>
     </form>
@@ -295,20 +306,24 @@ function GroupDialog({
         {draft && (
           <Button
             id="groupBack"
-            title="Back to the list"
-            aria-label="Back to the list"
+            title={tr("Back to the list")}
+            aria-label={tr("Back to the list")}
             symbol="chevron-left"
             onClick={cancel}
           />
         )}
         <span id="groupHeading">
-          {!draft ? "Groups" : draft.id ? "Edit group" : "New group"}
+          {!draft
+            ? tr("Groups")
+            : draft.id
+              ? tr("Edit group")
+              : tr("New group")}
         </span>
         <div className="space" />
         <Button
           id="closeGroups"
-          title="Close"
-          aria-label="Close"
+          title={tr("Close")}
+          aria-label={tr("Close")}
           symbol="x"
           onClick={close}
         />
@@ -323,7 +338,7 @@ function GroupDialog({
           onDelete={() => {
             deleteGroup(draft.id!);
             back("undoGroup", {
-              text: `Deleted “${draft.name}”.`,
+              text: tr("Deleted “{0}”.", draft.name),
               undo: true,
             });
           }}
@@ -350,10 +365,10 @@ function GroupDialog({
             symbol="undo-2"
             onClick={() => {
               historyStep();
-              back("closeGroups", { text: "Undone." });
+              back("closeGroups", { text: tr("Undone.") });
             }}
           >
-            Undo
+            {tr("Undo")}
           </Button>
         )}
       </div>
@@ -381,15 +396,15 @@ export function GroupPicker({
       <Button
         id="groups"
         ref={opener}
-        title="Select or save a group"
-        aria-label={"Groups" + (saved ? `, ${saved} saved` : "")}
+        title={tr("Select or save a group")}
+        aria-label={tr("Groups") + (saved ? tr(", {0} saved", saved) : "")}
         aria-haspopup="dialog"
         aria-expanded={open}
         symbol="users-round"
         disabled={disabled}
         onClick={() => show(true)}
       >
-        <span>Groups</span>
+        <span>{tr("Groups")}</span>
       </Button>
       {open && (
         <GroupDialog

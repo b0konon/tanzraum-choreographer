@@ -1,3 +1,4 @@
+import { language, tr } from "./i18n";
 import { routineRevision } from "./routineRevision";
 import { countAt } from "./counts";
 import { pathMoves } from "./paths";
@@ -33,24 +34,38 @@ function cue(
     to = next?.wings?.[who];
   if (!next || staysOff(form, next, who)) {
     if (from && to && from !== to)
-      return `Stay offstage · ${from} wing now, ${to} wing at ${clock(end)}`;
-    return `${from ? "Wait in the " + from + " wing" : "Hold onstage"} until ${clock(end)}`;
+      return tr(
+        "Stay offstage · {0} wing now, {1} wing at {2}",
+        tr(from),
+        tr(to),
+        clock(end),
+      );
+    return tr(
+      "{0} until {1}",
+      from
+        ? tr("Wait in the") +
+            " " +
+            tr(from) +
+            (language === "de" ? "" : " wing")
+        : tr("Hold onstage"),
+      clock(end),
+    );
   }
   if (
     !from &&
     !to &&
     !pathMoves(form.points[who], next.points[who], form.controls?.[who])
   )
-    return `Hold position until ${clock(end)}`;
+    return tr("Hold position until {0}", clock(end));
   const [a, b] = form.timings?.[who] ?? [0, 1];
   const at = (fraction: number) => clock(end - form.travel * (1 - fraction));
   const move = from
-    ? `Enter from the ${from} wing`
+    ? tr("Enter from the {0} wing", tr(from))
     : to
-      ? `Exit to the ${to} wing`
-      : "Onstage";
-  if (!form.travel) return `${move}    ·    Change at ${clock(end)}`;
-  return `${move}    ·    Depart ${at(a)}    ·    Arrive ${at(b)}`;
+      ? tr("Exit to the {0} wing", tr(to))
+      : tr("Onstage");
+  if (!form.travel) return tr("{0}    ·    Change at {1}", move, clock(end));
+  return tr("{0}    ·    Depart {1}    ·    Arrive {2}", move, at(a), at(b));
 }
 
 const accent = "#5537bd",
@@ -73,8 +88,9 @@ export async function rehearsalPdf(
   const { layout, paths, revision = routineRevision(data) } = options;
   const focus = layout === "personal" ? options.focus : null;
   if (layout === "personal" && (focus === null || !data.dancers[focus]))
-    throw new Error("Choose a dancer for the personal PDF.");
-  if (!data.forms.length) throw new Error("Add a formation before exporting.");
+    throw new Error(tr("Choose a dancer for the personal PDF."));
+  if (!data.forms.length)
+    throw new Error(tr("Add a formation before exporting."));
   await document.fonts.ready;
   // Decoded once, for the diagrams on every page.
   const image = data.background && (await loadBackground(data.background));
@@ -84,7 +100,7 @@ export async function rehearsalPdf(
   canvas.width = width * 3;
   canvas.height = height * 3;
   const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("Could not create the PDF canvas.");
+  if (!context) throw new Error(tr("Could not create the PDF canvas."));
   const ctx = context;
   ctx.scale(3, 3);
   function text(
@@ -114,9 +130,9 @@ export async function rehearsalPdf(
     text(
       focus === null
         ? layout === "overview"
-          ? "OVERVIEW"
-          : "FORMATION DETAILS"
-        : "PERSONAL   /   " + data.dancers[focus].name,
+          ? tr("OVERVIEW")
+          : tr("FORMATION DETAILS")
+        : tr("PERSONAL   /") + "   " + data.dancers[focus].name,
       width - margin,
       45,
       11,
@@ -124,7 +140,7 @@ export async function rehearsalPdf(
       accent,
       700,
     );
-    text(`Page ${++page}`, width - margin, 809, 10, 90, muted);
+    text(tr("Page {0}", ++page), width - margin, 809, 10, 90, muted);
     ctx.textAlign = "left";
     text(data.title, margin, 75, 22, body, ink, 750);
     rule(89);
@@ -155,7 +171,11 @@ export async function rehearsalPdf(
       const title = `${String(i + 1).padStart(2, "0")}    ${form.name}`;
       const span = clock(start) + " – " + clock(end);
       const travel = next ? form.travel : 0;
-      const timing = `Hold ${+(form.duration - travel).toFixed(2)} s    ·    Travel ${+travel.toFixed(2)} s`;
+      const timing = tr(
+        "Hold {0} s    ·    Travel {1} s",
+        +(form.duration - travel).toFixed(2),
+        +travel.toFixed(2),
+      );
       if (layout === "overview") {
         if (i % 4 === 0) header();
         const w = (body - 19) / 2,
@@ -174,7 +194,7 @@ export async function rehearsalPdf(
         text(timing, margin + 185, 146, 11, body - 185, muted);
         diagram(i, margin, 164, body, 397);
         text(
-          next ? "Next   /   " + next.name : "Final formation",
+          next ? tr("Next   /") + "   " + next.name : tr("Final formation"),
           margin,
           589,
           12,
@@ -223,22 +243,27 @@ export async function rehearsalPdf(
           // Tolerates boundaries that are sums of decimal durations.
           const status =
             step.start < start - 1e-9
-              ? "From previous formation"
+              ? tr("From previous formation")
               : step.start > end - 1e-9
-                ? "After final formation"
+                ? tr("After final formation")
                 : "";
           const mark = countAt(data, step.start);
           const details = [
             status,
-            mark ? `Last mark: ${mark.count} at ${clock(mark.time)}` : "",
+            mark
+              ? tr("Last mark: {0} at {1}", mark.count, clock(mark.time))
+              : "",
           ].filter(Boolean);
           const tall = Math.max(rows.length - 1, details.length) * 16;
           if (!n) y += 41;
           // Whole cues move to the next page. Only one that is taller than a
           // page is split, and it starts at the top.
           if (y + tall > bottom && y > top)
-            await turnPage("STEP CUES" + (n ? "   /   CONTINUED" : ""));
-          else if (!n) text("STEP CUES", margin, y - 23, 10, body, accent, 750);
+            await turnPage(
+              tr("STEP CUES") + (n ? "   " + tr("/   CONTINUED") : ""),
+            );
+          else if (!n)
+            text(tr("STEP CUES"), margin, y - 23, 10, body, accent, 750);
           let last = y;
           const times = () => {
             const span = clock(step.start) + " – " + clock(step.end);
@@ -252,7 +277,7 @@ export async function rehearsalPdf(
           times();
           for (const [k, { line, name }] of rows.entries()) {
             if (y > bottom) {
-              await turnPage("STEP CUES   /   CONTINUED");
+              await turnPage(tr("STEP CUES   /   CONTINUED"));
               times();
             }
             if (name) text(line, stepX, y, 11, stepWidth, accent, 700);
@@ -274,16 +299,16 @@ export async function rehearsalPdf(
           if (first) y += 41;
           if (y + Math.max(0, lines.length - 1) * 16 > bottom)
             await turnPage(
-              first ? "MARKED COUNTS" : "MARKED COUNTS   /   CONTINUED",
+              first ? tr("MARKED COUNTS") : tr("MARKED COUNTS   /   CONTINUED"),
             );
           else if (first)
-            text("MARKED COUNTS", margin, y - 23, 10, body, accent, 750);
-          const label = `${clock(mark.time)} · Count ${mark.count}`;
+            text(tr("MARKED COUNTS"), margin, y - 23, 10, body, accent, 750);
+          const label = tr("{0} · Count {1}", clock(mark.time), mark.count);
           text(label, margin, y, 11, 125, accent, 700);
           for (const [k, line] of lines.entries()) {
             if (k) y += 16;
             if (y > bottom) {
-              await turnPage("MARKED COUNTS   /   CONTINUED");
+              await turnPage(tr("MARKED COUNTS   /   CONTINUED"));
               text(label, margin, y, 11, 125, accent, 700);
             }
             text(line, stepX, y, 12, stepWidth);
@@ -299,10 +324,12 @@ export async function rehearsalPdf(
           y += 41;
           // After cues, the heading needs room for the first lines of the note.
           if (hasEntries && y + (Math.min(lines.length, 2) - 1) * 18 > bottom)
-            await turnPage("REHEARSAL NOTES");
-          else text("REHEARSAL NOTES", margin, y - 23, 10, body, accent, 750);
+            await turnPage(tr("REHEARSAL NOTES"));
+          else
+            text(tr("REHEARSAL NOTES"), margin, y - 23, 10, body, accent, 750);
           for (const line of lines) {
-            if (y > bottom) await turnPage("REHEARSAL NOTES   /   CONTINUED");
+            if (y > bottom)
+              await turnPage(tr("REHEARSAL NOTES   /   CONTINUED"));
             text(line, margin, y, 12);
             y += 18;
           }

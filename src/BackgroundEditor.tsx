@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -15,11 +16,28 @@ import { importBackground } from "./stageBackground";
 import "./obstacle-editor.css";
 import "./background-editor.css";
 
-const fits = [
-  ["contain", "Show all", "Shows the whole image. Bands stay empty if its shape differs from the stage."],
-  ["cover", "Fill", "Covers the whole stage. Edges are cropped if the image’s shape differs."],
-  ["fill", "Stretch", "Stretches the image to the exact shape of the stage."],
-] as const;
+const fits = () =>
+  [
+    [
+      "contain",
+      tr("Show all"),
+      tr(
+        "Shows the whole image. Bands stay empty if its shape differs from the stage.",
+      ),
+    ],
+    [
+      "cover",
+      tr("Fill"),
+      tr(
+        "Covers the whole stage. Edges are cropped if the image’s shape differs.",
+      ),
+    ],
+    [
+      "fill",
+      tr("Stretch"),
+      tr("Stretches the image to the exact shape of the stage."),
+    ],
+  ] as const;
 
 export function sameBackground(a?: StageBackground, b?: StageBackground) {
   return (
@@ -46,7 +64,7 @@ export function backgroundFailure(error: unknown) {
   // Browser errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error"
     ? error.message
-    : "Could not read this image. Try again or choose another file.";
+    : tr("Could not read this image. Try again or choose another file.");
 }
 
 export function BackgroundButton({
@@ -61,12 +79,12 @@ export function BackgroundButton({
     <Button
       id={id}
       symbol="image"
-      title="Add or edit the stage background image"
-      aria-label={"Stage background" + (present ? ", image added" : "")}
+      title={tr("Add or edit the stage background image")}
+      aria-label={tr("Stage background") + (present ? tr(", image added") : "")}
       aria-haspopup="dialog"
       onClick={(e) => onOpen(e.currentTarget)}
     >
-      <span>Background</span>
+      <span>{tr("Background")}</span>
     </Button>
   );
 }
@@ -107,13 +125,13 @@ export function BackgroundDialog({
     const current = ++request.current;
     read(true);
     fail("");
-    notify("Reading image…");
+    notify(tr("Reading image…"));
     try {
       const next = await importBackground(file);
       if (current !== request.current) return;
       // A replacement keeps the opacity and fit already chosen.
       write((old) => (old ? { ...old, src: next.src } : next));
-      notify(draft ? "Image replaced." : "Image added.");
+      notify(draft ? tr("Image replaced.") : tr("Image added."));
     } catch (error) {
       if (current !== request.current) return;
       fail(backgroundFailure(error));
@@ -124,7 +142,7 @@ export function BackgroundDialog({
   function remove() {
     write(undefined);
     fail("");
-    notify("Image removed.");
+    notify(tr("Image removed."));
     choose.current?.focus();
   }
   const close = () => dialog.current?.close();
@@ -149,12 +167,12 @@ export function BackgroundDialog({
         }}
       >
         <div className="heading">
-          <span id="backgroundHeading">Stage background</span>
+          <span id="backgroundHeading">{tr("Stage background")}</span>
           <div className="space" />
           <Button
             id="closeBackground"
-            title="Close"
-            aria-label="Close"
+            title={tr("Close")}
+            aria-label={tr("Close")}
             symbol="x"
             onClick={close}
           />
@@ -165,7 +183,11 @@ export function BackgroundDialog({
               className="obstacleStage"
               id="backgroundPreview"
               role="img"
-              aria-label={`Preview of ${form.name} ${draft ? "with" : "without"} a background image`}
+              aria-label={tr(
+                "Preview of {0} {1} a background image",
+                form.name,
+                draft ? tr("with") : tr("without"),
+              )}
               style={{
                 width: `min(100cqw, ${(100 * stage.width) / stage.depth}cqh)`,
                 aspectRatio: `${stage.width} / ${stage.depth}`,
@@ -198,7 +220,7 @@ export function BackgroundDialog({
                 aria-describedby={problem ? "backgroundProblem" : undefined}
                 onClick={() => picker.current?.click()}
               >
-                {draft ? "Replace image" : "Choose image"}
+                {draft ? tr("Replace image") : tr("Choose image")}
               </Button>
               {draft && (
                 <Button
@@ -208,7 +230,7 @@ export function BackgroundDialog({
                   disabled={reading}
                   onClick={remove}
                 >
-                  Remove
+                  {tr("Remove")}
                 </Button>
               )}
               <input
@@ -216,7 +238,7 @@ export function BackgroundDialog({
                 id="backgroundFile"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                aria-label="Background image file"
+                aria-label={tr("Background image file")}
                 hidden
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -234,7 +256,7 @@ export function BackgroundDialog({
             {draft && (
               <>
                 <div>
-                  <label htmlFor="backgroundOpacity">Opacity</label>
+                  <label htmlFor="backgroundOpacity">{tr("Opacity")}</label>
                   <div className="backgroundOpacity">
                     <input
                       id="backgroundOpacity"
@@ -260,10 +282,10 @@ export function BackgroundDialog({
                   <div
                     className="backgroundFit"
                     role="group"
-                    aria-label="Image fit"
+                    aria-label={tr("Image fit")}
                     aria-describedby="backgroundFitHint"
                   >
-                    {fits.map(([fit, text]) => (
+                    {fits().map(([fit, text]) => (
                       <Button
                         key={fit}
                         data-fit={fit}
@@ -275,30 +297,33 @@ export function BackgroundDialog({
                     ))}
                   </div>
                   <p id="backgroundFitHint" className="hint">
-                    {fits.find(([fit]) => fit === draft.fit)?.[2]}
+                    {fits().find(([fit]) => fit === draft.fit)?.[2]}
                   </p>
                 </div>
               </>
             )}
             <p className="hint">
-              {!draft && "Use a PNG, JPEG or WebP, such as a floor plan or a photo of the stage. "}
-              The image belongs to the whole project, shows in every formation
-              and is included in exports. It’s only a picture. To get warnings
-              about furniture or areas to avoid, add them under Props & zones.
+              {!draft &&
+                tr(
+                  "Use a PNG, JPEG or WebP, such as a floor plan or a photo of the stage.",
+                ) + " "}
+              {tr(
+                "The image belongs to the whole project, shows in every formation and is included in exports. It’s only a picture. To get warnings about furniture or areas to avoid, add them under Props & zones.",
+              )}
             </p>
           </div>
         </div>
         <div className="backgroundFoot">
           <p role="status">{notice}</p>
           <Button id="cancelBackground" onClick={close}>
-            Cancel
+            {tr("Cancel")}
           </Button>
           <button
             id="saveBackground"
             className="primary"
             disabled={!changed || reading}
           >
-            Save
+            {tr("Save")}
           </button>
         </div>
       </form>

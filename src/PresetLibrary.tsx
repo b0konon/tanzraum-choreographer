@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { edit, get, useEditor } from "./editor";
 import { stageSettings } from "./formations";
@@ -17,7 +18,7 @@ type Mode = "preview" | "rename" | "delete";
 type Failure = { at: "new" | number; text: string };
 const maxPositions = 60;
 
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const count = quantity;
 // Matches how storage compares names.
 const nameKey = (name: string) => name.trim().normalize().toLowerCase();
 export function presetNameProblem(
@@ -26,20 +27,26 @@ export function presetNameProblem(
   own?: number,
 ) {
   const length = name.trim().length;
-  if (!length) return "Enter a name for the preset.";
-  if (length > 80) return `Use up to 80 characters. This name has ${length}.`;
+  if (!length) return tr("Enter a name for the preset.");
+  if (length > 80)
+    return tr("Use up to 80 characters. This name has {0}.", length);
   const taken = presets.find(
     (preset) => preset.id !== own && nameKey(preset.name) === nameKey(name),
   );
   return taken
-    ? `A preset called “${taken.name}” already exists. Choose another name.`
+    ? tr(
+        "A preset called “{0}” already exists. Choose another name.",
+        taken.name,
+      )
     : null;
 }
 export function presetFailure(error: unknown) {
   // Browser and database errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error"
     ? error.message
-    : "Could not change the saved presets. Check that this browser allows storage and has free space, then try again.";
+    : tr(
+        "Could not change the saved presets. Check that this browser allows storage and has free space, then try again.",
+      );
 }
 
 /** Who a preset can place, and who it leaves alone. */
@@ -57,10 +64,11 @@ function heldBack(form: Formation) {
   const { locked, waiting } = groups(form);
   return [
     locked && count(locked, "locked dancer"),
-    waiting && (locked ? waiting : count(waiting, "dancer")) + " in the wings",
+    waiting &&
+      (locked ? waiting : count(waiting, "dancer")) + " " + tr("in the wings"),
   ]
     .filter(Boolean)
-    .join(" and ");
+    .join(" " + tr("and") + " ");
 }
 export function savedPoints(form: Formation) {
   return groups(form).free.map((i) => form.points[i]);
@@ -73,14 +81,21 @@ export function mismatch(form: Formation, preset: Preset) {
     others = form.points.length - free;
   if (!off) return null;
   const who = count(off, "dancer"),
-    them = off === 1 ? "one" : "them";
+    them = tr(off === 1 ? "one" : "them");
   return (
-    `“${preset.name}” has ${count(needed, "position")}, but “${form.name}” has ${count(free, "unlocked dancer")} onstage. ` +
+    tr(
+      "“{0}” has {1}, but “{2}” has {3} onstage.",
+      preset.name,
+      count(needed, "position"),
+      form.name,
+      count(free, "unlocked dancer"),
+    ) +
+    " " +
     (free > needed
-      ? `Lock ${who} or send ${them} to a wing first.`
+      ? tr("Lock {0} or send {1} to a wing first.", who, them)
       : others >= off
-        ? `Unlock ${who} or bring ${them} back from a wing first.`
-        : `The cast needs at least ${count(needed, "dancer")}.`)
+        ? tr("Unlock {0} or bring {1} back from a wing first.", who, them)
+        : tr("The cast needs at least {0}.", count(needed, "dancer")))
   );
 }
 export function applyPreset(preset: Preset): string | null {
@@ -144,7 +159,10 @@ function NameField({
 }
 /** The saved spots alone, before anyone is assigned to them. */
 function Spots({ data, preset }: { data: Routine; preset: Preset }) {
-  const dancers = preset.points.map(() => ({ name: "", color: "var(--accent)" }));
+  const dancers = preset.points.map(() => ({
+    name: "",
+    color: "var(--accent)",
+  }));
   return <Mini data={{ ...data, dancers }} points={preset.points} />;
 }
 
@@ -215,13 +233,16 @@ export function PresetEntry({
             >
               {blocked ??
                 (same
-                  ? `“${form.name}” already uses these positions.`
-                  : `Moves ${count(preset.points.length, "dancer")} in “${form.name}”, keeping trips short.` +
-                    (held ? ` Leaves ${held} in place.` : ""))}
+                  ? tr("“{0}” already uses these positions.", form.name)
+                  : tr(
+                      "Moves {0} in “{1}”, keeping trips short.",
+                      count(preset.points.length, "dancer"),
+                      form.name,
+                    ) + (held ? " " + tr("Leaves {0} in place.", held) : ""))}
             </p>
             {!blocked && !same && (
               <Button symbol="play" onClick={() => replay(play + 1)}>
-                Preview
+                {tr("Preview")}
               </Button>
             )}
           </div>
@@ -235,7 +256,7 @@ export function PresetEntry({
           aria-describedby={key + "-note"}
           onClick={onApply}
         >
-          Apply to current formation
+          {tr("Apply to current formation")}
         </Button>
         <div className="presetActions">
           <Button
@@ -247,7 +268,7 @@ export function PresetEntry({
               onMode("rename", key + "-name");
             }}
           >
-            Rename
+            {tr("Rename")}
           </Button>
           <Button
             id={key + "-delete"}
@@ -255,7 +276,7 @@ export function PresetEntry({
             symbol="trash-2"
             onClick={() => onMode("delete", key + "-cancel")}
           >
-            Delete
+            {tr("Delete")}
           </Button>
         </div>
       </>
@@ -292,10 +313,10 @@ export function PresetEntry({
         >
           {mode === "preview" && preview()}
           {mode === "rename" && (
-            <div role="group" aria-label={`Rename ${preset.name}`}>
+            <div role="group" aria-label={tr("Rename {0}", preset.name)}>
               <NameField
                 id={key + "-name"}
-                label="New preset name"
+                label={tr("New preset name")}
                 value={name}
                 problem={problem ?? failure}
                 onChange={(value) => {
@@ -305,9 +326,9 @@ export function PresetEntry({
                 onEnter={rename}
               />
               <div className="presetActions">
-                <Button onClick={cancel}>Cancel</Button>
+                <Button onClick={cancel}>{tr("Cancel")}</Button>
                 <Button className="primary" onClick={rename}>
-                  Save name
+                  {tr("Save name")}
                 </Button>
               </div>
             </div>
@@ -319,18 +340,22 @@ export function PresetEntry({
               aria-labelledby={key + "-question"}
               aria-describedby={key + "-effect"}
             >
-              <b id={key + "-question"}>Delete “{preset.name}”?</b>
+              <b id={key + "-question"}>
+                {tr("Delete “")}
+                {preset.name}”?
+              </b>
               <p id={key + "-effect"}>
-                This removes the preset from this device and can’t be undone.
-                Formations that used it keep their positions.
+                {tr(
+                  "This removes the preset from this device and can’t be undone. Formations that used it keep their positions.",
+                )}
               </p>
               <Problem text={failure} />
               <div className="presetActions">
                 <Button id={key + "-cancel"} onClick={cancel}>
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
                 <Button className="danger" symbol="trash-2" onClick={onDelete}>
-                  Delete preset
+                  {tr("Delete preset")}
                 </Button>
               </div>
             </div>
@@ -413,7 +438,11 @@ export function PresetLibrary() {
       () => {
         setName("");
         notify(
-          `Saved “${name.trim()}” with ${count(points.length, "position")}.`,
+          tr(
+            "Saved “{0}” with {1}.",
+            name.trim(),
+            count(points.length, "position"),
+          ),
         );
       },
     );
@@ -422,12 +451,12 @@ export function PresetLibrary() {
   return (
     <div className="presets" role="group" aria-labelledby="presetsHeading">
       <h3 id="presetsHeading" tabIndex={-1}>
-        Saved presets
+        {tr("Saved presets")}
       </h3>
       <div className="presetSave">
         <NameField
           id="presetName"
-          label="Save the current positions as"
+          label={tr("Save the current positions as")}
           value={name}
           problem={failure?.at === "new" ? failure.text : null}
           onChange={(value) => {
@@ -443,17 +472,27 @@ export function PresetLibrary() {
           aria-describedby="presetScope"
           onClick={save}
         >
-          Save preset
+          {tr("Save preset")}
         </Button>
       </div>
       <p className="hint" id="presetScope">
         {!points.length
-          ? "Unlock a dancer or bring one back from the wings to save positions."
+          ? tr(
+              "Unlock a dancer or bring one back from the wings to save positions.",
+            )
           : !savable
-            ? `A preset holds up to ${maxPositions} positions. This formation has ${points.length}.`
-            : `Keeps ${count(points.length, "position")} on this device for any project.` +
-              (held ? ` Leaves out ${held}.` : "") +
-              " Names, times and paths aren’t included."}
+            ? tr(
+                "A preset holds up to {0} positions. This formation has {1}.",
+                maxPositions,
+                points.length,
+              )
+            : tr(
+                "Keeps {0} on this device for any project.",
+                count(points.length, "position"),
+              ) +
+              (held ? " " + tr("Leaves out {0}.", held) : "") +
+              " " +
+              tr("Names, times and paths aren’t included.")}
       </p>
       <p className="presetNotice" role="status">
         {notice}
@@ -464,16 +503,18 @@ export function PresetLibrary() {
       )}
       {unread && (
         <div className="presetUnread">
-          <Problem text="Could not read the saved presets on this device." />
+          <Problem
+            text={tr("Could not read the saved presets on this device.")}
+          />
           <Button symbol="rotate-ccw" onClick={() => void refresh()}>
-            Try again
+            {tr("Try again")}
           </Button>
         </div>
       )}
       {!presets ? (
-        !unread && <p className="hint">Loading saved presets…</p>
+        !unread && <p className="hint">{tr("Loading saved presets…")}</p>
       ) : presets.length ? (
-        <ul className="presetList" aria-label="Saved presets">
+        <ul className="presetList" aria-label={tr("Saved presets")}>
           {presets.map((preset) => (
             <PresetEntry
               key={preset.id}
@@ -494,7 +535,7 @@ export function PresetLibrary() {
                   () => savePreset(next, preset.points, preset.id),
                   () => {
                     change(preset.id, "preview", `preset-${preset.id}-rename`);
-                    notify(`Renamed “${preset.name}” to “${next}”.`);
+                    notify(tr("Renamed “{0}” to “{1}”.", preset.name, next));
                   },
                 )
               }
@@ -504,7 +545,7 @@ export function PresetLibrary() {
                   () => deletePreset(preset.id),
                   () => {
                     change(preset.id, null, "presetsHeading");
-                    notify(`Deleted “${preset.name}”.`);
+                    notify(tr("Deleted “{0}”.", preset.name));
                   },
                 )
               }
@@ -514,8 +555,9 @@ export function PresetLibrary() {
       ) : (
         !unread && (
           <p className="presetEmpty">
-            No presets saved yet. Name the current positions above to reuse
-            them in any formation.
+            {tr(
+              "No presets saved yet. Name the current positions above to reuse them in any formation.",
+            )}
           </p>
         )
       )}

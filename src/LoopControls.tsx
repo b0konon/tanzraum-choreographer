@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { create } from "zustand";
 import { fineClock, useEditor } from "./editor";
@@ -32,8 +33,8 @@ export function LoopControls() {
     <>
       <Button
         id="abLoop"
-        title={range ? "A–B loop, on" : "A–B loop"}
-        aria-label={range ? "A–B loop, on" : "A–B loop"}
+        title={range ? tr("A–B loop, on") : tr("A–B loop")}
+        aria-label={range ? tr("A–B loop, on") : tr("A–B loop")}
         aria-expanded={open}
         aria-controls="loopBar"
         className={range ? "active" : ""}
@@ -44,7 +45,7 @@ export function LoopControls() {
       </Button>
       <Button
         id="loop"
-        title="Loop current formation"
+        title={tr("Loop current formation")}
         aria-pressed={loop}
         symbol="repeat-2"
         className={loop ? "active" : ""}
@@ -55,11 +56,11 @@ export function LoopControls() {
 }
 
 export function loopHint(a: number | null, b: number | null, active: boolean) {
-  if (a === null) return "Set A where the loop starts.";
-  if (b === null) return "Play or move past A, then set B.";
+  if (a === null) return tr("Set A where the loop starts.");
+  if (b === null) return tr("Play or move past A, then set B.");
   return active
-    ? `Repeating ${(b - a).toFixed(1)} s`
-    : "Loop off. A and B stay here.";
+    ? tr("Repeating {0} s", (b - a).toFixed(1))
+    : tr("Loop off. A and B stay here.");
 }
 
 /** Marks a section at the playhead and turns its loop on and off. */
@@ -88,11 +89,16 @@ export function LoopRow({
       <Button
         id={"loop" + name}
         className={time === null ? "unset" : ""}
-        title={`${time === null ? "Set" : "Move"} the loop ${what} ${time === null ? "at" : "to"} the playhead`}
+        title={tr(
+          "{0} the loop {1} {2} the playhead",
+          time === null ? tr("Set") : tr("Move"),
+          what,
+          time === null ? "at" : "to",
+        )}
         aria-label={
           time === null
-            ? `Set loop ${what} at the playhead`
-            : `Loop ${what} ${fineClock(time)}. Move it to the playhead`
+            ? tr("Set loop {0} at the playhead", what)
+            : tr("Loop {0} {1}. Move it to the playhead", what, fineClock(time))
         }
         // Keeps keyboard focus, and a tap can explain what is missing.
         aria-disabled={!allowed}
@@ -103,29 +109,34 @@ export function LoopRow({
         }}
       >
         <b>{name}</b>
-        <span>{time === null ? "Set " + name : fineClock(time)}</span>
+        <span>{time === null ? tr("Set") + " " + name : fineClock(time)}</span>
       </Button>
     );
   };
   return (
-    <div id="loopBar" role="group" aria-label="A–B loop" onKeyDown={escape}>
+    <div
+      id="loopBar"
+      role="group"
+      aria-label={tr("A–B loop")}
+      onKeyDown={escape}
+    >
       {mark("A", a)}
       {mark("B", b)}
       <Button
         id="loopRange"
-        title={active ? "Turn A–B loop off" : "Turn A–B loop on"}
-        aria-label="Repeat from A to B"
+        title={active ? tr("Turn A–B loop off") : tr("Turn A–B loop on")}
+        aria-label={tr("Repeat from A to B")}
         aria-pressed={active}
         aria-disabled={!complete}
         symbol="repeat-2"
         onClick={toggleRange}
       >
-        <span>Loop</span>
+        <span>{tr("Loop")}</span>
       </Button>
       <Button
         id="loopClear"
-        title="Clear A and B"
-        aria-label="Clear A and B"
+        title={tr("Clear A and B")}
+        aria-label={tr("Clear A and B")}
         aria-disabled={a === null}
         symbol="x"
         onClick={() => {
@@ -135,7 +146,7 @@ export function LoopRow({
       />
       <p role="status">
         {refused && a !== null
-          ? "B has to be at least 0.1 s after A."
+          ? tr("B has to be at least 0.1 s after A.")
           : loopHint(a, b, active)}
       </p>
     </div>

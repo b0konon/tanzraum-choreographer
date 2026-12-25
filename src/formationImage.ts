@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   graphemes,
   ink,
@@ -170,7 +171,10 @@ function placeLabels(
           }
         });
       });
-    const cost = picked.reduce((sum, choice, i) => sum + overlaps(i, choice), 0);
+    const cost = picked.reduce(
+      (sum, choice, i) => sum + overlaps(i, choice),
+      0,
+    );
     if (!best || cost < best.cost - 0.01)
       best = { cost, size, labels: picked.map((c, i) => choices[i][c]) };
     if (cost < 0.01) break;
@@ -301,11 +305,14 @@ function nameObjects(
     const circles = (y: number) =>
       lines.flatMap((_, row) => {
         const count = Math.max(1, Math.ceil(w / size));
-        return Array.from({ length: count }, (_, k): [number, number, number] => [
-          x - w / 2 + ((k + 0.5) * w) / count,
-          y - h / 2 + (row + 0.5) * size * 1.15,
-          size * 0.6,
-        ]);
+        return Array.from(
+          { length: count },
+          (_, k): [number, number, number] => [
+            x - w / 2 + ((k + 0.5) * w) / count,
+            y - h / 2 + (row + 0.5) * size * 1.15,
+            size * 0.6,
+          ],
+        );
       });
     let best = { cost: Infinity, y: middle, spots: circles(middle) };
     for (const shift of [
@@ -475,9 +482,9 @@ function drawStage(
     backY = floorY - top + edgeSize * 0.8,
     frontY = floorBottom + bottom - edgeSize * 0.8;
   setFont(ctx, edgeSize, 700);
-  text(ctx, "BACKSTAGE", middle, backY, muted);
-  text(ctx, "AUDIENCE", middle, frontY, ink);
-  const half = ctx.measureText("AUDIENCE").width / 2 + edgeSize;
+  text(ctx, tr("BACKSTAGE"), middle, backY, muted);
+  text(ctx, tr("AUDIENCE"), middle, frontY, ink);
+  const half = ctx.measureText(tr("AUDIENCE")).width / 2 + edgeSize;
   for (const x of [middle - half, middle + half]) {
     const s = edgeSize * 0.38;
     polygon(ctx, [
@@ -488,7 +495,7 @@ function drawStage(
     ctx.fill();
   }
   setFont(ctx, edgeSize * 0.85);
-  const square = `1 square = ${step} m`,
+  const square = tr("1 square = {0} m", step),
     squareLeft = box.x + w - unit - ctx.measureText(square).width;
   if (squareLeft > middle + half + edgeSize)
     text(ctx, square, box.x + w - unit, frontY, muted, "right");
@@ -595,9 +602,9 @@ function drawStage(
             caption: !next
               ? ""
               : !staysOff(form, next, i)
-                ? "enters"
-                : then !== side
-                  ? `to ${then} wing`
+                ? tr("enters")
+                : then && then !== side
+                  ? tr("to {0} wing", tr(then))
                   : "",
           };
         return !now && then === side
@@ -605,7 +612,7 @@ function drawStage(
               i,
               y: px(next.points[i])[1],
               hollow: true,
-              caption: "exits",
+              caption: tr("exits"),
             }
           : [];
       });
@@ -657,7 +664,10 @@ function drawStage(
           break;
         const smaller = layout(s);
         // Shrinking that doesn't bring back a clipped name is not worth it.
-        if (fit.total > maxY - minY - titleH || smaller.items.some((v) => !v.clipped))
+        if (
+          fit.total > maxY - minY - titleH ||
+          smaller.items.some((v) => !v.clipped)
+        )
           fit = smaller;
       }
       if (fit.total > maxY - minY - titleH) {
@@ -678,7 +688,10 @@ function drawStage(
         tops[n] = Math.min(tops[n], edge - fit.items[n].height);
         edge = tops[n];
       }
-      const panelTop = Math.min(floorY, tops.length ? tops[0] - titleH : floorY),
+      const panelTop = Math.min(
+          floorY,
+          tops.length ? tops[0] - titleH : floorY,
+        ),
         lastItem = fit.items.length - 1,
         panelBottom = Math.max(
           floorBottom,
@@ -693,7 +706,7 @@ function drawStage(
         wingWidth,
         panelBottom - panelTop,
       );
-      const title = side === "left" ? "LEFT WING" : "RIGHT WING";
+      const title = side === "left" ? tr("LEFT WING") : tr("RIGHT WING");
       setFont(ctx, edgeSize, 700);
       const titleSize =
         edgeSize *
@@ -769,7 +782,10 @@ function drawStage(
       if (entering) {
         const { center, radius } = entering;
         points = [
-          [center[0] + Math.sign(line[0][0] - center[0]) * radius * 1.15, center[1]],
+          [
+            center[0] + Math.sign(line[0][0] - center[0]) * radius * 1.15,
+            center[1],
+          ],
           ...points,
         ];
       } else {
@@ -914,13 +930,7 @@ function drawStage(
       const lineY = y - height / 2 + (k + 0.5) * size * 1.15;
       setDirection(ctx, line);
       ctx.strokeText(line, x, lineY);
-      text(
-        ctx,
-        line,
-        x,
-        lineY,
-        chosen === i ? accent : faded(i) ? muted : ink,
-      );
+      text(ctx, line, x, lineY, chosen === i ? accent : faded(i) ? muted : ink);
     });
   });
 }
@@ -936,24 +946,30 @@ export async function formationPng(
   const image = data.background && (await loadBackground(data.background));
   const canvas = document.createElement("canvas"),
     ctx = canvas.getContext("2d");
-  if (!ctx) throw Error("Unable to create the image.");
+  if (!ctx) throw Error(tr("Unable to create the image."));
   const form = data.forms[index],
     last = index === data.forms.length - 1,
     from = start(index, data),
     whole = (t: number) => Math.abs(t - Math.round(t)) < 1e-6,
     exact = !whole(from) || !whole(from + form.duration),
-    time = (t: number) => (exact ? fineClock(t, 2).replace(/0$/, "") : clock(Math.round(t))),
+    time = (t: number) =>
+      exact ? fineClock(t, 2).replace(/0$/, "") : clock(Math.round(t)),
     seconds = (t: number) => Number(t.toFixed(2)) + " s";
   const travel = last ? 0 : form.travel;
   const details = [
-    `Formation ${index + 1} of ${data.forms.length}`,
+    tr("Formation {0} of {1}", index + 1, data.forms.length),
     `${time(from)}–${time(from + form.duration)}`,
     travel
-      ? `Hold ${seconds(form.duration - travel)}, move ${seconds(travel)}`
-      : `Hold ${seconds(form.duration)}`,
+      ? tr(
+          "Hold {0}, move {1}",
+          seconds(form.duration - travel),
+          seconds(travel),
+        )
+      : tr("Hold {0}", seconds(form.duration)),
   ];
-  const focus = options.focus === null ? undefined : data.dancers[options.focus];
-  if (focus) details.push(`Highlighted: ${focus.name.trim()}`);
+  const focus =
+    options.focus === null ? undefined : data.dancers[options.focus];
+  if (focus) details.push(tr("Highlighted: {0}", focus.name.trim()));
 
   const width = 2400,
     margin = 100,
@@ -1025,6 +1041,6 @@ export async function formationPng(
   );
   // Safari holds on to canvas memory until the canvas shrinks.
   canvas.width = canvas.height = 0;
-  if (!blob) throw Error("Unable to create the image.");
+  if (!blob) throw Error(tr("Unable to create the image."));
   return blob;
 }

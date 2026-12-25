@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type { Routine, StepCue } from "./model";
 
 export function cueError(
@@ -5,11 +6,11 @@ export function cueError(
   { text, start, end, target }: Omit<StepCue, "id">,
 ): string | null {
   if (typeof text !== "string" || !text.trim() || text.trim().length > 300)
-    return "Enter a cue between 1 and 300 characters.";
+    return tr("Enter a cue between 1 and 300 characters.");
   if (!Number.isFinite(start) || start < 0)
-    return "Enter a non-negative start time.";
+    return tr("Enter a non-negative start time.");
   if (!Number.isFinite(end) || end - start < 0.1 - 1e-9)
-    return "A cue must last at least 0.1 seconds.";
+    return tr("A cue must last at least 0.1 seconds.");
   if (target === "all") return null;
   if (
     target &&
@@ -27,15 +28,16 @@ export function cueError(
     if ("group" in target && data.groups?.some(({ id }) => id === target.group))
       return null;
   }
-  return "Choose everyone, a current dancer or a current group.";
+  return tr("Choose everyone, a current dancer or a current group.");
 }
 
 export function cueLabel(data: Routine, { target }: StepCue): string {
-  if (target === "all") return "Everyone";
+  if (target === "all") return tr("Everyone");
   if ("dancer" in target)
-    return data.dancers[target.dancer]?.name ?? "Missing dancer";
+    return data.dancers[target.dancer]?.name ?? tr("Missing dancer");
   return (
-    data.groups?.find(({ id }) => id === target.group)?.name ?? "Missing group"
+    data.groups?.find(({ id }) => id === target.group)?.name ??
+    tr("Missing group")
   );
 }
 

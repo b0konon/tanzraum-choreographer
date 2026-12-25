@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useCallback,
   useEffect,
@@ -134,8 +135,7 @@ export function pullView(
   pull: number, // Widths past the left (negative) or right edge.
   seconds: number,
 ): Viewport {
-  const shift =
-    pull * (fitted ? widenPull : slidePull) * seconds * view.span;
+  const shift = pull * (fitted ? widenPull : slidePull) * seconds * view.span;
   return fitted
     ? { start: view.start, span: view.span + Math.max(0, shift) }
     : { start: Math.max(0, view.start + shift), span: view.span };
@@ -179,8 +179,7 @@ export function useViewport(saved: number) {
     mode = useRef(modes);
   const total = draft?.total ?? saved;
   const view = useMemo(
-    () =>
-      draft?.view ?? (zoomed ? clampView(zoomed, total) : fitView(total)),
+    () => draft?.view ?? (zoomed ? clampView(zoomed, total) : fitView(total)),
     [draft, zoomed, total],
   );
 
@@ -387,27 +386,27 @@ export function ZoomControls({
     closest = view.span <= Math.min(1, total);
   // aria-disabled keeps keyboard focus on a button that reaches its limit.
   return (
-    <div id="zoom" role="group" aria-label="Timeline zoom">
+    <div id="zoom" role="group" aria-label={tr("Timeline zoom")}>
       <Button
         id="zoomOut"
-        title="Zoom timeline out"
-        aria-label="Zoom timeline out"
+        title={tr("Zoom timeline out")}
+        aria-label={tr("Zoom timeline out")}
         aria-disabled={fitted}
         symbol="zoom-out"
         onClick={() => zoom(0.5)}
       />
       <Button
         id="zoomFit"
-        title="Fit whole routine"
-        aria-label="Fit whole routine"
+        title={tr("Fit whole routine")}
+        aria-label={tr("Fit whole routine")}
         aria-disabled={fitted}
         symbol="move-horizontal"
         onClick={fit}
       />
       <Button
         id="zoomIn"
-        title="Zoom timeline in"
-        aria-label="Zoom timeline in"
+        title={tr("Zoom timeline in")}
+        aria-label={tr("Zoom timeline in")}
         aria-disabled={closest}
         symbol="zoom-in"
         onClick={() => zoom(2)}
@@ -416,16 +415,18 @@ export function ZoomControls({
   );
 }
 
-const modeHints = {
+const modeHints = () => ({
   ripple: [
-    "Later formations stay put. Dragging End trades time with the next one.",
-    "Dragging End moves every later formation along.",
+    tr(
+      "Later formations stay put. Dragging End trades time with the next one.",
+    ),
+    tr("Dragging End moves every later formation along."),
   ],
   snap: [
-    "Handles move freely past the playhead.",
-    "Handles snap to the playhead when they come close.",
+    tr("Handles move freely past the playhead."),
+    tr("Handles snap to the playhead when they come close."),
   ],
-};
+});
 
 /** Choices for the boundary handles, with a short explanation after a tap. */
 export function BoundaryModes({
@@ -447,7 +448,7 @@ export function BoundaryModes({
   ) => (
     <Button
       id={name === "ripple" ? "shiftLater" : "snapPlayhead"}
-      title={modeHints[name][Number(modes[name])]}
+      title={modeHints()[name][Number(modes[name])]}
       aria-label={label}
       aria-pressed={modes[name]}
       symbol={symbol}
@@ -460,12 +461,17 @@ export function BoundaryModes({
     </Button>
   );
   return (
-    <div id="boundaryModes" role="group" aria-label="Formation handles">
-      {button("ripple", "Shift later", "Shift later formations", "list-end")}
-      {button("snap", "Snap", "Snap to playhead", "snap-playhead")}
+    <div id="boundaryModes" role="group" aria-label={tr("Formation handles")}>
+      {button(
+        "ripple",
+        tr("Shift later"),
+        tr("Shift later formations"),
+        "list-end",
+      )}
+      {button("snap", tr("Snap"), tr("Snap to playhead"), "snap-playhead")}
       <p role="status">
         {changed && !draft && (
-          <span>{modeHints[changed][Number(modes[changed])]}</span>
+          <span>{modeHints()[changed][Number(modes[changed])]}</span>
         )}
       </p>
     </div>
@@ -643,11 +649,16 @@ export function Playhead({
       id="scrubber"
       role="slider"
       tabIndex={0}
-      aria-label="Playhead"
+      aria-label={tr("Playhead")}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={Number(time.toFixed(1))}
-      aria-valuetext={`${fineClock(time)} of ${clock(total)}, ${name}`}
+      aria-valuetext={tr(
+        "{0} of {1}, {2}",
+        fineClock(time),
+        clock(total),
+        name,
+      )}
       onKeyDown={nudge}
     >
       {x > -1e-9 && x < 1 + 1e-9 && (
@@ -727,8 +738,7 @@ function usePointers(timeline: Timeline) {
       past = Math.min(0, x, pointer) + Math.max(0, x - 1, pointer - 1),
       reach = snapWithin(g.view, width, get().time, !!g.pull && !!past),
       plan = adjust(index, kind, target, g.view, reach),
-      limited =
-        !plan || plan.snapped || Math.abs(plan.time - target) > 0.06;
+      limited = !plan || plan.snapped || Math.abs(plan.time - target) > 0.06;
     g.pull = limited ? 0 : past;
   }
   function startDrag(g: Gesture, el: Element) {
@@ -816,9 +826,7 @@ function usePointers(timeline: Timeline) {
     const offset = place(view, time) * r.width - (e.clientX - r.left),
       grabbed = Math.abs(offset) <= (touch ? 22 : 7),
       scrubs =
-        grabbed ||
-        e.clientY - r.top < rulerHeight ||
-        view.span >= end() - 1e-6;
+        grabbed || e.clientY - r.top < rulerHeight || view.span >= end() - 1e-6;
     gesture.current = {
       kind: "wait",
       scrubs,
@@ -857,9 +865,7 @@ function usePointers(timeline: Timeline) {
       if (drafting.current) drag(g, e.currentTarget);
     } else if (g.kind === "scrub") scrub(e, g.offset);
     else if (g.kind === "pan")
-      move(
-        panView(g.view, end(), ((g.from.x - now.x) / width) * g.view.span),
-      );
+      move(panView(g.view, end(), ((g.from.x - now.x) / width) * g.view.span));
     else if (g.kind === "pinch")
       move(
         pinchView(

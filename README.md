@@ -10,6 +10,12 @@ npm run preview
 
 The production preview runs at http://127.0.0.1:4173/tanzraum-choreographer/. It has a separate local library from development because it uses a different port.
 
+## Language / Sprache
+
+Click the project title and choose **Language → Deutsch** or **English**. On a short landscape screen, open **⋯ → Projects** first. Tanzraum starts in German when the browser language is German and otherwise in English. Your selection stays in this browser when local storage is available. The language changes immediately, including labels in newly generated exports. Names, notes and instructions already in a project keep their original wording.
+
+Tippe auf den Projekttitel und wähle unter **Sprache** die gewünschte Sprache. Auf kleinen Bildschirmen im Querformat öffnest du zuerst **⋯ → Projekte**. Tanzraum merkt sich deine Wahl in diesem Browser, sofern lokales Speichern erlaubt ist. Die Sprache gilt auch für neue Ausdrucke und Videos. Bereits gespeicherte Namen, Notizen und Anweisungen bleiben unverändert.
+
 ## Using an iPad
 
 For offline use, host the contents of the built `dist` directory over HTTPS, for example on GitHub Pages. Open the site in Safari, use Share → Add to Home Screen, then open Tanzraum from its icon while still online. After the first successful cache installation, it can open offline. Test by closing and reopening in airplane mode before rehearsal. Keep using the same installed app for your projects.

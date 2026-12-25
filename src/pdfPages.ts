@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 // One full-page JPEG per A4 sheet. All PDF syntax is ASCII, so string
 // lengths are byte offsets. Keep the encoded image blobs intact throughout.
 export class PdfPages {
@@ -31,7 +32,7 @@ export class PdfPages {
         (blob) =>
           blob?.type === "image/jpeg"
             ? resolve(blob)
-            : reject(new Error("Could not encode the PDF page.")),
+            : reject(new Error(tr("Could not encode the PDF page."))),
         "image/jpeg",
         0.94,
       ),

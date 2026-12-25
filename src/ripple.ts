@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { pathMoves } from "./paths";
 import type { Formation, MoveTiming } from "./model";
 import { timingStep } from "./timingEditing";
@@ -25,7 +26,7 @@ export function planRipple(
       ids: [],
       timings: [],
       maxDelay: 0,
-      error: "Choose a formation with travel to the next formation.",
+      error: tr("Choose a formation with travel to the next formation."),
     };
 
   const from = stagePoints(form);
@@ -49,12 +50,12 @@ export function planRipple(
     maxDelay,
     error,
   });
-  if (gaps < 1) return invalid("Select at least two dancers who move.");
+  if (gaps < 1) return invalid(tr("Select at least two dancers who move."));
   if (!Number.isFinite(delay) || delay <= 0)
-    return invalid("Enter a delay greater than zero.");
+    return invalid(tr("Enter a delay greater than zero."));
   // Allow a decimal limit such as (2.8 - 0.1) / 3 entered as 0.9.
   if (delay - maxDelay > Number.EPSILON * maxDelay)
-    return invalid("Reduce the delay or increase the travel time.");
+    return invalid(tr("Reduce the delay or increase the travel time."));
 
   // Count back from arrival so the final window ends at exactly 1.
   const timings = movers.map<MoveTiming>((_, i) => [

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useState } from "react";
 import type { Stage } from "./model";
 import { Button, Mini } from "./shared";
@@ -68,21 +69,23 @@ export function StagePickerFields({
 }) {
   const saved = Array.isArray(stages) ? stages : [];
   return (
-    <div className="stagePicker" role="group" aria-label="Stage">
+    <div className="stagePicker" role="group" aria-label={tr("Stage")}>
       {saved.length > 0 && (
         <label>
-          Stage
+          {tr("Stage")}
           <select
             id="savedStage"
             // The retry button that had focus is gone by now.
             autoFocus={retried}
             value={chosen?.id ?? ""}
             onChange={(e) =>
-              choose(saved.find(({ id }) => id === Number(e.target.value)) ?? null)
+              choose(
+                saved.find(({ id }) => id === Number(e.target.value)) ?? null,
+              )
             }
           >
-            <option value="">Set by hand</option>
-            <optgroup label="Saved stages">
+            <option value="">{tr("Set by hand")}</option>
+            <optgroup label={tr("Saved stages")}>
               {saved.map(({ id, name, stage }) => (
                 <option key={id} value={id}>
                   {name} · {stageSize(stage)}
@@ -102,8 +105,9 @@ export function StagePickerFields({
           <p>
             <b>{stageSize(chosen.stage)}</b> {stageLimits(chosen.stage)}
             <br />
-            The project gets its own copy. Later changes to the saved stage or
-            the project don't affect each other.
+            {tr(
+              "The project gets its own copy. Later changes to the saved stage or the project don't affect each other.",
+            )}
           </p>
         </div>
       )}
@@ -112,18 +116,21 @@ export function StagePickerFields({
           {stages === "failed" ? (
             <>
               <span>
-                Couldn't load your saved stages. You can still set the stage by
-                hand.
+                {tr(
+                  "Couldn't load your saved stages. You can still set the stage by hand.",
+                )}
               </span>
               <Button id="retryStages" symbol="rotate-cw" onClick={retry}>
-                Try again
+                {tr("Try again")}
               </Button>
             </>
           ) : (
             <span>
               {stages === "loading"
-                ? "Loading saved stages…"
-                : "No saved stages yet. Tap the dimensions below the stage in a project to save its settings."}
+                ? tr("Loading saved stages…")
+                : tr(
+                    "No saved stages yet. Tap the dimensions below the stage in a project to save its settings.",
+                  )}
             </span>
           )}
         </div>

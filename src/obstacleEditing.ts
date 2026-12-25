@@ -1,8 +1,14 @@
+import { tr } from "./i18n";
 import { clamp, edit, get } from "./editor";
 import type { Obstacle, Stage } from "./model";
 
 export const maxObstacles = 100;
-export const kindNames = { prop: "Prop", zone: "Zone" } as const;
+export const kindNames = {
+  get prop() {
+    return tr("Prop");
+  },
+  zone: "Zone",
+} as const;
 export type Field = "left" | "front" | "width" | "depth";
 
 /** Small enough for a mic stand, large enough to find again. */
@@ -165,7 +171,14 @@ export function saveObstacles(draft: Obstacle[]) {
   return true;
 }
 const keys = [
-  "id", "name", "kind", "shape", "x", "y", "width", "height",
+  "id",
+  "name",
+  "kind",
+  "shape",
+  "x",
+  "y",
+  "width",
+  "height",
 ] as const;
 export const sameObstacles = (a: Obstacle[], b: Obstacle[]) =>
   a === b ||

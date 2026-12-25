@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useEffect,
   useRef,
@@ -50,7 +51,7 @@ export function nextCue(
 ) {
   const form = data.forms[index],
     next = data.forms[index + 1];
-  if (!next) return "Last formation";
+  if (!next) return tr("Last formation");
   const edge = start(index, data) + form.duration,
     seconds = (until: number) => Math.max(1, Math.ceil(until - time - 1e-6));
   if (
@@ -64,13 +65,14 @@ export function nextCue(
           form.controls?.[focus],
         )))
   )
-    return `${next.name} in ${seconds(edge)} s`;
+    return tr("{0} in {1} s", next.name, seconds(edge));
   const [a, b] = (focus === null ? null : form.timings?.[focus]) ?? [0, 1],
     depart = edge - form.travel * (1 - a),
     arrive = edge - form.travel * (1 - b);
-  if (time < depart) return `${next.name} in ${seconds(depart)} s`;
-  if (time < arrive) return `Moving to ${next.name} · ${seconds(arrive)} s`;
-  return `Hold for ${next.name} · ${seconds(edge)} s`;
+  if (time < depart) return tr("{0} in {1} s", next.name, seconds(depart));
+  if (time < arrive)
+    return tr("Moving to {0} · {1} s", next.name, seconds(arrive));
+  return tr("Hold for {0} · {1} s", next.name, seconds(edge));
 }
 
 function Cue({ focus }: { focus: number | null }) {
@@ -83,7 +85,9 @@ function Cue({ focus }: { focus: number | null }) {
       <h1>
         <span>{form.name}</span>
         <small>
-          {index + 1} of {count}
+          {index + 1}
+          {" " + tr("of") + " "}
+          {count}
         </small>
       </h1>
       <p>
@@ -95,11 +99,21 @@ function Cue({ focus }: { focus: number | null }) {
 }
 
 const wakeLabels = {
-  off: "Keep screen on",
-  pending: "Keeping screen on…",
-  active: "Screen stays on",
-  unavailable: "Can’t keep screen on",
-  denied: "Can’t keep screen on",
+  get off() {
+    return tr("Keep screen on");
+  },
+  get pending() {
+    return tr("Keeping screen on…");
+  },
+  get active() {
+    return tr("Screen stays on");
+  },
+  get unavailable() {
+    return tr("Can’t keep screen on");
+  },
+  get denied() {
+    return tr("Can’t keep screen on");
+  },
 };
 export function wakeProblem({
   keepAwake,
@@ -107,9 +121,11 @@ export function wakeProblem({
 }: Pick<Session, "keepAwake" | "wakeStatus">) {
   if (!keepAwake) return null;
   if (wakeStatus === "unavailable")
-    return "This browser can’t keep the screen on. Turn off auto-lock instead.";
+    return tr(
+      "This browser can’t keep the screen on. Turn off auto-lock instead.",
+    );
   if (wakeStatus === "denied")
-    return "The screen may turn off. Check low power mode and auto-lock.";
+    return tr("The screen may turn off. Check low power mode and auto-lock.");
   return null;
 }
 
@@ -129,18 +145,22 @@ export function RehearsalOptions({
   const dancers = useEditor((s) => s.data.dancers);
   const { delay, setDelay, keepAwake, setKeepAwake, wakeStatus } = session;
   return (
-    <div className="rehearseOptions" role="group" aria-label="Rehearsal options">
-      <label className="rehearsePick dancer" title="Follow a dancer">
+    <div
+      className="rehearseOptions"
+      role="group"
+      aria-label={tr("Rehearsal options")}
+    >
+      <label className="rehearsePick dancer" title={tr("Follow a dancer")}>
         <Icon name="user-round" />
         <select
           id="rehearseDancer"
-          aria-label="Follow a dancer"
+          aria-label={tr("Follow a dancer")}
           value={focus ?? ""}
           onChange={({ target: { value } }) =>
             onFocus(value === "" ? null : Number(value))
           }
         >
-          <option value="">Everyone</option>
+          <option value="">{tr("Everyone")}</option>
           {dancers.map((d, i) => (
             <option key={i} value={i}>
               {d.name}
@@ -150,23 +170,23 @@ export function RehearsalOptions({
       </label>
       <Button
         id="rehearseMirror"
-        title="Mirror the stage left to right"
-        aria-label="Mirror the stage left to right"
+        title={tr("Mirror the stage left to right")}
+        aria-label={tr("Mirror the stage left to right")}
         aria-pressed={mirrored}
         symbol="flip-vertical-2"
         onClick={onMirror}
       >
-        <span>Mirror</span>
+        <span>{tr("Mirror")}</span>
       </Button>
-      <label className="rehearsePick" title="Countdown before playing">
+      <label className="rehearsePick" title={tr("Countdown before playing")}>
         <Icon name="timer" />
         <select
           id="rehearseDelay"
-          aria-label="Countdown before playing"
+          aria-label={tr("Countdown before playing")}
           value={delay}
           onChange={(e) => setDelay(Number(e.target.value) as Session["delay"])}
         >
-          <option value={0}>Off</option>
+          <option value={0}>{tr("Off")}</option>
           {[3, 5, 10].map((n) => (
             <option key={n} value={n}>
               {n} s
@@ -178,7 +198,7 @@ export function RehearsalOptions({
         id="rehearseAwake"
         className={keepAwake ? wakeStatus : ""}
         title={wakeLabels[keepAwake ? wakeStatus : "off"]}
-        aria-label="Keep screen on"
+        aria-label={tr("Keep screen on")}
         aria-pressed={keepAwake}
         symbol="monitor"
         onClick={() => setKeepAwake(!keepAwake)}
@@ -199,35 +219,35 @@ export function PassageTray() {
     total = useEditor(end);
   const complete = a !== null && b !== null;
   return (
-    <div id="rehearseTray" role="group" aria-label="Loops and sections">
+    <div id="rehearseTray" role="group" aria-label={tr("Loops and sections")}>
       <div className="rehearseMarks">
         <Button
           id="rehearseA"
           aria-label={
             a === null
-              ? "Set loop start at the playhead"
-              : `Loop start ${fineClock(a)}. Move it to the playhead`
+              ? tr("Set loop start at the playhead")
+              : tr("Loop start {0}. Move it to the playhead", fineClock(a))
           }
           onClick={markA}
         >
-          <b>A</b> {a === null ? "Set A" : fineClock(a)}
+          <b>A</b> {a === null ? tr("Set A") : fineClock(a)}
         </Button>
         <Button
           id="rehearseB"
           aria-label={
             b === null
-              ? "Set loop end at the playhead"
-              : `Loop end ${fineClock(b)}. Move it to the playhead`
+              ? tr("Set loop end at the playhead")
+              : tr("Loop end {0}. Move it to the playhead", fineClock(b))
           }
           disabled={!ready}
           onClick={markB}
         >
-          <b>B</b> {b === null ? "Set B" : fineClock(b)}
+          <b>B</b> {b === null ? tr("Set B") : fineClock(b)}
         </Button>
         <Button
           id="rehearseRange"
-          title="Repeat from A to B"
-          aria-label="Repeat from A to B"
+          title={tr("Repeat from A to B")}
+          aria-label={tr("Repeat from A to B")}
           aria-pressed={active}
           disabled={!complete}
           symbol="repeat-2"
@@ -235,8 +255,8 @@ export function PassageTray() {
         />
         <Button
           id="rehearseClear"
-          title="Clear A and B"
-          aria-label="Clear A and B"
+          title={tr("Clear A and B")}
+          aria-label={tr("Clear A and B")}
           disabled={a === null}
           symbol="x"
           onClick={clearRange}
@@ -244,13 +264,17 @@ export function PassageTray() {
         <p role="status">{loopHint(a, b, active)}</p>
       </div>
       {markers.length ? (
-        <ol aria-label="Sections and bookmarks by time">
+        <ol aria-label={tr("Sections and bookmarks by time")}>
           {markers.map(({ id, name, start: from, end: to }) => {
             const looping = active && a === from && b === to;
             return (
               <li key={id} className={looping ? "looping" : ""}>
                 <Button
-                  title={from > total ? "Past the end of the timeline" : `Go to ${name}`}
+                  title={
+                    from > total
+                      ? tr("Past the end of the timeline")
+                      : tr("Go to {0}", name)
+                  }
                   symbol={to === undefined ? "bookmark" : "section"}
                   disabled={from > total}
                   onClick={() => jumpMarker(id)}
@@ -260,8 +284,12 @@ export function PassageTray() {
                 </Button>
                 {to !== undefined && (
                   <Button
-                    title={to > total ? "Runs past the end of the timeline" : `Loop ${name}`}
-                    aria-label={`Loop ${name}`}
+                    title={
+                      to > total
+                        ? tr("Runs past the end of the timeline")
+                        : tr("Loop {0}", name)
+                    }
+                    aria-label={tr("Loop {0}", name)}
                     aria-pressed={looping}
                     symbol="repeat-2"
                     disabled={to > total}
@@ -273,7 +301,9 @@ export function PassageTray() {
           })}
         </ol>
       ) : (
-        <p>Sections and bookmarks you add while editing show up here.</p>
+        <p>
+          {tr("Sections and bookmarks you add while editing show up here.")}
+        </p>
       )}
     </div>
   );
@@ -311,11 +341,16 @@ export function SeekBar() {
         id="rehearseSeek"
         role="slider"
         tabIndex={0}
-        aria-label="Playhead"
+        aria-label={tr("Playhead")}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={Number(time.toFixed(1))}
-        aria-valuetext={`${fineClock(time)} of ${clock(total)}, ${data.forms[index].name}`}
+        aria-valuetext={tr(
+          "{0} of {1}, {2}",
+          fineClock(time),
+          clock(total),
+          data.forms[index].name,
+        )}
         onKeyDown={keys}
         // Selected text would otherwise be dragged away instead.
         onDragStart={(e) => e.preventDefault()}
@@ -373,38 +408,44 @@ export function RehearsalControls({
     index = useEditor((s) => s.index),
     last = useEditor((s) => s.data.forms.length - 1);
   const running = playing || countdown !== null,
-    label = playing ? "Pause" : running ? "Cancel countdown" : "Play";
+    label = playing
+      ? tr("Pause")
+      : running
+        ? tr("Cancel countdown")
+        : tr("Play");
   return (
-    <div className="rehearseControls" role="group" aria-label="Playback">
+    <div className="rehearseControls" role="group" aria-label={tr("Playback")}>
       <div>
         <Button
           id="rehearsePassages"
-          title={"Loops and sections" + (range ? ", A–B loop on" : "")}
-          aria-label={"Loops and sections" + (range ? ", A–B loop on" : "")}
+          title={tr("Loops and sections") + (range ? tr(", A–B loop on") : "")}
+          aria-label={
+            tr("Loops and sections") + (range ? tr(", A–B loop on") : "")
+          }
           aria-expanded={tray}
           aria-controls="rehearseTray"
           className={range ? "looping" : ""}
           symbol="bookmark"
           onClick={onTray}
         >
-          <span>Loops & sections</span>
+          <span>{tr("Loops & sections")}</span>
         </Button>
         <Button
           id="rehearseLoop"
-          title="Repeat current formation"
-          aria-label="Repeat current formation"
+          title={tr("Repeat current formation")}
+          aria-label={tr("Repeat current formation")}
           aria-pressed={loop}
           symbol="repeat-2"
           onClick={toggleFormationLoop}
         >
-          <span>Repeat formation</span>
+          <span>{tr("Repeat formation")}</span>
         </Button>
       </div>
       <div>
         <Button
           id="rehearsePrev"
-          title="Previous formation"
-          aria-label="Previous formation"
+          title={tr("Previous formation")}
+          aria-label={tr("Previous formation")}
           symbol="skip-back"
           onClick={() => select(index - 1)}
         />
@@ -417,18 +458,18 @@ export function RehearsalControls({
         />
         <Button
           id="rehearseNext"
-          title="Next formation"
-          aria-label="Next formation"
+          title={tr("Next formation")}
+          aria-label={tr("Next formation")}
           aria-disabled={index === last}
           symbol="skip-forward"
           onClick={() => index < last && select(index + 1)}
         />
       </div>
       <div>
-        <label className="rehearsePick" title="Playback speed">
+        <label className="rehearsePick" title={tr("Playback speed")}>
           <select
             id="rehearseSpeed"
-            aria-label="Playback speed"
+            aria-label={tr("Playback speed")}
             value={speed}
             onChange={(e) => set({ speed: Number(e.target.value) })}
           >
@@ -494,16 +535,16 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
   }, []);
   const problem = wakeProblem(session);
   return (
-    <main className="rehearse" aria-label="Rehearse">
+    <main className="rehearse" aria-label={tr("Rehearse")}>
       <div className="rehearseTop">
         <Button
           id="rehearseExit"
-          title="Back to editing"
-          aria-label="Exit rehearsal"
+          title={tr("Back to editing")}
+          aria-label={tr("Exit rehearsal")}
           symbol="arrow-left"
           onClick={exit}
         >
-          <span>Exit</span>
+          <span>{tr("Exit")}</span>
         </Button>
         <Cue focus={focus} />
         <RehearsalOptions
@@ -521,17 +562,21 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
         <RehearsalCount />
         <RehearsalCues focus={focus} />
         <div className="rehearseFloor">
-          <RehearsalStage mirrored={mirrored} focus={focus} onFocus={setFocus} />
+          <RehearsalStage
+            mirrored={mirrored}
+            focus={focus}
+            onFocus={setFocus}
+          />
           <div role="status">
             {countdown !== null && (
               <button
                 type="button"
                 className="rehearseCountdown"
-                aria-label={`Starting in ${countdown}. Cancel`}
+                aria-label={tr("Starting in {0}. Cancel", countdown)}
                 onClick={session.cancel}
               >
                 <b key={countdown}>{countdown}</b>
-                <span>Tap to cancel</span>
+                <span>{tr("Tap to cancel")}</span>
               </button>
             )}
           </div>

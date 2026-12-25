@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useLayoutEffect,
   useRef,
@@ -52,12 +53,14 @@ export function ObstacleButton({
     <Button
       id="obstacles"
       symbol="shapes"
-      title="Add or edit stage props and restricted zones"
-      aria-label={"Props and zones" + (count ? `, ${count} on stage` : "")}
+      title={tr("Add or edit stage props and restricted zones")}
+      aria-label={
+        tr("Props and zones") + (count ? tr(", {0} on stage", count) : "")
+      }
       aria-haspopup="dialog"
       onClick={(e) => onOpen(e.currentTarget)}
     >
-      <span>Props & zones</span>
+      <span>{tr("Props & zones")}</span>
       {count > 0 && <small>{count}</small>}
     </Button>
   );
@@ -93,7 +96,10 @@ function MetreField({
       <label htmlFor={id}>{label}</label>
       <div className="stepper">
         <Button
-          aria-label={`Decrease ${label.replace(" (m)", "")} by 0.1 metres`}
+          aria-label={tr(
+            "Decrease {0} by 0.1 metres",
+            label.replace(" (m)", ""),
+          )}
           onClick={() => nudge(-0.1, false)}
         >
           −
@@ -125,7 +131,10 @@ function MetreField({
           }}
         />
         <Button
-          aria-label={`Increase ${label.replace(" (m)", "")} by 0.1 metres`}
+          aria-label={tr(
+            "Increase {0} by 0.1 metres",
+            label.replace(" (m)", ""),
+          )}
           onClick={() => nudge(0.1, false)}
         >
           +
@@ -134,8 +143,8 @@ function MetreField({
       {wrong && (
         <p id={id + "Problem"} className="obstacleProblem" role="alert">
           {max - min < 0.01
-            ? `Stays at ${metres(min)} m, because it fills the stage.`
-            : `Enter ${metres(min)} to ${metres(max)} m.`}
+            ? tr("Stays at {0} m, because it fills the stage.", metres(min))
+            : tr("Enter {0} to {1} m.", metres(min), metres(max))}
         </p>
       )}
     </div>
@@ -169,19 +178,21 @@ function Choice<T extends string>({
     </div>
   );
 }
-const kinds = [
-  ["prop", "package", "Prop"],
-  ["zone", "ban", "Restricted zone"],
-] as const;
-const shapes = [
-  ["rect", "square", "Rectangle"],
-  ["ellipse", "circle", "Ellipse"],
-] as const;
-const fields: [Field, string][] = [
-  ["width", "Width (m)"],
-  ["depth", "Depth (m)"],
-  ["left", "From left (m)"],
-  ["front", "From front (m)"],
+const kinds = () =>
+  [
+    ["prop", "package", tr("Prop")],
+    ["zone", "ban", tr("Restricted zone")],
+  ] as const;
+const shapes = () =>
+  [
+    ["rect", "square", tr("Rectangle")],
+    ["ellipse", "circle", tr("Ellipse")],
+  ] as const;
+const fields = (): [Field, string][] => [
+  ["width", tr("Width (m)")],
+  ["depth", tr("Depth (m)")],
+  ["left", tr("From left (m)")],
+  ["front", tr("From front (m)")],
 ];
 
 function Details({
@@ -202,7 +213,11 @@ function Details({
     size = measure(obstacle, stage),
     blank = !name.trim();
   return (
-    <div className="obstacleDetails" role="group" aria-label="Selected object">
+    <div
+      className="obstacleDetails"
+      role="group"
+      aria-label={tr("Selected object")}
+    >
       <div>
         <label htmlFor="obstacleName">Name</label>
         <input
@@ -213,29 +228,31 @@ function Details({
           value={name}
           aria-invalid={blank || undefined}
           aria-describedby={blank ? "obstacleNameProblem" : undefined}
-          onChange={(e) => onChange({ ...obstacle, name: e.target.value }, "name")}
+          onChange={(e) =>
+            onChange({ ...obstacle, name: e.target.value }, "name")
+          }
           onBlur={onDone}
         />
         {blank && (
           <p id="obstacleNameProblem" className="obstacleProblem" role="alert">
-            Enter a name between 1 and 80 characters.
+            {tr("Enter a name between 1 and 80 characters.")}
           </p>
         )}
       </div>
       <Choice
-        label="Kind"
-        options={kinds}
+        label={tr("Kind")}
+        options={kinds()}
         value={kind}
         onPick={(kind) => onChange({ ...obstacle, kind })}
       />
       <Choice
-        label="Shape"
-        options={shapes}
+        label={tr("Shape")}
+        options={shapes()}
         value={shape}
         onPick={(shape) => onChange({ ...obstacle, shape })}
       />
       <div className="obstacleFields">
-        {fields.map(([field, label]) => (
+        {fields().map(([field, label]) => (
           <MetreField
             key={field}
             id={"obstacle-" + field}
@@ -252,14 +269,16 @@ function Details({
           />
         ))}
       </div>
-      <p className="hint">Position is measured to the object’s center.</p>
+      <p className="hint">
+        {tr("Position is measured to the object’s center.")}
+      </p>
       <Button
         id="removeObstacle"
         className="danger"
         symbol="trash-2"
         onClick={onRemove}
       >
-        Remove
+        {tr("Remove")}
       </Button>
     </div>
   );
@@ -351,7 +370,7 @@ export function ObstacleDialog({
     const next = addObstacle(draft.now, kind, stage);
     write(change(draft, [...draft.now, next]));
     choose(next.id);
-    notify(`Added “${next.name}”.`);
+    notify(tr("Added “{0}”.", next.name));
     ask(false);
     // On touch, the keyboard would cover the stage.
     if (matchMedia("(pointer: fine)").matches)
@@ -363,7 +382,7 @@ export function ObstacleDialog({
       next = left[Math.min(at, left.length - 1)];
     write(change(draft, left));
     choose(next?.id);
-    notify(`Removed “${gone.name.trim() || "unnamed"}”.`);
+    notify(tr("Removed “{0}”.", gone.name.trim() || "unnamed"));
     ask(false);
     focusing.current = next
       ? '.obstacleList [aria-pressed="true"]'
@@ -379,7 +398,7 @@ export function ObstacleDialog({
       back = next.now.find((o) => !known.has(o.id));
     if (back) choose(back.id);
     else if (!next.now.some((o) => o.id === chosen)) choose(next.now[0]?.id);
-    notify(redo ? "Redone." : "Undone.");
+    notify(redo ? tr("Redone.") : tr("Undone."));
     ask(false);
   }
   function close() {
@@ -396,7 +415,7 @@ export function ObstacleDialog({
       choose(nameless.id);
       focusing.current = "#obstacleName";
       ask(false);
-      notify("Every object needs a name.");
+      notify(tr("Every object needs a name."));
       return;
     }
     const wrong = body.current?.querySelector<HTMLElement>(
@@ -459,10 +478,7 @@ export function ObstacleDialog({
     if (!move) return;
     e.preventDefault();
     choose(o.id);
-    update(
-      withField(o, stage, move[0], Number(move[1].toFixed(2))),
-      "arrows",
-    );
+    update(withField(o, stage, move[0], Number(move[1].toFixed(2))), "arrows");
   }
   const place = drag?.moved && measure(drag.next, stage);
 
@@ -507,28 +523,28 @@ export function ObstacleDialog({
         }}
       >
         <div className="heading">
-          <span id="obstacleHeading">Props & zones</span>
+          <span id="obstacleHeading">{tr("Props & zones")}</span>
           <div className="space" />
           <Button
             id="undoObstacle"
-            title="Undo"
-            aria-label="Undo"
+            title={tr("Undo")}
+            aria-label={tr("Undo")}
             symbol="undo-2"
             disabled={!draft.past.length}
             onClick={() => history()}
           />
           <Button
             id="redoObstacle"
-            title="Redo"
-            aria-label="Redo"
+            title={tr("Redo")}
+            aria-label={tr("Redo")}
             symbol="redo-2"
             disabled={!draft.future.length}
             onClick={() => history(true)}
           />
           <Button
             id="closeObstacles"
-            title="Close"
-            aria-label="Close"
+            title={tr("Close")}
+            aria-label={tr("Close")}
             symbol="x"
             onClick={leave}
           />
@@ -540,7 +556,11 @@ export function ObstacleDialog({
                 className="obstacleStage"
                 ref={floor}
                 role="group"
-                aria-label={`Stage, ${stage.width} by ${stage.depth} metres, audience at the bottom`}
+                aria-label={tr(
+                  "Stage, {0} by {1} metres, audience at the bottom",
+                  stage.width,
+                  stage.depth,
+                )}
                 style={{
                   width: `min(100cqw, ${(100 * stage.width) / stage.depth}cqh)`,
                   aspectRatio: `${stage.width} / ${stage.depth}`,
@@ -571,7 +591,7 @@ export function ObstacleDialog({
                     type="button"
                     className={"obstacleTarget " + o.shape}
                     data-target={o.id}
-                    aria-label={`${o.name.trim() || "Unnamed"}, ${kindNames[o.kind].toLowerCase()}, ${sizeOf(o, stage)}`}
+                    aria-label={`${o.name.trim() || tr("Unnamed")}, ${kindNames[o.kind].toLowerCase()}, ${sizeOf(o, stage)}`}
                     aria-pressed={o.id === chosen}
                     aria-describedby="obstacleKeys"
                     style={{
@@ -610,18 +630,28 @@ export function ObstacleDialog({
               </div>
             </div>
             <p className="obstacleReadout" id="obstacleKeys">
-              {place
-                ? drag.corner
-                  ? sizeOf(drag.next, stage)
-                  : `${metres(place.left)} m from left · ${metres(place.front)} m from front`
-                : draft.now.length
-                  ? (
-                    <>
-                      Drag to move, drag a corner to resize.
-                      <span> Arrow keys move the focused object.</span>
-                    </>
+              {place ? (
+                drag.corner ? (
+                  sizeOf(drag.next, stage)
+                ) : (
+                  tr(
+                    "{0} m from left · {1} m from front",
+                    metres(place.left),
+                    metres(place.front),
                   )
-                  : `${stage.width} × ${stage.depth} m · Audience at the bottom`}
+                )
+              ) : draft.now.length ? (
+                <>
+                  {tr("Drag to move, drag a corner to resize.")}
+                  <span>{" " + tr("Arrow keys move the focused object.")}</span>
+                </>
+              ) : (
+                tr(
+                  "{0} × {1} m · Audience at the bottom",
+                  stage.width,
+                  stage.depth,
+                )
+              )}
             </p>
           </div>
           <div className="obstaclePanel">
@@ -632,7 +662,7 @@ export function ObstacleDialog({
                 disabled={full}
                 onClick={() => add("prop")}
               >
-                Add prop
+                {tr("Add prop")}
               </Button>
               <Button
                 data-add="zone"
@@ -640,20 +670,21 @@ export function ObstacleDialog({
                 disabled={full}
                 onClick={() => add("zone")}
               >
-                Add zone
+                {tr("Add zone")}
               </Button>
             </div>
             {full && (
               <p className="hint">
-                A project holds up to {maxObstacles} objects. Remove one to add
-                another.
+                {tr("A project holds up to") + " "}
+                {maxObstacles}
+                {" " + tr("objects. Remove one to add another.")}
               </p>
             )}
             {draft.now.length > 0 && (
               <div
                 className="obstacleList"
                 role="group"
-                aria-label="Objects on stage"
+                aria-label={tr("Objects on stage")}
                 ref={chips}
               >
                 {draft.now.map((o) => (
@@ -663,7 +694,7 @@ export function ObstacleDialog({
                     onClick={() => choose(o.id)}
                   >
                     <Icon name={o.kind === "prop" ? "package" : "ban"} />
-                    <span>{o.name.trim() || "Unnamed"}</span>
+                    <span>{o.name.trim() || tr("Unnamed")}</span>
                   </Button>
                 ))}
               </div>
@@ -681,16 +712,18 @@ export function ObstacleDialog({
             <p className="hint">
               {draft.now.length
                 ? ""
-                : "Mark furniture, set pieces or areas dancers should stay out of. "}
-              Objects stay in place for the whole project, in every formation.
-              They scale with the floor if you change the stage size. Warnings
-              check the center of each dancer, so leave room for bodies.
+                : tr(
+                    "Mark furniture, set pieces or areas dancers should stay out of.",
+                  ) + " "}
+              {tr(
+                "Objects stay in place for the whole project, in every formation. They scale with the floor if you change the stage size. Warnings check the center of each dancer, so leave room for bodies.",
+              )}
             </p>
           </div>
         </div>
         <div className="obstacleFoot">
           <p role="status">
-            {asking ? "Discard your changes to props and zones?" : notice}
+            {asking ? tr("Discard your changes to props and zones?") : notice}
           </p>
           {asking ? (
             <>
@@ -702,7 +735,7 @@ export function ObstacleDialog({
                   focusing.current = "#saveObstacles";
                 }}
               >
-                Keep editing
+                {tr("Keep editing")}
               </Button>
               <Button
                 key="discard"
@@ -710,13 +743,13 @@ export function ObstacleDialog({
                 className="danger"
                 onClick={close}
               >
-                Discard
+                {tr("Discard")}
               </Button>
             </>
           ) : (
             <>
               <Button key="cancel" id="cancelObstacles" onClick={close}>
-                Cancel
+                {tr("Cancel")}
               </Button>
               <button
                 key="save"
@@ -724,7 +757,7 @@ export function ObstacleDialog({
                 className="primary"
                 disabled={!changed}
               >
-                Save
+                {tr("Save")}
               </button>
             </>
           )}

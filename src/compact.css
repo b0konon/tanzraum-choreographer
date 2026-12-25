@@ -127,3 +127,16 @@
     display: none;
   }
 }
+
+/* Leave the playhead time readable beside the longer German labels. */
+@media (max-width: 410px) {
+  :lang(de) #boundaryModes button {
+    min-width: 34px;
+  }
+  :lang(de) #boundaryModes button svg {
+    display: block;
+  }
+  :lang(de) #boundaryModes button span {
+    display: none;
+  }
+}

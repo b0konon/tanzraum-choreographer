@@ -5,7 +5,9 @@ import { createHash } from "node:crypto";
 export default defineConfig(({ command, isPreview }) => ({
   base: command === "build" || isPreview ? "/tanzraum-choreographer/" : "/",
   server: { host: "127.0.0.1", port: 8173, strictPort: true },
-  preview: { host: "127.0.0.1", port: 4173 },
+  // Same-origin preview avoids Vary: Origin mismatches between offline
+  // installation requests and the browser's subsequent module requests.
+  preview: { host: "127.0.0.1", port: 4173, cors: false },
   plugins: [
     react(),
     {

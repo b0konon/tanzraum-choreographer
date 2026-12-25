@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cueLabel, rehearsalCues } from "./cues";
 import { end, fineClock, useEditor } from "./editor";
@@ -88,7 +89,9 @@ function Steps({
                       {typeof target === "object" && "dancer" in target && (
                         <i
                           aria-hidden
-                          style={{ background: data.dancers[target.dancer]?.color }}
+                          style={{
+                            background: data.dancers[target.dancer]?.color,
+                          }}
                         />
                       )}
                       {cueLabel(data, cue)}
@@ -125,24 +128,30 @@ export function RehearsalCues({ focus }: { focus: number | null }) {
       loop,
       dancer && focus!,
     ),
-    whose = dancer ? ` for ${dancer.name}` : "";
+    whose = dancer ? " " + tr("for {0}", dancer.name) : "";
   return (
-    <section className="rehearseSteps" aria-label={`Step cues${whose}`}>
+    <section className="rehearseSteps" aria-label={tr("Step cues{0}", whose)}>
       <Steps
-        title="Now"
+        title={tr("Now")}
         className="now"
         data={data}
         cues={current}
-        empty={`No step cue${whose}`}
-        timing={(cue) => `${seconds(cue.end - time)} s left`}
+        empty={tr("No step cue{0}", whose)}
+        timing={(cue) => tr("{0} s left", seconds(cue.end - time))}
       />
       <Steps
-        title="Next"
+        title={tr("Next")}
         className="next"
         data={data}
         cues={next}
-        empty={`Nothing else${whose}${loop ? " in this loop" : ""}`}
-        timing={() => `in ${seconds(wait)} s${repeats ? ", on repeat" : ""}`}
+        empty={tr(
+          "Nothing else{0}{1}",
+          whose,
+          loop ? " " + tr("in this loop") : "",
+        )}
+        timing={() =>
+          tr("in {0} s{1}", seconds(wait), repeats ? tr(", on repeat") : "")
+        }
       />
     </section>
   );

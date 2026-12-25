@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   deleteVersion,
@@ -15,15 +16,19 @@ export type VersionFailure = { at: VersionWork["at"]; text: string };
 
 export function versionNameProblem(name: string) {
   const length = name.trim().length;
-  if (!length) return "Enter a name for the version.";
-  if (length > 80) return `Use up to 80 characters. This name has ${length}.`;
+  if (!length) return tr("Enter a name for the version.");
+  if (length > 80)
+    return tr("Use up to 80 characters. This name has {0}.", length);
   return null;
 }
 export function versionFailure(error: unknown, kind: VersionWork["kind"]) {
   // Browser and database errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error" && error.message
     ? error.message
-    : `Could not ${kind} the version. Check that this browser allows storage and has free space, then try again.`;
+    : tr(
+        "Could not {0} the version. Check that this browser allows storage and has free space, then try again.",
+        kind,
+      );
 }
 export const newestFirst = (versions: VersionInfo[]) =>
   [...versions].sort((a, b) => b.created - a.created || b.id - a.id);
@@ -106,18 +111,18 @@ export function useVersions() {
       }
       return run({ at: "new", kind: "save" }, async () => {
         await saveVersion(name);
-        return `Saved “${name}”.`;
+        return tr("Saved “{0}”.", name);
       });
     },
     restore: ({ id, name }: VersionInfo) =>
       run({ at: id, kind: "restore" }, async () => {
         await restoreVersion(id);
-        return `Opened a copy of “${name}”.`;
+        return tr("Opened a copy of “{0}”.", name);
       }),
     remove: ({ id, name }: VersionInfo) =>
       run({ at: id, kind: "delete" }, async () => {
         await deleteVersion(id);
-        return `Deleted “${name}”.`;
+        return tr("Deleted “{0}”.", name);
       }),
   };
 }

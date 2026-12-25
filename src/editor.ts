@@ -1,3 +1,4 @@
+import { language, tr } from "./i18n";
 import { create } from "zustand";
 import { sample, type Formation, type Routine, type Loaded } from "./model";
 import {
@@ -29,7 +30,7 @@ type State = Snapshot & {
   past: HistoryEntry[];
   future: HistoryEntry[];
   track: File | null;
-  status: string;
+  status: "Opening…" | "Saving…" | "Saved locally" | "Export to save";
   unsaved: boolean;
   saveError: string | null;
   panel: Panel;
@@ -46,7 +47,12 @@ type State = Snapshot & {
   peaks: number[];
   busy: boolean;
 };
-const initialLoops = { loop: false, loopA: null, loopB: null, rangeLoop: false };
+const initialLoops = {
+  loop: false,
+  loopA: null,
+  loopB: null,
+  rangeLoop: false,
+};
 export const useEditor = create<State>(() => ({
   data: sample(),
   rangeClipboard: null,
@@ -76,13 +82,15 @@ const rangeEnd = (data: Routine) =>
 export const end = () => rangeEnd(get().data);
 // Edits, history and media metadata can shorten the playable timeline.
 useEditor.subscribe((state, previous) => {
-  if (state.data === previous.data && state.duration === previous.duration) return;
+  if (state.data === previous.data && state.duration === previous.duration)
+    return;
   const { loopA, loopB } = state;
   const total = end();
   if (state.time > total) seek(total);
   if (loopA === null) return;
   if (loopA > total) set({ loopA: null, loopB: null, rangeLoop: false });
-  else if (loopB !== null && loopB > total) set({ loopB: null, rangeLoop: false });
+  else if (loopB !== null && loopB > total)
+    set({ loopB: null, rangeLoop: false });
 });
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
@@ -94,7 +102,10 @@ export function fineClock(time: number, digits = 1) {
   const scale = 10 ** digits,
     units = Math.floor(time * scale + 1e-6),
     fraction = String(units % scale).padStart(digits, "0");
-  return clock(Math.floor(units / scale)) + (digits ? "." + fraction : "");
+  return (
+    clock(Math.floor(units / scale)) +
+    (digits ? (language === "de" ? "," : ".") + fraction : "")
+  );
 }
 function position(data: Routine, t: number) {
   const time = clamp(t, 0, rangeEnd(data));
@@ -132,9 +143,13 @@ function saveFailure(error: unknown) {
   set({
     unsaved: true,
     status: "Export to save",
-    saveError: message.includes("another tab")
-      ? "This project changed in another tab."
-      : message || "Local save failed.",
+    saveError:
+      message ===
+        tr(
+          "This project changed in another tab. Export a copy before reloading.",
+        ) || message.includes("another tab")
+        ? tr("This project changed in another tab.")
+        : message || tr("Local save failed."),
   });
 }
 
@@ -148,7 +163,7 @@ function save() {
   if (copying) return;
   pending = pending.then(async () => {
     try {
-      if (!target) throw Error("Local storage unavailable");
+      if (!target) throw Error(tr("Local storage unavailable"));
       target.revision = await library.save(
         target.id,
         target.revision,
@@ -175,7 +190,10 @@ export async function saveAsCopy() {
     if (!get().unsaved) return;
     const { data, track } = get(),
       ticket = generation,
-      title = data.title.slice(0, 40).trimEnd() + " copy";
+      title =
+        data.title.slice(0, 44 - tr("copy").length).trimEnd() +
+        " " +
+        tr("copy");
     const copy = await library.create({ data: { ...data, title }, track });
     // Keep history, selection and playback position. A late rename wins.
     active = copy;
@@ -184,7 +202,12 @@ export async function saveAsCopy() {
     const current = latest.title === data.title ? { ...latest, title } : latest;
     copying = false;
     if (ticket === generation) {
-      set({ data: current, status: "Saved locally", unsaved: false, saveError: null });
+      set({
+        data: current,
+        status: "Saved locally",
+        unsaved: false,
+        saveError: null,
+      });
     } else {
       set({ data: current });
       save();
@@ -235,7 +258,10 @@ export function edit(
   );
   change(data, old.index);
   data.forms.forEach((form, i) => {
-    if (destinations.has(form) && destinations.get(form) !== data.forms[i + 1]) {
+    if (
+      destinations.has(form) &&
+      destinations.get(form) !== data.forms[i + 1]
+    ) {
       delete form.controls;
       delete form.timings;
     }
@@ -279,7 +305,9 @@ async function runProjectOperation(operation: () => Promise<void>) {
   try {
     await pending;
     if (get().unsaved)
-      throw Error("Save your unsaved edits as a copy before changing projects.");
+      throw Error(
+        tr("Save your unsaved edits as a copy before changing projects."),
+      );
     await operation();
   } finally {
     set({ busy: false });
@@ -290,7 +318,9 @@ function replaceProject(operation: () => Promise<Loaded>) {
     const ticket = generation;
     const next = await operation();
     if (ticket !== generation)
-      throw Error("The project was edited while opening. Your edits are still here.");
+      throw Error(
+        tr("The project was edited while opening. Your edits are still here."),
+      );
     activate(next);
   });
 }
@@ -300,7 +330,7 @@ export async function deleteProject(row: ListedProject) {
     const ticket = generation;
     const next = await library.remove(row, current.id);
     if (ticket !== generation && row.id === current.id) {
-      saveFailure(Error("The original project was deleted."));
+      saveFailure(Error(tr("The original project was deleted.")));
       return;
     }
     if (row.id === current.id) activate(next);
@@ -312,7 +342,7 @@ export async function switchProject(operation: () => Promise<Loaded>) {
   try {
     await replaceProject(operation);
   } catch (error) {
-    alert(error instanceof Error ? error.message : "Cannot open project");
+    alert(error instanceof Error ? error.message : tr("Cannot open project"));
   }
 }
 function activate(row: Loaded) {
@@ -348,7 +378,7 @@ export async function init() {
   } catch {
     active = undefined;
     set({ data: initial, track: null });
-    saveFailure(Error("Local storage unavailable."));
+    saveFailure(Error(tr("Local storage unavailable.")));
   } finally {
     set({ busy: false });
   }
@@ -361,12 +391,12 @@ export async function listProjects() {
 // Saved versions belong to the open project. Failures reject so the dialog can
 // show them in place.
 function requireActive() {
-  if (!active) throw Error("Local storage unavailable.");
+  if (!active) throw Error(tr("Local storage unavailable."));
   return active;
 }
 function requireIdle() {
   if (get().busy)
-    throw Error("Wait for the current project to finish opening.");
+    throw Error(tr("Wait for the current project to finish opening."));
   return requireActive();
 }
 export async function listVersions(): Promise<VersionInfo[]> {
@@ -385,7 +415,9 @@ export async function saveVersion(name: string): Promise<VersionInfo> {
   const ticket = generation;
   const saved = pending.then(() => {
     if (storedGeneration !== ticket)
-      throw Error("Save your unsaved edits as a copy before saving a version.");
+      throw Error(
+        tr("Save your unsaved edits as a copy before saving a version."),
+      );
     return library.saveVersion(target.id, target.revision, name);
   });
   pending = saved.then(

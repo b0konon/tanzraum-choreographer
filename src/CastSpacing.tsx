@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import type { CastChange } from "./castVariation";
 import type { Routine } from "./model";
 
@@ -13,10 +14,14 @@ export type Outcome =
   | { kind: "kept" | "noGap" };
 
 const reasons: Record<Skip, string> = {
-  stuck: "nobody onstage is free to move",
-  unsuitable: "no suitable spacing found",
+  get stuck() {
+    return tr("nobody onstage is free to move");
+  },
+  get unsuitable() {
+    return tr("no suitable spacing found");
+  },
 };
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const count = quantity;
 
 /** The formations where an absent dancer leaves an empty spot onstage. */
 export function openGaps({ forms }: Routine, changes: CastChange[]) {
@@ -42,9 +47,7 @@ export function outcomes(
 ): Outcome[] {
   const open = openGaps(data, changes),
     absent = new Set(changes.map(({ index }) => index)),
-    gaps = new Set(
-      changes.flatMap((c) => (c.substitute ? [] : [c.index])),
-    ),
+    gaps = new Set(changes.flatMap((c) => (c.substitute ? [] : [c.index]))),
     // Original roster places, in the order the new cast keeps them.
     kept = data.dancers.flatMap((_, i) => (gaps.has(i) ? [] : [i]));
   return data.forms.map((form, f) => {
@@ -72,21 +75,29 @@ export function outcomes(
 export function outcomeNote(outcome: Outcome) {
   switch (outcome.kind) {
     case "changed":
-      return `Redistributed. ${count(outcome.moved.length, "dancer")} moved: ${outcome.moved.join(", ")}.`;
+      return tr(
+        "Redistributed. {0} moved: {1}.",
+        count(outcome.moved.length, "dancer"),
+        outcome.moved.join(", "),
+      );
     case "skipped":
-      return `Skipped, ${reasons[outcome.why]}. The gap stays.`;
+      return tr("Skipped, {0}. The gap stays.", reasons[outcome.why]);
     case "kept":
-      return "Not selected. The gap stays.";
+      return tr("Not selected. The gap stays.");
     case "noGap":
-      return "No gap onstage here. Nobody moved.";
+      return tr("No gap onstage here. Nobody moved.");
   }
 }
 
 function summary(asked: number[], open: number[], results: Outcome[]) {
   if (!asked.length)
-    return `Gaps stay in ${count(open.length, "formation")}.`;
+    return tr("Gaps stay in {0}.", count(open.length, "formation"));
   const changed = results.filter((r) => r.kind === "changed").length;
-  return `${count(changed, "formation")} changed, ${asked.length - changed} skipped.`;
+  return tr(
+    "{0} changed, {1} skipped.",
+    count(changed, "formation"),
+    asked.length - changed,
+  );
 }
 
 export function CastSpacing({
@@ -109,16 +120,16 @@ export function CastSpacing({
   const { mode, chosen } = spacing,
     label = (i: number) => `${i + 1}. ${data.forms[i].name}`;
   const options: [Spacing["mode"], string, string][] = [
-    ["gaps", "Keep gaps", "Nobody moves."],
+    ["gaps", tr("Keep gaps"), tr("Nobody moves.")],
     [
       "all",
-      "Redistribute the whole routine",
-      "Spreads the others out wherever there's a gap.",
+      tr("Redistribute the whole routine"),
+      tr("Spreads the others out wherever there's a gap."),
     ],
     [
       "some",
-      "Redistribute selected formations",
-      "You choose where. Other gaps stay.",
+      tr("Redistribute selected formations"),
+      tr("You choose where. Other gaps stay."),
     ],
   ];
   const list = (title: string, matches: (result: Outcome) => boolean) => {
@@ -134,7 +145,7 @@ export function CastSpacing({
   return (
     <div className="castSpacing">
       <fieldset>
-        <legend>What should happen to the gaps?</legend>
+        <legend>{tr("What should happen to the gaps?")}</legend>
         <div className="castFill">
           {options.map(([value, name, hint]) => (
             <label key={value}>
@@ -155,7 +166,7 @@ export function CastSpacing({
       </fieldset>
       {mode === "some" && (
         <fieldset>
-          <legend>Formations with a gap</legend>
+          <legend>{tr("Formations with a gap")}</legend>
           <div className="castForms">
             {open.map((i) => (
               <label key={i}>
@@ -180,28 +191,31 @@ export function CastSpacing({
       )}
       <div className="castOutcome">
         <p role="status">
-          {mode === "some" && !asked.length && "No formation selected yet. "}
+          {mode === "some" &&
+            !asked.length &&
+            tr("No formation selected yet.") + " "}
           {summary(asked, open, results)}
         </p>
         {asked.length > 0 && (
           <>
-            {list("Changed", (r) => r.kind === "changed")}
+            {list(tr("Changed"), (r) => r.kind === "changed")}
             {(["stuck", "unsuitable"] as const).map((why) => (
               <div key={why}>
                 {list(
-                  `Skipped, ${reasons[why]}`,
+                  tr("Skipped, {0}", reasons[why]),
                   (r) => r.kind === "skipped" && r.why === why,
                 )}
               </div>
             ))}
-            {list("No gap onstage", (r) => r.kind === "noGap")}
+            {list(tr("No gap onstage"), (r) => r.kind === "noGap")}
           </>
         )}
       </div>
       {mode !== "gaps" && (
         <p className="hint">
-          Locked dancers, anyone waiting offstage and substitutes stay where
-          they are. Only the others move.
+          {tr(
+            "Locked dancers, anyone waiting offstage and substitutes stay where they are. Only the others move.",
+          )}
         </p>
       )}
     </div>

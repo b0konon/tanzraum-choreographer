@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { routineRevision } from "./routineRevision";
 import { Zip, ZipPassThrough } from "fflate";
 import { exportName, type ExportOptions } from "./exportFiles";
@@ -15,12 +16,12 @@ export async function batchPdf(
 ): Promise<File> {
   signal?.throwIfAborted();
   const selected = new Set(indices);
-  if (!selected.size) throw Error("Choose at least one dancer to export.");
+  if (!selected.size) throw Error(tr("Choose at least one dancer to export."));
   if (selected.size !== indices.length)
-    throw Error("Choose each dancer only once.");
+    throw Error(tr("Choose each dancer only once."));
   for (const index of selected)
     if (!Number.isInteger(index) || index < 0 || index >= data.dancers.length)
-      throw Error("Choose dancers from the current roster.");
+      throw Error(tr("Choose dancers from the current roster."));
 
   // Pass-through entries emit synchronously. Keep the chunks as File parts
   // so we never allocate a second contiguous buffer for the whole archive.
@@ -53,14 +54,14 @@ export async function batchPdf(
     } catch (cause) {
       signal?.throwIfAborted();
       const detail = cause instanceof Error ? " " + cause.message : "";
-      throw Error(`Could not export ${name}.${detail}`, { cause });
+      throw Error(tr("Could not export {0}.{1}", name, detail), { cause });
     }
     completed++;
     onProgress?.(completed, selected.size);
   }
   signal?.throwIfAborted();
   archive.end();
-  return new File(parts, exportName([data.title, "personal PDFs"], "zip"), {
+  return new File(parts, exportName([data.title, tr("personal PDFs")], "zip"), {
     type: "application/zip",
   });
 }

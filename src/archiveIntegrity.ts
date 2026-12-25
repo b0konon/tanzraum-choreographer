@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { FlateErrorCode, unzipSync, type UnzipFileFilter } from "fflate";
 
 export class DamagedArchiveError extends Error {
@@ -61,13 +62,18 @@ export function unzipVerified(bytes: Uint8Array, filter: UnzipFileFilter) {
     for (const [name, index] of extracted)
       if (crc32(entries[name]) !== checksums[index])
         throw new DamagedArchiveError(
-          `This project file is damaged: ${name} does not match its checksum. Export or copy it again.`,
+          tr(
+            "This project file is damaged: {0} does not match its checksum. Export or copy it again.",
+            name,
+          ),
         );
     return entries;
   } catch (error) {
     if ((error as { code?: number }).code === FlateErrorCode.InvalidZipData)
       throw new DamagedArchiveError(
-        "This project file is damaged or incomplete. Export or copy it again.",
+        tr(
+          "This project file is damaged or incomplete. Export or copy it again.",
+        ),
         { cause: error },
       );
     throw error;

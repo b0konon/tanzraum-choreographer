@@ -363,3 +363,21 @@ it("paginates dense count notes before formation notes without dropping lines", 
   expect(pages.at(-1)).toContain("Finish together");
   expectClean(pages);
 });
+
+it("prints German labels without translating the dancer's content", async () => {
+  const { setLanguage } = await import("../src/i18n");
+  const pages = fixture();
+  const data = sample();
+  data.cues = [step("Turn", 0, 1)];
+  data.counts = [{ id: "c", count: 1, time: 0, note: "Hold" }];
+  setLanguage("de");
+  try {
+    await rehearsalPdf(data, { layout: "personal", focus: 0, paths: true });
+    expect(pages.flat()).toEqual(expect.arrayContaining([
+      "SCHRITTANWEISUNGEN", "ZÄHLZEITEN", "Alle", "Turn", "Hold", "Seite 1",
+    ]));
+    expectClean(pages);
+  } finally {
+    setLanguage("en");
+  }
+});

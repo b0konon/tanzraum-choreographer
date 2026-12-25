@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 export type Point = [number, number];
 export type PathControl = Point | [Point, Point];
 export interface Stage {
@@ -48,13 +49,13 @@ export function normalizePlan(plan: RehearsalPlan): RehearsalPlan | string {
     !Number.isFinite(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date
   )
-    return "Enter a valid rehearsal date.";
+    return tr("Enter a valid rehearsal date.");
   if (typeof title !== "string" || !title.trim() || title.trim().length > 100)
-    return "Enter a title between 1 and 100 characters.";
+    return tr("Enter a title between 1 and 100 characters.");
   if (typeof notes !== "string" || notes.length > 3000)
-    return "Use at most 3000 characters for notes.";
+    return tr("Use at most 3000 characters for notes.");
   if (!Array.isArray(items) || items.length > 100)
-    return "Use at most 100 checklist items.";
+    return tr("Use at most 100 checklist items.");
 
   const checklist: PlanItem[] = [];
   for (const item of items) {
@@ -63,9 +64,9 @@ export function normalizePlan(plan: RehearsalPlan): RehearsalPlan | string {
       !item.text.trim() ||
       item.text.trim().length > 300
     )
-      return "Enter between 1 and 300 characters for each checklist item.";
+      return tr("Enter between 1 and 300 characters for each checklist item.");
     const { done, start, end } = item;
-    if (typeof done !== "boolean") return "Invalid checklist status.";
+    if (typeof done !== "boolean") return tr("Invalid checklist status.");
     const entry: PlanItem = { text: item.text.trim(), done };
     if (start !== undefined || end !== undefined) {
       if (
@@ -76,7 +77,9 @@ export function normalizePlan(plan: RehearsalPlan): RehearsalPlan | string {
         !Number.isFinite(end) ||
         end - start < 0.1 - 1e-9
       )
-        return "Choose a non-negative start and an end at least 0.1 seconds later.";
+        return tr(
+          "Choose a non-negative start and an end at least 0.1 seconds later.",
+        );
       entry.start = start;
       entry.end = end;
     }
@@ -109,12 +112,12 @@ export interface SongMarker {
 
 export function markerError({ name, start, end }: Omit<SongMarker, "id">) {
   if (typeof name !== "string" || !name.trim() || name.trim().length > 80)
-    return "Enter a name between 1 and 80 characters.";
+    return tr("Enter a name between 1 and 80 characters.");
   if (!Number.isFinite(start) || start < 0)
-    return "Enter a non-negative start time.";
+    return tr("Enter a non-negative start time.");
   // Match A–B playback's tolerance for decimal timestamps.
   if (end !== undefined && (!Number.isFinite(end) || end - start < 0.1 - 1e-9))
-    return "A section must last at least 0.1 seconds.";
+    return tr("A section must last at least 0.1 seconds.");
   return null;
 }
 
@@ -131,18 +134,18 @@ export function groupError(
   others: DancerGroup[] = [],
 ) {
   if (typeof name !== "string" || !name.trim() || name.trim().length > 80)
-    return "Enter a name between 1 and 80 characters.";
+    return tr("Enter a name between 1 and 80 characters.");
   const key = (value: string) => value.trim().normalize().toLowerCase();
   if (others.some((group) => key(group.name) === key(name)))
-    return "Another group already has that name.";
+    return tr("Another group already has that name.");
   if (!Array.isArray(members) || !members.length)
-    return "Select at least one dancer.";
+    return tr("Select at least one dancer.");
   if (
     new Set(members).size !== members.length ||
     // Not every(), which skips the holes in a sparse array.
     [...members].some((i) => !Number.isInteger(i) || i < 0 || i >= dancers)
   )
-    return "Choose each dancer once from the current cast.";
+    return tr("Choose each dancer once from the current cast.");
   return null;
 }
 
@@ -292,24 +295,24 @@ export function sample(): Routine {
       (name, i) => ({ name, color: colors[Math.floor(i / 2)] }),
     ),
     forms: [
-      "Opening V",
-      "Two Rows",
-      "Circle",
-      "Straight Line",
-      "Diamond",
-      "Final Pose",
+      tr("Opening V"),
+      tr("Two Rows"),
+      tr("Circle"),
+      tr("Straight Line"),
+      tr("Diamond"),
+      tr("Final Pose"),
     ].map((name, i) => ({
       name,
       points: layouts[i],
       duration: 8,
       travel: i === 5 ? 0 : 3,
       note: [
-        "Face the audience. Hold for the first four counts.",
-        "Front row turns, back row waits.",
-        "Turn inward together.",
-        "Step forward on one.",
-        "Reach toward the center.",
-        "Hold until the music ends.",
+        tr("Face the audience. Hold for the first four counts."),
+        tr("Front row turns, back row waits."),
+        tr("Turn inward together."),
+        tr("Step forward on one."),
+        tr("Reach toward the center."),
+        tr("Hold until the music ends."),
       ][i],
     })),
   };

@@ -1,10 +1,11 @@
+import { tr, quantity } from "./i18n";
 import { useState } from "react";
 import { stageSettings } from "./formations";
 import type { Formation, Routine } from "./model";
 import { Button, meters, Mini } from "./shared";
 import "./cast-preview.css";
 
-const dancerCount = (n: number) => `${n} dancer${n === 1 ? "" : "s"}`;
+const dancerCount = (n: number) => quantity(n, "dancer");
 const wingSides = ["left", "right"] as const;
 
 /** The formation's dancers by place, in roster order. */
@@ -68,7 +69,11 @@ function Lineup({
     return (
       <figure className="castLineup">
         {caption}
-        <p className="castMissing">No formation {index + 1} in this lineup.</p>
+        <p className="castMissing">
+          {tr("No formation") + " "}
+          {index + 1}
+          {" " + tr("in this lineup.")}
+        </p>
       </figure>
     );
   const { onstage, ...wings } = places(data, form),
@@ -82,24 +87,32 @@ function Lineup({
         <Initials data={data} form={form} ids={onstage} />
       </div>
       {/* The same picture in words for screen readers. */}
-      <ul className="castPositions" aria-label={`${label} stage positions`}>
+      <ul
+        className="castPositions"
+        aria-label={tr("{0} stage positions", label)}
+      >
         {onstage.map((i) => (
           <li key={i}>
-            {data.dancers[i].name}:{" "}
-            {meters((form.points[i][0] * width) / 100)} from the left,{" "}
-            {meters((form.points[i][1] * depth) / 100)} from the back
+            {data.dancers[i].name}: {meters((form.points[i][0] * width) / 100)}
+            {" " + tr("from the left,")}{" "}
+            {meters((form.points[i][1] * depth) / 100)}
+            {" " + tr("from the back")}
           </li>
         ))}
       </ul>
       <b>{form.name}</b>
       <p>
-        {onstage.length} onstage · {waiting || "none"} in wings
+        {onstage.length}
+        {" " + tr("onstage ·") + " "}
+        {waiting || tr("none")}
+        {" " + tr("in wings")}
       </p>
       {wingSides.map(
         (side) =>
           wings[side].length > 0 && (
             <p key={side}>
-              {side === "left" ? "Left" : "Right"} wing:{" "}
+              {side === "left" ? tr("Left") : tr("Right")}
+              {" " + tr("wing:")}{" "}
               {wings[side].map((i) => data.dancers[i].name).join(", ")}
             </p>
           ),
@@ -136,17 +149,24 @@ export function CastPreview({
     />
   );
   return (
-    <div className="castPreview" role="group" aria-label="Lineup comparison">
+    <div
+      className="castPreview"
+      role="group"
+      aria-label={tr("Lineup comparison")}
+    >
       <div className="castSteps">
-        {step(-1, "Previous formation")}
+        {step(-1, tr("Previous formation"))}
         <span role="status">
-          Formation {index + 1} of {last + 1}
+          {tr("Formation") + " "}
+          {index + 1}
+          {" " + tr("of") + " "}
+          {last + 1}
         </span>
-        {step(1, "Next formation")}
+        {step(1, tr("Next formation"))}
       </div>
       <div className="castLineups">
-        <Lineup label="Original" data={original} index={index} />
-        <Lineup label="Alternate" data={variation} index={index} />
+        <Lineup label={tr("Original")} data={original} index={index} />
+        <Lineup label={tr("Alternate")} data={variation} index={index} />
       </div>
       {notes?.[index] && <p className="castPreviewNote">{notes[index]}</p>}
     </div>

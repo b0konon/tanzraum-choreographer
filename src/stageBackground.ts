@@ -1,8 +1,10 @@
+import { tr } from "./i18n";
 import type { StageBackground } from "./model";
 
 const maxSide = 2048;
 const maxBytes = 2 * 1024 * 1024;
-const invalid = "Invalid stage background. Use a PNG, JPEG or WebP image.";
+const invalid = () =>
+  tr("Invalid stage background. Use a PNG, JPEG or WebP image.");
 
 // Check the bytes as well as the declared type before passing anything to Image.
 function matchesHeader(type: string, header: string) {
@@ -33,17 +35,17 @@ export function validateBackground(background: StageBackground) {
     background.opacity > 1 ||
     typeof background.src !== "string"
   )
-    throw Error(invalid);
+    throw Error(invalid());
   const { src } = background;
   const prefix = /^data:(image\/(?:png|jpeg|webp));base64,/.exec(src);
-  if (!prefix || !withinByteLimit(src)) throw Error(invalid);
+  if (!prefix || !withinByteLimit(src)) throw Error(invalid());
   const payload = src.slice(prefix[0].length);
   if (
     payload.length < 32 ||
     !/^[A-Za-z0-9+/]+={0,2}$/.test(payload) ||
     !matchesHeader(prefix[1], atob(payload.slice(0, 32)))
   )
-    throw Error(invalid);
+    throw Error(invalid());
 }
 
 async function decode(src: string) {
@@ -52,9 +54,9 @@ async function decode(src: string) {
   try {
     await image.decode();
   } catch {
-    throw Error(invalid);
+    throw Error(invalid());
   }
-  if (!image.naturalWidth || !image.naturalHeight) throw Error(invalid);
+  if (!image.naturalWidth || !image.naturalHeight) throw Error(invalid());
   return image;
 }
 
@@ -62,21 +64,21 @@ export async function loadBackground(background: StageBackground) {
   validateBackground(background);
   const image = await decode(background.src);
   if (Math.max(image.naturalWidth, image.naturalHeight) > maxSide)
-    throw Error("Stage backgrounds must fit within 2048 × 2048 pixels.");
+    throw Error(tr("Stage backgrounds must fit within 2048 × 2048 pixels."));
   return image;
 }
 
 export async function importBackground(file: File): Promise<StageBackground> {
   const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
   if (!matchesHeader(file.type, String.fromCharCode(...header)))
-    throw Error(invalid);
+    throw Error(invalid());
   const url = URL.createObjectURL(file);
   try {
     const image = await decode(url);
     const { naturalWidth: width, naturalHeight: height } = image;
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
-    if (!context) throw Error("Cannot process the stage background.");
+    if (!context) throw Error(tr("Cannot process the stage background."));
     let scale = Math.min(1, maxSide / Math.max(width, height));
     // Browsers without WebP encoding fall back to PNG, which also retains alpha.
     const type = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
@@ -85,9 +87,9 @@ export async function importBackground(file: File): Promise<StageBackground> {
       canvas.height = Math.max(1, Math.round(height * scale));
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       const src = canvas.toDataURL(type, 0.9);
-      if (src === "data:,") throw Error(invalid);
+      if (src === "data:,") throw Error(invalid());
       if (withinByteLimit(src)) return { src, opacity: 0.4, fit: "contain" };
-      if (canvas.width === 1 && canvas.height === 1) throw Error(invalid);
+      if (canvas.width === 1 && canvas.height === 1) throw Error(invalid());
       scale *= 0.75;
     }
   } finally {

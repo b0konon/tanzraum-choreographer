@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useRef } from "react";
 import { BatchProgress, type BatchPhase } from "./BatchExport";
 import { clock } from "./editor";
@@ -9,23 +10,33 @@ export const videoLength = ({ forms }: Routine) =>
 
 export function videoStatus(
   phase: BatchPhase,
-  { supported, music, total }: { supported: boolean; music: boolean; total: number },
+  {
+    supported,
+    music,
+    total,
+  }: { supported: boolean; music: boolean; total: number },
   size = 0,
   error = "",
 ) {
   if (!supported)
-    return "This browser can't record video. Update it or try another one.";
+    return tr("This browser can't record video. Update it or try another one.");
   if (phase === "running")
-    return "Recording. Keep this tab visible and the dialog open.";
-  if (phase === "cancelled") return "Cancelled. No video was created.";
+    return tr("Recording. Keep this tab visible and the dialog open.");
+  if (phase === "cancelled") return tr("Cancelled. No video was created.");
   if (phase === "failed")
-    return "No video was created. " + (error || "Something went wrong.");
+    return (
+      tr("No video was created.") + " " + (error || tr("Something went wrong."))
+    );
   const sound = music
-    ? "Includes your music. Share only if you have permission."
-    : "Silent. Music is excluded.";
+    ? tr("Includes your music. Share only if you have permission.")
+    : tr("Silent. Music is excluded.");
   if (phase === "done")
     return `${sound} · ${(size / 1024 / 1024).toFixed(1)} MB`;
-  return `Takes about ${clock(Math.ceil(total))} to record. Keep this tab visible until it's done. ${sound}`;
+  return tr(
+    "Takes about {0} to record. Keep this tab visible until it's done. {1}",
+    clock(Math.ceil(total)),
+    sound,
+  );
 }
 
 /** Offers to include the imported file. Projects and videos each have their own
@@ -61,9 +72,11 @@ export function MusicChoice({
       />
       <span>
         <b id={id + "Name"}>
-          {track ? `${name} · ${track.name}` : "No music imported"}
+          {track ? `${name} · ${track.name}` : tr("No music imported")}
         </b>
-        <span id={id + "About"}>{track ? about : "The video will be silent."}</span>
+        <span id={id + "About"}>
+          {track ? about : tr("The video will be silent.")}
+        </span>
       </span>
     </label>
   );
@@ -80,7 +93,7 @@ export function VideoProgress({
 }) {
   return (
     <BatchProgress
-      label="Video recorded"
+      label={tr("Video recorded")}
       format={clock}
       completed={elapsed}
       total={total}

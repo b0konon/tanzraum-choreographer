@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { memo, type CSSProperties } from "react";
 import { Icon } from "./shared";
 import { ghostModes, type GhostFrame, type GhostMode } from "./ghosts";
@@ -5,10 +6,18 @@ import type { Routine } from "./model";
 import "./ghosts.css";
 
 const labels: Record<GhostMode, string> = {
-  off: "Off",
-  previous: "Previous",
-  next: "Next",
-  both: "Both",
+  get off() {
+    return tr("Off");
+  },
+  get previous() {
+    return tr("Previous");
+  },
+  get next() {
+    return tr("Next");
+  },
+  get both() {
+    return tr("Both");
+  },
 };
 
 // A transparent native select covers the label, so touch devices open their
@@ -23,13 +32,13 @@ export function GhostControl({
   return (
     <label
       className={"ghostControl" + (mode === "off" ? "" : " active")}
-      title="Show ghost positions from neighboring formations"
+      title={tr("Show ghost positions from neighboring formations")}
     >
       <Icon name="ghost" />
-      <span aria-hidden>{mode === "off" ? "Ghosts" : labels[mode]}</span>
+      <span aria-hidden>{mode === "off" ? tr("Ghosts") : labels[mode]}</span>
       <select
         id="ghosts"
-        aria-label="Ghost positions"
+        aria-label={tr("Ghost positions")}
         value={mode}
         onChange={(e) => onChange(e.target.value as GhostMode)}
         onKeyDown={(e) => {
@@ -60,21 +69,23 @@ export const GhostLayer = memo(function GhostLayer({
   return (
     <div className="ghostLayer" aria-hidden>
       {frames.map(({ side, form }) =>
-        form?.points.map(([x, y], i) => form.wings?.[i] ? null : (
-          <div
-            key={side + i}
-            className={"ghost " + side}
-            style={
-              {
-                "--dancer": dancers[i].color,
-                left: x + "%",
-                top: y + "%",
-              } as CSSProperties
-            }
-          >
-            {dancers[i].name[0]}
-          </div>
-        )),
+        form?.points.map(([x, y], i) =>
+          form.wings?.[i] ? null : (
+            <div
+              key={side + i}
+              className={"ghost " + side}
+              style={
+                {
+                  "--dancer": dancers[i].color,
+                  left: x + "%",
+                  top: y + "%",
+                } as CSSProperties
+              }
+            >
+              {dancers[i].name[0]}
+            </div>
+          ),
+        ),
       )}
     </div>
   );
@@ -86,7 +97,11 @@ export function GhostLegend({ frames }: { frames: GhostFrame[] }) {
       <i aria-hidden />
       <span>
         <span className="ghostSide">{labels[side]}: </span>
-        {form ? form.name : side === "previous" ? "None (start)" : "None (end)"}
+        {form
+          ? form.name
+          : side === "previous"
+            ? tr("None (start)")
+            : tr("None (end)")}
       </span>
     </div>
   ));

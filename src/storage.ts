@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { unzipVerified } from "./archiveIntegrity";
 import { countError, normalizeCount } from "./counts";
 import { cueError } from "./cues";
@@ -38,18 +39,20 @@ export type Crew = {
 function trimmedName(value: unknown, label: string) {
   const name = typeof value === "string" ? value.trim() : "";
   if (!name || name.length > 80)
-    throw Error(`Enter a ${label} name between 1 and 80 characters.`);
+    throw Error(tr("Enter a {0} name between 1 and 80 characters.", label));
   return name;
 }
 
 function snapshotDancers(dancers: Routine["dancers"]) {
   if (!Array.isArray(dancers) || dancers.length < 1 || dancers.length > 60)
-    throw Error("A crew needs between 1 and 60 dancers.");
+    throw Error(tr("A crew needs between 1 and 60 dancers."));
   return Array.from(dancers, (dancer) => {
     const name = trimmedName(dancer?.name, "dancer");
     const color = dancer.color;
     if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color))
-      throw Error("Use a six-digit hex color for each dancer, such as #123456.");
+      throw Error(
+        tr("Use a six-digit hex color for each dancer, such as #123456."),
+      );
     return { name, color };
   });
 }
@@ -81,14 +84,18 @@ export function createLibrary(name: string) {
   const write = <T>(fn: () => Promise<T>) =>
     db.transaction("rw", projects, tracks, preferences, fn);
   const writeHistory = <T>(fn: () => Promise<T>) =>
-    db.transaction("rw", [projects, tracks, preferences, versions, snapshots], fn);
+    db.transaction(
+      "rw",
+      [projects, tracks, preferences, versions, snapshots],
+      fn,
+    );
   const history = (projectId: number) =>
     versions.where("projectId").equals(projectId);
   const list = () => projects.orderBy("updated").reverse().toArray();
 
   async function requireCrew(id: number) {
     if (!Number.isSafeInteger(id) || id < 1 || !(await crews.get(id)))
-      throw Error("The crew no longer exists.");
+      throw Error(tr("The crew no longer exists."));
   }
 
   async function saveCrew(
@@ -103,10 +110,11 @@ export function createLibrary(name: string) {
       const key = name.normalize().toLowerCase();
       const duplicate = await crews
         .filter(
-          (crew) => crew.id !== id && crew.name.normalize().toLowerCase() === key,
+          (crew) =>
+            crew.id !== id && crew.name.normalize().toLowerCase() === key,
         )
         .first();
-      if (duplicate) throw Error("A crew with that name already exists.");
+      if (duplicate) throw Error(tr("A crew with that name already exists."));
       const row = { name, dancers: snapshot, updated: Date.now() };
       if (id === undefined) return { ...row, id: await crews.add(row) };
       await crews.update(id, row);
@@ -125,7 +133,9 @@ export function createLibrary(name: string) {
     const row = await projects.get(id);
     if (!row || row.revision !== revision)
       throw Error(
-        "This project changed in another tab. Export a copy before reloading.",
+        tr(
+          "This project changed in another tab. Export a copy before reloading.",
+        ),
       );
     return row;
   }
@@ -133,13 +143,13 @@ export function createLibrary(name: string) {
   async function requireVersion(projectId: number, id: number) {
     const version = await versions.get(id);
     if (!version || version.projectId !== projectId)
-      throw Error("The version no longer exists.");
+      throw Error(tr("The version no longer exists."));
     return version;
   }
 
   async function read(id: number) {
     const row = await projects.get(id);
-    if (!row) throw Error("The project no longer exists.");
+    if (!row) throw Error(tr("The project no longer exists."));
     const media: Blob | undefined = await tracks.get(id);
     const track = asFile(media, row.music);
     return { ...row, track };
@@ -197,13 +207,16 @@ export function createLibrary(name: string) {
       writeHistory(async () => {
         const { music } = await requireVersion(projectId, id);
         const snapshot = await snapshots.get(id);
-        if (!snapshot) throw Error("The version no longer exists.");
+        if (!snapshot) throw Error(tr("The version no longer exists."));
         const { data, track } = snapshot;
         const titles = new Set((await list()).map((row) => row.data.title));
         const original = data.title.trim();
         let number = 1;
         do {
-          const suffix = number === 1 ? " restored" : ` restored ${number}`;
+          const suffix =
+            number === 1
+              ? " " + tr("restored")
+              : " " + tr("restored {0}", number);
           data.title = original.slice(0, 45 - suffix.length).trimEnd() + suffix;
           number++;
         } while (data.title === original || titles.has(data.title));
@@ -232,7 +245,10 @@ export function createLibrary(name: string) {
     duplicate: (id: number) =>
       write(async () => {
         const project = await read(id);
-        project.data.title = project.data.title.slice(0, 40) + " copy";
+        project.data.title =
+          project.data.title.slice(0, 44 - tr("copy").length) +
+          " " +
+          tr("copy");
         return create(project);
       }),
     remove: ({ id, revision, versionIds }: ListedProject, currentId: number) =>
@@ -247,10 +263,12 @@ export function createLibrary(name: string) {
           ids.some((key, i) => key !== versionIds[i])
         )
           throw Error(
-            "The project or its saved versions changed. Review the refreshed list before deleting.",
+            tr(
+              "The project or its saved versions changed. Review the refreshed list before deleting.",
+            ),
           );
         const remaining = rows.filter((row) => row.id !== id);
-        if (!remaining.length) throw Error("Keep at least one project.");
+        if (!remaining.length) throw Error(tr("Keep at least one project."));
         await snapshots.bulkDelete(ids);
         await versions.bulkDelete(ids);
         await projects.delete(id);
@@ -349,11 +367,11 @@ export function validateRoutine(p: Routine) {
         f.points.every(validPoint),
     )
   )
-    throw Error("Invalid choreography.");
+    throw Error(tr("Invalid choreography."));
   if (p.background !== undefined) validateBackground(p.background);
   if (p.obstacles !== undefined) {
     if (!Array.isArray(p.obstacles) || p.obstacles.length > 100)
-      throw Error("Invalid stage obstacles.");
+      throw Error(tr("Invalid stage obstacles."));
     const ids = new Set<string>();
     for (const obstacle of p.obstacles) {
       if (
@@ -363,7 +381,7 @@ export function validateRoutine(p: Routine) {
         (obstacle.kind !== "prop" && obstacle.kind !== "zone") ||
         (obstacle.shape !== "rect" && obstacle.shape !== "ellipse")
       )
-        throw Error("Invalid stage obstacle.");
+        throw Error(tr("Invalid stage obstacle."));
       const { x, y, width, height } = obstacle;
       if (
         ![x, y, width, height].every(Number.isFinite) ||
@@ -374,14 +392,14 @@ export function validateRoutine(p: Routine) {
         y < height / 2 ||
         y > 100 - height / 2
       )
-        throw Error("Stage obstacles must fit entirely onstage.");
-      obstacle.name = trimmedName(obstacle.name, "stage obstacle");
+        throw Error(tr("Stage obstacles must fit entirely onstage."));
+      obstacle.name = trimmedName(obstacle.name, tr("stage obstacle"));
       ids.add(obstacle.id);
     }
   }
   if (p.markers !== undefined) {
     // A shortened routine or unloaded track may leave markers beyond its end.
-    if (!Array.isArray(p.markers)) throw Error("Invalid song markers.");
+    if (!Array.isArray(p.markers)) throw Error(tr("Invalid song markers."));
     const ids = new Set<string>();
     for (const marker of p.markers) {
       if (
@@ -390,14 +408,14 @@ export function validateRoutine(p: Routine) {
         ids.has(marker.id) ||
         markerError(marker)
       )
-        throw Error("Invalid song marker.");
+        throw Error(tr("Invalid song marker."));
       ids.add(marker.id);
       marker.name = marker.name.trim();
     }
     p.markers.sort((a, b) => a.start - b.start);
   }
   if (p.counts !== undefined) {
-    if (!Array.isArray(p.counts)) throw Error("Invalid count markers.");
+    if (!Array.isArray(p.counts)) throw Error(tr("Invalid count markers."));
     const ids = new Set<string>();
     const times = new Set<number>();
     for (const marker of p.counts) {
@@ -408,14 +426,14 @@ export function validateRoutine(p: Routine) {
         times.has(marker.time) ||
         countError(marker)
       )
-        throw Error("Invalid count marker.");
+        throw Error(tr("Invalid count marker."));
       ids.add(marker.id);
       times.add(marker.time);
     }
     p.counts = p.counts.map(normalizeCount).sort((a, b) => a.time - b.time);
   }
   if (p.groups !== undefined) {
-    if (!Array.isArray(p.groups)) throw Error("Invalid dancer groups.");
+    if (!Array.isArray(p.groups)) throw Error(tr("Invalid dancer groups."));
     const checked: DancerGroup[] = [];
     for (const group of p.groups) {
       if (
@@ -424,13 +442,13 @@ export function validateRoutine(p: Routine) {
         checked.some(({ id }) => id === group.id) ||
         groupError(group, p.dancers.length, checked)
       )
-        throw Error("Invalid dancer group.");
+        throw Error(tr("Invalid dancer group."));
       group.name = group.name.trim();
       checked.push(group);
     }
   }
   if (p.cues !== undefined) {
-    if (!Array.isArray(p.cues)) throw Error("Invalid step cues.");
+    if (!Array.isArray(p.cues)) throw Error(tr("Invalid step cues."));
     const ids = new Set<string>();
     for (const cue of p.cues) {
       if (
@@ -439,22 +457,22 @@ export function validateRoutine(p: Routine) {
         ids.has(cue.id) ||
         cueError(p, cue)
       )
-        throw Error("Invalid step cue.");
+        throw Error(tr("Invalid step cue."));
       ids.add(cue.id);
       cue.text = cue.text.trim();
     }
     p.cues.sort((a, b) => a.start - b.start);
   }
   if (p.plans !== undefined) {
-    if (!Array.isArray(p.plans)) throw Error("Invalid rehearsal plans.");
+    if (!Array.isArray(p.plans)) throw Error(tr("Invalid rehearsal plans."));
     const ids = new Set<string>();
     p.plans = Array.from(p.plans, (plan) => {
       if (typeof plan?.id !== "string" || !plan.id.trim() || ids.has(plan.id))
-        throw Error("Invalid rehearsal plan ID.");
+        throw Error(tr("Invalid rehearsal plan ID."));
       ids.add(plan.id);
       const result = normalizePlan(plan);
       if (typeof result === "string")
-        throw Error("Invalid rehearsal plan. " + result);
+        throw Error(tr("Invalid rehearsal plan.") + " " + result);
       return result;
     });
   }
@@ -505,15 +523,20 @@ export const projectFiles = (() => {
           entry.size !== entry.originalSize ||
           entry.size > bytes.length
         )
-          throw Error("Invalid archive entry.");
+          throw Error(tr("Invalid archive entry."));
         return true;
       });
       for (const name of ["manifest.json", "choreography.json"])
         if (!entries[name])
-          throw Error(`This is not a complete Tanzraum project: ${name} is missing.`);
+          throw Error(
+            tr(
+              "This is not a complete Tanzraum project: {0} is missing.",
+              name,
+            ),
+          );
       const manifest = decode(entries["manifest.json"]);
       if (manifest.format !== "tanzraum" || manifest.version !== 1)
-        throw Error("Unsupported archive.");
+        throw Error(tr("Unsupported archive."));
       const data = await readRoutine(entries["choreography.json"]);
       const music = manifest.music;
       if (!music) return { data, track: null };
@@ -524,7 +547,7 @@ export const projectFiles = (() => {
         typeof music.name !== "string" ||
         typeof music.type !== "string"
       )
-        throw Error("Invalid audio.");
+        throw Error(tr("Invalid audio."));
       const track = new File([new Uint8Array(original)], music.name, {
         type: music.type,
       });

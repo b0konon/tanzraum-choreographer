@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useState } from "react";
 import { edit, fineClock, get, useEditor } from "./editor";
 import { Button } from "./shared";
@@ -28,8 +29,8 @@ export function SplitButton() {
       <Button
         id="split"
         symbol="square-split-horizontal"
-        title={reason ?? "Split this formation at the playhead"}
-        aria-label="Split formation at playhead"
+        title={reason ?? tr("Split this formation at the playhead")}
+        aria-label={tr("Split formation at playhead")}
         aria-disabled={reason !== undefined}
         onClick={() => {
           if (reason !== undefined) ask(asked + 1);
@@ -40,7 +41,8 @@ export function SplitButton() {
         }}
       >
         <span>
-          Split<i> at playhead</i>
+          {tr("Split")}
+          <i>{" " + tr("at playhead")}</i>
         </span>
       </Button>
       <p role="status">{asked > 0 && reason && <span>{reason}</span>}</p>
@@ -60,10 +62,14 @@ export function SplitField() {
         aria-describedby="splitInfo"
         onClick={splitAtPlayhead}
       >
-        Split at playhead
+        {tr("Split at playhead")}
       </Button>
       <div className="hint" id="splitInfo">
-        {reason ?? `Splits the hold at ${time}. Later formations keep their times.`}
+        {reason ??
+          tr(
+            "Splits the hold at {0}. Later formations keep their times.",
+            time,
+          )}
       </div>
     </div>
   );

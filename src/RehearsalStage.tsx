@@ -1,3 +1,4 @@
+import { language, tr } from "./i18n";
 import type { CSSProperties } from "react";
 import { clamp, start, useEditor } from "./editor";
 import { stageSettings } from "./formations";
@@ -37,7 +38,8 @@ export function dancerPlace(
     t = off ? 0 : moveProgress(progress, form.timings?.[i]),
     [x, y] = pathPoint(from, to, form.controls?.[i], t);
   // An early exit already waits in the next formation's wing.
-  const waiting = off || (t === 0 ? form : t === 1 ? next : undefined)?.wings?.[i];
+  const waiting =
+    off || (t === 0 ? form : t === 1 ? next : undefined)?.wings?.[i];
   const shown = mirrored ? 100 - x : x,
     side = shown < 0 ? "left" : shown > 100 ? "right" : null,
     facing = form.facing?.[i] ?? null;
@@ -56,12 +58,20 @@ export function dancerPlace(
 }
 
 const whereabouts = {
-  waiting: "waiting in the",
-  entering: "entering from the",
-  leaving: "leaving to the",
+  get waiting() {
+    return tr("waiting in the");
+  },
+  get entering() {
+    return tr("entering from the");
+  },
+  get leaving() {
+    return tr("leaving to the");
+  },
 };
 const describe = ({ state, side }: Place) =>
-  state === "onstage" ? "" : `${whereabouts[state]} ${side} wing`;
+  state === "onstage"
+    ? ""
+    : tr("{0} {1} wing", whereabouts[state], side && tr(side));
 
 export function RehearsalView({
   data,
@@ -99,13 +109,17 @@ export function RehearsalView({
     return (
       <Button
         key={i}
-        className={className + (chosen === null || chosen === i ? "" : " dimmed")}
+        className={
+          className + (chosen === null || chosen === i ? "" : " dimmed")
+        }
         data-index={i}
         aria-pressed={chosen === i}
         aria-label={
           name +
           (where && ", " + where) +
-          (place.facing === null ? "" : ", facing " + facingLabels[place.facing])
+          (place.facing === null
+            ? ""
+            : tr(", facing") + " " + facingLabels[place.facing])
         }
         style={
           {
@@ -120,7 +134,10 @@ export function RehearsalView({
       >
         <span className="rehearsalDisc">
           {place.facing !== null && (
-            <i aria-hidden style={{ transform: `rotate(${place.facing}deg)` }} />
+            <i
+              aria-hidden
+              style={{ transform: `rotate(${place.facing}deg)` }}
+            />
           )}
           {name[0]}
         </span>
@@ -134,7 +151,7 @@ export function RehearsalView({
     );
     // Upstage first, matching the order from the top of the floor.
     ids.sort((a, b) => places[a].point[1] - places[b].point[1]);
-    const name = side === "left" ? "Left wing" : "Right wing";
+    const name = side === "left" ? tr("Left wing") : tr("Right wing");
     return (
       <div className={"rehearsalWing " + side} role="group" aria-label={name}>
         <b>{name}</b>
@@ -158,12 +175,15 @@ export function RehearsalView({
               } as CSSProperties
             }
           >
-            {!note && <div className="rehearsalEdge">Backstage</div>}
+            {!note && <div className="rehearsalEdge">{tr("Backstage")}</div>}
             <div className="rehearsalNote" role="status">
               {note && (
                 <span>
                   <b>{dancers[chosen!].name}</b>
-                  <span> is {note}</span>
+                  <span>
+                    {language === "de" ? " " : " is "}
+                    {note}
+                  </span>
                 </span>
               )}
             </div>
@@ -188,10 +208,11 @@ export function RehearsalView({
               )}
               <ObstacleLayer obstacles={data.obstacles} mirrored={mirrored} />
               {places.map(
-                ({ state }, i) => state !== "waiting" && marker(i, "rehearsalDancer"),
+                ({ state }, i) =>
+                  state !== "waiting" && marker(i, "rehearsalDancer"),
               )}
             </div>
-            <div className="rehearsalEdge audience">Audience</div>
+            <div className="rehearsalEdge audience">{tr("Audience")}</div>
           </div>
         </div>
         {docks && dock("right")}
@@ -215,5 +236,7 @@ export function RehearsalStage(props: {
       ? clamp((s.time - start(index, data) - duration + travel) / travel, 0, 1)
       : 0;
   });
-  return <RehearsalView {...props} data={data} index={index} progress={progress} />;
+  return (
+    <RehearsalView {...props} data={data} index={index} progress={progress} />
+  );
 }

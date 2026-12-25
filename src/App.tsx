@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import {
   Activity,
   useState,
@@ -52,12 +53,12 @@ function RehearseButton({ onRehearse, ...props }: Opener & { id: string }) {
     <Button
       {...props}
       className="rehearseOpen"
-      title="Rehearse without editing"
-      aria-label="Rehearse"
+      title={tr("Rehearse without editing")}
+      aria-label={tr("Rehearse")}
       symbol="monitor-play"
       onClick={(e) => onRehearse(e.currentTarget)}
     >
-      <span>Rehearse</span>
+      <span>{tr("Rehearse")}</span>
     </Button>
   );
 }
@@ -96,7 +97,11 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
         </svg>
         <strong>Tanzraum</strong>
       </div>
-      <Button id="project" onClick={() => open("project")}>
+      <Button
+        title={tr("Projects and language")}
+        id="project"
+        onClick={() => open("project")}
+      >
         <span>{title}</span>
         <Icon name="chevron-down" />
       </Button>
@@ -106,15 +111,15 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
         className={status === "Export to save" ? "failed" : ""}
       >
         {status === "Saved locally" && <Icon name="check" />}
-        {status}
+        {tr(status)}
       </span>
       <div className="space" />
       <PlansButton id="plans" onOpen={onPlans} />
       <RehearseButton id="rehearse" onRehearse={onRehearse} />
       <Button
         id="theme"
-        title={dark ? "Switch to light mode" : "Switch to dark mode"}
-        aria-label="Dark mode"
+        title={dark ? tr("Switch to light mode") : tr("Switch to dark mode")}
+        aria-label={tr("Dark mode")}
         aria-pressed={dark}
         symbol={dark ? "sun" : "moon"}
         onClick={() => {
@@ -127,14 +132,14 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
       />
       <Button
         id="undo"
-        title="Undo"
+        title={tr("Undo")}
         symbol="undo-2"
         disabled={!undo}
         onClick={() => historyStep()}
       />
       <Button
         id="redo"
-        title="Redo"
+        title={tr("Redo")}
         symbol="redo-2"
         disabled={!redo}
         onClick={() => historyStep(true)}
@@ -142,7 +147,7 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
       <Button
         className="primary"
         id="export"
-        title="Export or share project"
+        title={tr("Export or share project")}
         symbol="download"
         onClick={() => open("export")}
       >
@@ -165,8 +170,8 @@ function StageMenu() {
     <>
       <Button
         id="stageMenuOpen"
-        title="Projects, undo, add and export"
-        aria-label="More"
+        title={tr("Projects, undo, add and export")}
+        aria-label={tr("More")}
         symbol="ellipsis"
         popoverTarget="stageMenu"
       />
@@ -175,17 +180,17 @@ function StageMenu() {
         ref={menu}
         popover="auto"
         role="group"
-        aria-label="Project tools"
+        aria-label={tr("Project tools")}
       >
         <Button
           id="projectShort"
           symbol="folder-open"
           onClick={() => show("project")}
         >
-          Projects
+          {tr("Projects")}
         </Button>
         <Button id="addShort" symbol="plus" onClick={() => show("add")}>
-          Add formation
+          {tr("Add formation")}
         </Button>
         {/* These leave the menu open to step several times. */}
         <Button
@@ -194,7 +199,7 @@ function StageMenu() {
           disabled={!undo}
           onClick={() => historyStep()}
         >
-          Undo
+          {tr("Undo")}
         </Button>
         <Button
           id="redoShort"
@@ -202,7 +207,7 @@ function StageMenu() {
           disabled={!redo}
           onClick={() => historyStep(true)}
         >
-          Redo
+          {tr("Redo")}
         </Button>
         <Button
           id="exportShort"
@@ -229,7 +234,10 @@ function Sidebar({ onRange }: RangeOpener) {
     const observer = new ResizeObserver(([entry]) => {
       const visible = entry.contentRect.height > 0;
       if (visible && !shown)
-        selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        selected.current?.scrollIntoView({
+          block: "nearest",
+          inline: "nearest",
+        });
       shown = visible;
     });
     observer.observe(list.current!);
@@ -238,11 +246,12 @@ function Sidebar({ onRange }: RangeOpener) {
   return (
     <aside>
       <div className="heading">
-        Formations <small id="count">{data.forms.length}</small>
+        {tr("Formations") + " "}
+        <small id="count">{data.forms.length}</small>
         <div className="space" />
         <Button
           id="add"
-          title="Add formation"
+          title={tr("Add formation")}
           symbol="plus"
           onClick={() => open("add")}
         />
@@ -273,12 +282,12 @@ function Sidebar({ onRange }: RangeOpener) {
           onClick={() =>
             edit((d, i) => {
               const copy = structuredClone(d.forms[i]);
-              copy.name += " copy";
+              copy.name += " " + tr("copy");
               d.forms.splice(i + 1, 0, copy);
             }, index + 1)
           }
         >
-          Duplicate formation
+          {tr("Duplicate formation")}
         </Button>
         <SplitButton />
         <RangeButton id="range" onOpen={onRange} />
@@ -377,14 +386,17 @@ function Stage({
       <section>
         <div className="tools">
           <output id="positionReadout" hidden={!selection.point}>
-            {meters(dx)} from left · {meters(depth - dy)} from front
+            {meters(dx)}
+            {" " + tr("from left ·") + " "}
+            {meters(depth - dy)}
+            {" " + tr("from front")}
           </output>
           {selection.toolbar ?? pathing.toolbar ?? (
             <>
               {" "}
               <Button
                 id="edit"
-                title="Edit formation timing and notes"
+                title={tr("Edit formation timing and notes")}
                 onClick={() => open("edit")}
               >
                 <span>{f.name}</span>
@@ -397,33 +409,36 @@ function Stage({
               <RehearseButton id="rehearseShort" onRehearse={onRehearse} />
               <Button
                 id="selectDancers"
-                title="Select dancers"
-                aria-label="Select dancers"
+                title={tr("Select dancers")}
+                aria-label={tr("Select dancers")}
                 symbol="square-dashed-mouse-pointer"
                 onClick={selection.enter}
               >
-                <span>Select</span>
+                <span>{tr("Select")}</span>
               </Button>
               <Button
                 id="suggest"
-                title="Suggest next formation or use a preset"
+                title={tr("Suggest next formation or use a preset")}
                 symbol="sparkles"
                 onClick={() => open("suggest")}
               >
-                <span>Suggest</span>
+                <span>{tr("Suggest")}</span>
               </Button>
               <Button
                 id="cast"
                 symbol="users-round"
                 onClick={() => open("cast")}
               >
-                <span>{data.dancers.length} Dancers</span>
+                <span>
+                  {data.dancers.length}
+                  {" " + tr("Dancers")}
+                </span>
               </Button>
               <div className="line" />
               <Button
                 id="grid"
                 className={plain ? "" : "active"}
-                title={`Toggle grid (${step} m squares)`}
+                title={tr("Toggle grid ({0} m squares)", step)}
                 symbol="grid-3x3"
                 onClick={() => {
                   grid(!plain);
@@ -432,17 +447,17 @@ function Stage({
               />
               <Button
                 id="paths"
-                title="Curve paths and set when each dancer moves"
-                aria-label="Paths and timing"
+                title={tr("Curve paths and set when each dancer moves")}
+                aria-label={tr("Paths and timing")}
                 className={paths ? "active" : ""}
                 symbol="route"
                 onClick={() => pathing.enter()}
               >
-                <span>Paths & timing</span>
+                <span>{tr("Paths & timing")}</span>
               </Button>
               <Button
                 id="focusMode"
-                title="Expand stage"
+                title={tr("Expand stage")}
                 symbol={expanded ? "minimize" : "maximize"}
                 onClick={() =>
                   expand(document.body.classList.toggle("expanded"))
@@ -462,22 +477,30 @@ function Stage({
             >
               <BackdropImage background={data.background} />
               {!plain && <StageGrid stage={stage} />}
-              <div className="label back">Backstage</div>
+              <div className="label back">{tr("Backstage")}</div>
               {selection.outside && (
                 <div className="outsideStage" role="alert">
-                  Outside stage · Adjust size or angle
+                  {tr("Outside stage · Adjust size or angle")}
                 </div>
               )}
               <div
                 id="floor"
                 inert={selection.transforming}
                 className={
-                  selection.active ? "selecting" : pathing.active ? "pathing" : ""
+                  selection.active
+                    ? "selecting"
+                    : pathing.active
+                      ? "pathing"
+                      : ""
                 }
                 {...(pathing.active ? {} : selection.events)}
               >
                 <ObstacleLayer obstacles={data.obstacles} />
-                <svg id="routes" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <svg
+                  id="routes"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                >
                   {paths && targets && (
                     <PathLayer
                       points={points}
@@ -522,8 +545,10 @@ function Stage({
                         }
                         aria-label={
                           d.name +
-                          (f.locked?.[i] ? ", position locked" : "") +
-                          (facing == null ? "" : ", facing " + facingLabels[facing])
+                          (f.locked?.[i] ? tr(", position locked") : "") +
+                          (facing == null
+                            ? ""
+                            : tr(", facing") + " " + facingLabels[facing])
                         }
                         data-index={i}
                         style={{
@@ -545,7 +570,7 @@ function Stage({
                 </div>
                 {pathing.handles}
               </div>
-              <div className="label front">Audience</div>
+              <div className="label front">{tr("Audience")}</div>
             </div>
           </div>
           {docks && dock("right")}
@@ -553,7 +578,7 @@ function Stage({
         <div className="stageInfo">
           <Button
             id="dimensions"
-            title="Edit stage dimensions"
+            title={tr("Edit stage dimensions")}
             symbol="settings-2"
             onClick={() => open("dimensions")}
           >
@@ -565,8 +590,8 @@ function Stage({
           <BackgroundButton id="stageBackground" onOpen={onBackground} />
           <Button
             id="snap"
-            title={`Snap to ${step} m grid`}
-            aria-label="Snap to grid"
+            title={tr("Snap to {0} m grid", step)}
+            aria-label={tr("Snap to grid")}
             aria-pressed={snap}
             className={snap ? "active" : ""}
             symbol="magnet"
@@ -575,22 +600,20 @@ function Stage({
               snapping(!snap);
             }}
           >
-            <span>{snap ? step + " m" : "Snap"}</span>
+            <span>{snap ? step + " m" : tr("Snap")}</span>
           </Button>
           <GhostControl mode={ghostMode} onChange={ghost} />
           <Button id="notes" symbol="sticky-note" onClick={() => open("edit")}>
-            <span>{f.note || "Add a rehearsal note"}</span>
+            <span>{f.note || tr("Add a rehearsal note")}</span>
           </Button>
           <Button
             id="quality"
-            title="Check choreography"
+            title={tr("Check choreography")}
             symbol={count ? "triangle-alert" : "circle-check"}
             className={count ? "warn" : ""}
             onClick={() => open("quality")}
           >
-            {count
-              ? count + " warning" + (count === 1 ? "" : "s")
-              : "Check routine"}
+            {count ? quantity(count, "warning") : tr("Check routine")}
           </Button>
         </div>
       </section>

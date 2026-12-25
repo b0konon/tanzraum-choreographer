@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import Dexie from "dexie";
 import { matchPositions } from "./formations";
 import type { Formation, Point, Stage } from "./model";
@@ -19,12 +20,12 @@ export function listPresets(): Promise<Preset[]> {
 
 async function requirePreset(id: number) {
   if (!Number.isSafeInteger(id) || id < 1 || !(await presets.get(id)))
-    throw Error("The preset no longer exists.");
+    throw Error(tr("The preset no longer exists."));
 }
 
 function geometryError(points: Point[]): string | null {
   if (!Array.isArray(points) || points.length < 1 || points.length > 60)
-    return "A preset needs between 1 and 60 positions.";
+    return tr("A preset needs between 1 and 60 positions.");
   for (const point of points) {
     if (
       !Array.isArray(point) ||
@@ -32,7 +33,7 @@ function geometryError(points: Point[]): string | null {
       !onstage(point[0]) ||
       !onstage(point[1])
     )
-      return "Every preset position must be onstage (0–100%).";
+      return tr("Every preset position must be onstage (0–100%).");
   }
   return null;
 }
@@ -52,7 +53,7 @@ export async function savePreset(
 ): Promise<Preset> {
   const title = typeof name === "string" ? name.trim() : "";
   if (!title || title.length > 80)
-    throw Error("Enter a preset name between 1 and 80 characters.");
+    throw Error(tr("Enter a preset name between 1 and 80 characters."));
   const error = geometryError(points);
   if (error) throw Error(error);
   const snapshot = points.map(copyPoint);
@@ -62,7 +63,7 @@ export async function savePreset(
     const duplicate = await presets
       .filter((p) => p.id !== id && p.name.normalize().toLowerCase() === key)
       .first();
-    if (duplicate) throw Error("A preset with that name already exists.");
+    if (duplicate) throw Error(tr("A preset with that name already exists."));
     const row = { name: title, points: snapshot, updated: Date.now() };
     if (id === undefined) return { ...row, id: await presets.add(row) };
     await presets.update(id, row);
@@ -91,7 +92,11 @@ export function presetPlan(
   if (indices.length !== preset.points.length)
     return {
       points,
-      error: `The preset has ${preset.points.length} positions for ${indices.length} unlocked onstage dancers. The counts must match.`,
+      error: tr(
+        "The preset has {0} positions for {1} unlocked onstage dancers. The counts must match.",
+        preset.points.length,
+        indices.length,
+      ),
     };
   const assigned = matchPositions(
     indices.map((i) => points[i]),

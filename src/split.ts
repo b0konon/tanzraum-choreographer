@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type { Formation, Routine } from "./model";
 
 const shortest = 0.1;
@@ -5,8 +6,7 @@ const shortest = 0.1;
 const slack = 1e-8;
 
 export type SplitPlan =
-  | { first: number; second: number; reason?: undefined }
-  | { reason: string };
+  { first: number; second: number; reason?: undefined } | { reason: string };
 
 /** Durations on both sides of the playhead, or why it can't split here. */
 export function planSplit(
@@ -16,25 +16,45 @@ export function planSplit(
 ): SplitPlan {
   const form = forms[index];
   if (!form || !Number.isFinite(time))
-    return { reason: "Move the playhead into a formation." };
+    return { reason: tr("Move the playhead into a formation.") };
   const { duration } = form;
   // Any travel left on the last formation has nowhere to go, so it all holds.
   const last = index === forms.length - 1,
     travel = last ? 0 : form.travel,
     hold = duration - travel;
   if (hold < slack)
-    return { reason: "Everyone is moving for this whole formation. There is no hold to split." };
+    return {
+      reason: tr(
+        "Everyone is moving for this whole formation. There is no hold to split.",
+      ),
+    };
   if (Math.min(hold, duration - shortest) < shortest - slack)
-    return { reason: "This hold is too short to split. Each part needs at least 0.1 s." };
+    return {
+      reason: tr(
+        "This hold is too short to split. Each part needs at least 0.1 s.",
+      ),
+    };
 
   const elapsed =
     time - forms.slice(0, index).reduce((sum, f) => sum + f.duration, 0);
   if (!last && elapsed > hold + slack)
-    return { reason: "Dancers are moving here. Move the playhead back into the hold." };
+    return {
+      reason: tr(
+        "Dancers are moving here. Move the playhead back into the hold.",
+      ),
+    };
   if (elapsed < shortest - slack)
-    return { reason: "Too close to the start. Move the playhead at least 0.1 s into this formation." };
+    return {
+      reason: tr(
+        "Too close to the start. Move the playhead at least 0.1 s into this formation.",
+      ),
+    };
   if (duration - elapsed < shortest - slack)
-    return { reason: "Too close to the end. Move the playhead at least 0.1 s before it." };
+    return {
+      reason: tr(
+        "Too close to the end. Move the playhead at least 0.1 s before it.",
+      ),
+    };
   return {
     first: Math.max(shortest, elapsed),
     second: Math.max(shortest, travel, duration - elapsed),
@@ -46,8 +66,8 @@ function partName(name: string, forms: readonly Formation[]) {
   const base = name.replace(/ part \d+$/, ""),
     taken = new Set(forms.map((form) => form.name));
   let part = 2;
-  while (taken.has(`${base} part ${part}`)) part++;
-  return `${base} part ${part}`;
+  while (taken.has(tr("{0} part {1}", base, part))) part++;
+  return tr("{0} part {1}", base, part);
 }
 
 /** Hold in the original formation, then move on from an independent copy. */

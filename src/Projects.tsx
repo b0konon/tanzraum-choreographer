@@ -1,3 +1,4 @@
+import { language, tr, setLanguage } from "./i18n";
 import { DamagedArchiveError } from "./archiveIntegrity";
 import { useState, useEffect } from "react";
 import {
@@ -15,7 +16,10 @@ import { Modal } from "./Modal";
 import { Versions, VersionsButton } from "./Versions";
 export { Export } from "./ExportDialog";
 export function deleteWarning(title: string) {
-  return `Permanently delete “${title}”, its local music and all its saved versions? This can’t be undone.`;
+  return tr(
+    "Permanently delete “{0}”, its local music and all its saved versions? This can’t be undone.",
+    title,
+  );
 }
 export function Projects() {
   const title = useEditor((s) => s.data.title);
@@ -30,7 +34,7 @@ export function Projects() {
         if (!cancelled) load(projects);
       })
       .catch(() => {
-        if (!cancelled) alert("Cannot read the library.");
+        if (!cancelled) alert(tr("Cannot read the library."));
       });
     return () => {
       cancelled = true;
@@ -41,7 +45,24 @@ export function Projects() {
   }, [view]);
   if (view === "versions") return <Versions onBack={() => show("back")} />;
   return (
-    <Modal title="My projects">
+    <Modal title={tr("My projects")}>
+      <label className="languagePicker">
+        {tr("Language")}
+        <select
+          id="language"
+          value={language}
+          onChange={(event) =>
+            setLanguage(event.target.value === "de" ? "de" : "en")
+          }
+        >
+          <option value="de" lang="de">
+            Deutsch
+          </option>
+          <option value="en" lang="en">
+            English
+          </option>
+        </select>
+      </label>
       <div className="row">
         <Button
           id="newProject"
@@ -49,14 +70,14 @@ export function Projects() {
           symbol="plus"
           onClick={() => open("newProject")}
         >
-          New project
+          {tr("New project")}
         </Button>
         <Button
           id="load"
           symbol="upload"
           onClick={() => document.getElementById("projectFile")?.click()}
         >
-          Import file
+          {tr("Import file")}
         </Button>
         <input
           hidden
@@ -70,7 +91,9 @@ export function Projects() {
                 const project = await projectFiles.open(file).catch((error) => {
                   if (error instanceof DamagedArchiveError) throw error;
                   throw Error(
-                    "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.",
+                    tr(
+                      "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.",
+                    ),
                   );
                 });
                 return library.create(project);
@@ -99,31 +122,34 @@ export function Projects() {
                 <span>
                   <b>{data.title}</b>
                   <em>
-                    {data.dancers.length} dancers · {data.forms.length} formations
+                    {data.dancers.length}
+                    {" " + tr("dancers ·") + " "}
+                    {data.forms.length}
+                    {" " + tr("formations")}
                   </em>
                   <em>
-                    {new Date(updated).toLocaleString([], {
+                    {new Date(updated).toLocaleString(language, {
                       month: "short",
                       day: "numeric",
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
-                    {music ? " · Music" : ""}
+                    {music ? " " + tr("· Music") : ""}
                     {row.versionIds.length > 0 &&
-                      ` · ${row.versionIds.length} ${row.versionIds.length === 1 ? "version" : "versions"}`}
+                      ` · ${row.versionIds.length} ${row.versionIds.length === 1 ? tr("version") : tr("versions")}`}
                   </em>
                 </span>
               </Button>
               <Button
                 symbol="copy"
                 data-copy={id}
-                title={"Duplicate " + data.title}
+                title={tr("Duplicate") + " " + data.title}
                 onClick={() => switchProject(() => library.duplicate(id))}
               />
               <Button
                 symbol="trash-2"
                 data-delete={id}
-                title={"Delete " + data.title}
+                title={tr("Delete") + " " + data.title}
                 disabled={rows.length === 1}
                 onClick={() => {
                   if (confirm(deleteWarning(data.title)))
@@ -133,7 +159,7 @@ export function Projects() {
                       alert(
                         error instanceof Error
                           ? error.message
-                          : "Cannot delete project.",
+                          : tr("Cannot delete project."),
                       );
                     });
                 }}
@@ -144,14 +170,14 @@ export function Projects() {
       </div>
       <VersionsButton title={title} onOpen={() => show("versions")} />
       <Button id="rename" symbol="pencil" onClick={() => open("rename")}>
-        Rename current project
+        {tr("Rename current project")}
       </Button>
       <Button
         id="reset"
         symbol="rotate-ccw"
         onClick={() => switchProject(() => library.create({ data: sample() }))}
       >
-        Add sample project
+        {tr("Add sample project")}
       </Button>
     </Modal>
   );

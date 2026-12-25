@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type { Routine } from "./model";
 import { projectFiles } from "./storage";
 import { recordVideo } from "./videoExport";
@@ -85,12 +86,10 @@ export async function createExport(
   }
   const { layout } = options;
   if (layout === "personal" && focus === null)
-    throw Error("Choose a dancer for a personal PDF.");
+    throw Error(tr("Choose a dancer for a personal PDF."));
   const { rehearsalPdf } = await import("./rehearsalPdf");
   const pdf = await rehearsalPdf(data, { layout, focus, paths });
-  return new File(
-    [pdf],
-    exportName([data.title, layout, ...dancer], "pdf"),
-    { type: "application/pdf" },
-  );
+  return new File([pdf], exportName([data.title, layout, ...dancer], "pdf"), {
+    type: "application/pdf",
+  });
 }

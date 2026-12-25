@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { cueError } from "./cues";
 import { edit, end, get } from "./editor";
 import type { StepCue } from "./model";
@@ -12,13 +13,13 @@ export function saveCue(
   const existing = data.cues ?? [];
   const index = existing.findIndex((cue) => cue.id === id);
   const previous = existing[index];
-  if (id !== undefined && !previous) return "This cue no longer exists.";
+  if (id !== undefined && !previous) return tr("This cue no longer exists.");
   const limit = end();
   if (
     (start > limit && start !== previous?.start) ||
     (stop > limit && stop !== previous?.end)
   )
-    return "Choose a time within the timeline.";
+    return tr("Choose a time within the timeline.");
 
   const text = input.text.trim();
   if (

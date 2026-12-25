@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useEffect,
   useState,
@@ -139,18 +140,20 @@ export function PathBar({
     double = isCubic(control);
   let status,
     curvable = false;
-  if (!next || !targets) status = "Last formation. There is no move to adjust.";
+  if (!next || !targets)
+    status = tr("Last formation. There is no move to adjust.");
   else if (!form.travel)
     status = (
       <>
-        No travel time to {next.name}.{" "}
-        <Button onClick={() => open("edit")}>Set time</Button>
+        {tr("No travel time to") + " "}
+        {next.name}.{" "}
+        <Button onClick={() => open("edit")}>{tr("Set time")}</Button>
       </>
     );
   else if (staysOff(form, next, who))
-    status = "Offstage for the whole move. Pick another dancer.";
+    status = tr("Offstage for the whole move. Pick another dancer.");
   else if (!control && holds(points[who], targets[who]))
-    status = "Stays in place. Pick another dancer.";
+    status = tr("Stays in place. Pick another dancer.");
   else {
     curvable = true;
     const { max } = inspectMove(
@@ -165,9 +168,11 @@ export function PathBar({
       speed = max / time;
     status = (
       <>
-        {!control && "Drag the handle to curve · "}
-        {double && "Drag 1 and 2 to shape · "}
-        {meters(max)} in {seconds(time)} ·{" "}
+        {!control && tr("Drag the handle to curve ·") + " "}
+        {double && tr("Drag 1 and 2 to shape ·") + " "}
+        {meters(max)}
+        {" " + tr("in") + " "}
+        {seconds(time)} ·{" "}
         <span className={speed > stage.speed + 1e-8 ? "warn" : ""}>
           {speed.toFixed(2)} m/s
         </span>
@@ -175,21 +180,24 @@ export function PathBar({
     );
   }
   const note = (i: number) => {
-    if (next && staysOff(form, next, i)) return " (offstage)";
+    if (next && staysOff(form, next, i)) return " " + tr("(offstage)");
     const curve = controls?.[i];
-    const notes = [curve && (isCubic(curve) ? "S-curve" : "curved"), timings?.[i] && "timed"];
+    const notes = [
+      curve && (isCubic(curve) ? tr("S-curve") : "curved"),
+      timings?.[i] && "timed",
+    ];
     const text = notes.filter(Boolean).join(", ");
     return text && ` (${text})`;
   };
   return (
-    <div className="pathBar" role="group" aria-label="Path tools">
+    <div className="pathBar" role="group" aria-label={tr("Path tools")}>
       <label
         className="pathPick"
         style={{ "--dancer": dancers[who].color } as CSSProperties}
       >
         <select
           id="pathDancer"
-          aria-label="Dancer path to edit"
+          aria-label={tr("Dancer path to edit")}
           value={who}
           onChange={(e) => onPick(Number(e.target.value))}
           onKeyDown={(e) => {
@@ -213,34 +221,34 @@ export function PathBar({
         className={double ? "active" : ""}
         title={
           double
-            ? "Go back to one handle at the middle of the path"
-            : "Shape this path with two handles"
+            ? tr("Go back to one handle at the middle of the path")
+            : tr("Shape this path with two handles")
         }
         aria-pressed={double}
         disabled={!curvable}
         onClick={onSCurve}
       >
-        S-curve
+        {tr("S-curve")}
       </Button>
       <Button
         id="straighten"
         symbol="rotate-ccw"
-        aria-label="Straighten"
-        title="Reset this dancer to a straight path"
+        aria-label={tr("Straighten")}
+        title={tr("Reset this dancer to a straight path")}
         disabled={!next || !control}
         onClick={onReset}
       >
-        <span>Straighten</span>
+        <span>{tr("Straighten")}</span>
       </Button>
-      <Button id="hidePaths" title="Hide paths" onClick={onHide}>
-        Hide
+      <Button id="hidePaths" title={tr("Hide paths")} onClick={onHide}>
+        {tr("Hide")}
       </Button>
       <Button
         className="primary"
-        title="Keep paths visible and return to editing"
+        title={tr("Keep paths visible and return to editing")}
         onClick={onDone}
       >
-        Done
+        {tr("Done")}
       </Button>
     </div>
   );
@@ -421,8 +429,14 @@ export function usePathTools({
           }
           aria-label={
             (double
-              ? `${which ? "Second" : "First"} curve handle for ${name}'s path.`
-              : `Curve ${name}'s path.`) + " Drag or use the arrow keys."
+              ? tr(
+                  "{0} curve handle for {1}'s path.",
+                  which ? tr("Second") : tr("First"),
+                  name,
+                )
+              : tr("Curve {0}'s path.", name)) +
+            " " +
+            tr("Drag or use the arrow keys.")
           }
           style={
             {

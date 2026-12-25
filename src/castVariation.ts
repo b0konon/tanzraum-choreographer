@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { get, switchProject } from "./editor";
 import { removeDancer, type Routine } from "./model";
 import { redistributeGaps } from "./redistributeGaps";
@@ -19,14 +20,15 @@ export function planCast(
   redistribute?: readonly number[],
 ): { data: Routine | null; error: string | null; adjusted?: number[] } {
   if (typeof title !== "string" || !title.trim() || title.trim().length > 45)
-    return invalid("Enter a project title between 1 and 45 characters.");
-  if (!changes.length) return invalid("Choose at least one absent dancer.");
+    return invalid(tr("Enter a project title between 1 and 45 characters."));
+  if (!changes.length) return invalid(tr("Choose at least one absent dancer."));
 
   const absent = new Set<number>();
   for (const { index } of changes) {
     if (!Number.isInteger(index) || index < 0 || index >= source.dancers.length)
-      return invalid("Choose a dancer from the current cast.");
-    if (absent.has(index)) return invalid("Choose each absent dancer once.");
+      return invalid(tr("Choose a dancer from the current cast."));
+    if (absent.has(index))
+      return invalid(tr("Choose each absent dancer once."));
     absent.add(index);
   }
 
@@ -46,20 +48,24 @@ export function planCast(
     const name =
       typeof substitute?.name === "string" ? substitute.name.trim() : "";
     if (!name || name.length > 80)
-      return invalid("Enter a substitute name between 1 and 80 characters.");
+      return invalid(
+        tr("Enter a substitute name between 1 and 80 characters."),
+      );
     const { color } = substitute;
     if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color))
-      return invalid("Use a six-digit hex color for each substitute.");
+      return invalid(tr("Use a six-digit hex color for each substitute."));
     const key = nameKey(name);
     if (key === nameKey(source.dancers[index].name))
-      return invalid("Choose a different name for the substitute.");
+      return invalid(tr("Choose a different name for the substitute."));
     if (names.has(key))
-      return invalid("Each substitute needs a unique name in the new cast.");
+      return invalid(
+        tr("Each substitute needs a unique name in the new cast."),
+      );
     names.add(key);
     replacements.set(index, { name, color });
   }
   if (gaps.length === source.dancers.length)
-    return invalid("Keep at least one dancer in the new cast.");
+    return invalid(tr("Keep at least one dancer in the new cast."));
 
   const data = structuredClone(source);
   data.title = title.trim();
@@ -89,9 +95,11 @@ export async function createCastProject(
   redistribute?: readonly number[],
 ): Promise<string | null> {
   const { data: source, track, busy } = get();
-  if (busy) return "Wait for the current project to finish opening.";
+  if (busy) return tr("Wait for the current project to finish opening.");
   const { data, error } = planCast(source, title, changes, redistribute);
   if (!data) return error;
   await switchProject(() => library.create({ data, track }));
-  return get().data === data ? null : "Could not open the new cast project.";
+  return get().data === data
+    ? null
+    : tr("Could not open the new cast project.");
 }

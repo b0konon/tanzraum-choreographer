@@ -1,3 +1,4 @@
+import { language, tr } from "./i18n";
 import { ink, setDirection, setFont, wrapText } from "./canvasText";
 import { exportName } from "./exportFiles";
 import type { RehearsalPlan, Routine } from "./model";
@@ -16,14 +17,15 @@ const width = 595,
   itemX = margin + 26,
   itemWidth = width - margin - itemX;
 
-const day = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  // Plan dates have no time zone, so the printed day must not depend on one.
-  timeZone: "UTC",
-});
+const day = () =>
+  new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    // Plan dates have no time zone, so the printed day must not depend on one.
+    timeZone: "UTC",
+  });
 
 function clock(seconds: number) {
   const ticks = Math.round(seconds * 100);
@@ -35,7 +37,7 @@ export async function planPdf(
   data: Routine,
   plan: RehearsalPlan,
 ): Promise<File> {
-  const date = day.format(new Date(plan.date));
+  const date = day().format(new Date(plan.date));
   await document.fonts.ready;
   const pdf = new PdfPages(),
     canvas = document.createElement("canvas");
@@ -43,7 +45,7 @@ export async function planPdf(
   canvas.width = width * 3;
   canvas.height = height * 3;
   const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("Could not create the PDF canvas.");
+  if (!context) throw new Error(tr("Could not create the PDF canvas."));
   const ctx = context;
   ctx.scale(3, 3);
   function text(
@@ -96,12 +98,18 @@ export async function planPdf(
     ctx.fillRect(0, 0, width, height);
     text("TANZRAUM", margin, 45, 10, accent, 800);
     ctx.textAlign = "right";
-    text("REHEARSAL PLAN", width - margin, 45, 11, accent, 700);
-    text(`Page ${++page}`, width - margin, 809, 10, muted);
+    text(tr("REHEARSAL PLAN"), width - margin, 45, 11, accent, 700);
+    text(tr("Page {0}", ++page), width - margin, 809, 10, muted);
     ctx.textAlign = "left";
     rule(788);
     // Only these repeated lines are shortened. Page 1 has the full titles.
-    const [footer] = wrap(`${date}    ·    ${data.title}`, 10, 500, body - 100, 1);
+    const [footer] = wrap(
+      `${date}    ·    ${data.title}`,
+      10,
+      500,
+      body - 100,
+      1,
+    );
     text(footer, margin, 809, 10, muted);
   }
   async function turnPage(heading: string) {
@@ -131,16 +139,16 @@ export async function planPdf(
     y += 17;
     for (const line of wrap(data.title, 12)) {
       // Imported routine titles have no length limit.
-      if (y > bottom) await turnPage("ROUTINE   /   CONTINUED");
+      if (y > bottom) await turnPage(tr("ROUTINE   /   CONTINUED"));
       text(line, margin, y, 12, muted);
       y += 16;
     }
     rule(y - 4);
     y += 22;
-    if (y > bottom) await turnPage("PROGRESS");
+    if (y > bottom) await turnPage(tr("PROGRESS"));
     const progress = items.length
-      ? `${done} of ${items.length} done`
-      : "No checklist items";
+      ? tr("{0} of {1} done", done, items.length)
+      : tr("No checklist items");
     text(progress, margin, y, 12, ink, 700);
     if (items.length) {
       const x = margin + 120,
@@ -159,16 +167,19 @@ export async function planPdf(
         time: false,
       }));
       if (start !== undefined && end !== undefined)
-        rows.push({ line: `Song ${clock(start)} – ${clock(end)}`, time: true });
+        rows.push({
+          line: tr("Song {0} – {1}", clock(start), clock(end)),
+          time: true,
+        });
       const tall = (rows.length - 1) * 16;
       // Whole items move to the next page. Only one that is taller than a page
       // is split, and it starts at the top.
-      if (!n) await section("CHECKLIST", tall);
+      if (!n) await section(tr("CHECKLIST"), tall);
       else if (y + tall > bottom && y > top)
-        await turnPage("CHECKLIST   /   CONTINUED");
+        await turnPage(tr("CHECKLIST   /   CONTINUED"));
       checkbox(y, item.done);
       for (const [k, { line, time }] of rows.entries()) {
-        if (y > bottom) await turnPage("CHECKLIST   /   CONTINUED");
+        if (y > bottom) await turnPage(tr("CHECKLIST   /   CONTINUED"));
         if (time) text(line, itemX, y, 11, accent, 700);
         else text(line, itemX, y, 12, item.done ? muted : ink);
         if (k < rows.length - 1) y += 16;
@@ -179,9 +190,9 @@ export async function planPdf(
     if (plan.notes.trim()) {
       const lines = wrap(plan.notes, 12);
       // The heading needs room for the first lines of the notes.
-      await section("NOTES", (Math.min(lines.length, 2) - 1) * 18);
+      await section(tr("NOTES"), (Math.min(lines.length, 2) - 1) * 18);
       for (const line of lines) {
-        if (y > bottom) await turnPage("NOTES   /   CONTINUED");
+        if (y > bottom) await turnPage(tr("NOTES   /   CONTINUED"));
         text(line, margin, y, 12);
         y += 18;
       }

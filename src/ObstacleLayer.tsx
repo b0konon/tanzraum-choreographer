@@ -1,8 +1,16 @@
+import { tr } from "./i18n";
 import type { CSSProperties } from "react";
 import type { Obstacle } from "./model";
 import "./obstacle-layer.css";
 
-export const obstacleKinds = { prop: "prop", zone: "restricted zone" };
+export const obstacleKinds = {
+  get prop() {
+    return tr("prop");
+  },
+  get zone() {
+    return tr("restricted zone");
+  },
+};
 
 /** Fixed props and restricted zones. Fills the floor, below the dancers. */
 export function ObstacleLayer({

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useRef } from "react";
 import { countAt } from "./counts";
 import { fineClock, useEditor } from "./editor";
@@ -21,9 +22,11 @@ export function RehearsalCount() {
       className={"rehearseCount" + (counts.some((c) => c.note) ? " noted" : "")}
       aria-labelledby="rehearseCountLabel"
     >
-      <h2 id="rehearseCountLabel">Last marked count</h2>
+      <h2 id="rehearseCountLabel">{tr("Last marked count")}</h2>
       <b className={marked ? "" : "none"}>{marked?.count ?? "–"}</b>
-      <span>{marked ? `at ${fineClock(marked.time)}` : "None yet"}</span>
+      <span>
+        {marked ? tr("at {0}", fineClock(marked.time)) : tr("None yet")}
+      </span>
       {marked?.note && (
         <p ref={note} tabIndex={0}>
           {marked.note}

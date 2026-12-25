@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { countError, normalizeCount } from "./counts";
 import { edit, end, get } from "./editor";
 import type { CountMarker } from "./model";
@@ -7,12 +8,12 @@ type Input = Omit<CountMarker, "id">;
 export function saveCount(input: Input & { id?: string }): string | null {
   if (input?.id === undefined) return saveCounts([input]);
   const previous = get().data.counts?.find(({ id }) => id === input.id);
-  if (!previous) return "This count no longer exists.";
+  if (!previous) return tr("This count no longer exists.");
   return writeCounts([input], previous);
 }
 
 export function saveCounts(inputs: Input[]): string | null {
-  if (!Array.isArray(inputs)) return "Invalid count markers.";
+  if (!Array.isArray(inputs)) return tr("Invalid count markers.");
   if (!inputs.length) return null;
   return writeCounts(inputs);
 }
@@ -28,12 +29,13 @@ function writeCounts(inputs: Input[], previous?: CountMarker): string | null {
     const error = countError(input);
     if (error) return error;
     if (input.time > limit && input.time !== previous?.time)
-      return "Choose a time within the timeline.";
-    if (times.has(input.time)) return "There is already a count at this time.";
+      return tr("Choose a time within the timeline.");
+    if (times.has(input.time))
+      return tr("There is already a count at this time.");
     times.add(input.time);
     const id =
       previous?.id ?? crypto.getRandomValues(new Uint32Array(4)).join("-");
-    if (!previous && ids.has(id)) return "Duplicate count ID. Try again.";
+    if (!previous && ids.has(id)) return tr("Duplicate count ID. Try again.");
     ids.add(id);
     additions.push(normalizeCount({ ...input, id }));
   }

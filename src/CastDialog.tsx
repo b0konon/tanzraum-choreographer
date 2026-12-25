@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CastPreview } from "./CastPreview";
 import {
@@ -47,41 +48,61 @@ export function toChanges(drafts: Drafts): CastChange[] {
     }));
 }
 export function suggestTitle(title: string) {
-  const suffix = " · alt cast";
-  return title.trim().slice(0, 45 - suffix.length).trimEnd() + suffix;
+  const suffix = " " + tr("· alt cast");
+  return (
+    title
+      .trim()
+      .slice(0, 45 - suffix.length)
+      .trimEnd() + suffix
+  );
 }
 const nameKey = (name: string) => name.trim().normalize().toLowerCase();
 /** Says why someone can't stand in for dancer i. Empty names are fine for now. */
-export function nameProblem(cast: Cast, drafts: Drafts, i: number, name: string) {
+export function nameProblem(
+  cast: Cast,
+  drafts: Drafts,
+  i: number,
+  name: string,
+) {
   const key = nameKey(name);
   if (!key) return null;
   if (key === nameKey(cast[i].name))
-    return `${cast[i].name} is the absent dancer. Enter someone else.`;
+    return tr("{0} is the absent dancer. Enter someone else.", cast[i].name);
   const dancing = cast.some(
     (dancer, j) => !drafts[j]?.absent && nameKey(dancer.name) === key,
   );
   if (dancing)
-    return `${name.trim()} is already in this cast. Enter someone else.`;
+    return tr("{0} is already in this cast. Enter someone else.", name.trim());
   const other = cast.findIndex((_, j) => {
     const draft = drafts[j];
-    return j !== i && draft?.absent && draft.substitute && nameKey(draft.name) === key;
+    return (
+      j !== i &&
+      draft?.absent &&
+      draft.substitute &&
+      nameKey(draft.name) === key
+    );
   });
   return other < 0
     ? null
-    : `${name.trim()} already stands in for ${cast[other].name}. Enter someone else.`;
+    : tr(
+        "{0} already stands in for {1}. Enter someone else.",
+        name.trim(),
+        cast[other].name,
+      );
 }
 function tally(cast: Cast, changes: CastChange[]) {
-  if (!changes.length) return "Nobody is marked absent yet.";
+  if (!changes.length) return tr("Nobody is marked absent yet.");
   const substitutes = changes.filter((change) => change.substitute).length,
     gaps = changes.length - substitutes;
   return (
     [
-      `${changes.length} absent`,
-      gaps && `${gaps} gap${gaps === 1 ? "" : "s"}`,
-      substitutes && `${substitutes} substitute${substitutes === 1 ? "" : "s"}`,
+      tr("{0} absent", changes.length),
+      gaps && quantity(gaps, "gap"),
+      substitutes && quantity(substitutes, "substitute"),
     ]
       .filter(Boolean)
-      .join(" · ") + `. The new project has ${dancerCount(cast.length - gaps)}.`
+      .join(" · ") +
+    tr(". The new project has {0}.", dancerCount(cast.length - gaps))
   );
 }
 const Dot = ({ color }: { color: string }) => (
@@ -108,7 +129,7 @@ function Substitute({
     <div className="castSubstitute">
       {Array.isArray(crews) && crews.length > 0 && (
         <label>
-          From a saved crew
+          {tr("From a saved crew")}
           <select
             id={id + "Crew"}
             value={draft.pick}
@@ -123,17 +144,18 @@ function Substitute({
               );
             }}
           >
-            <option value="">Enter details below</option>
+            <option value="">{tr("Enter details below")}</option>
             {crews.map((crew) => (
               <optgroup key={crew.id} label={crew.name}>
                 {crew.dancers.map(({ name }, at) => {
                   const pick = `${crew.id}:${at}`,
                     taken =
-                      pick !== draft.pick && !!nameProblem(cast, drafts, i, name);
+                      pick !== draft.pick &&
+                      !!nameProblem(cast, drafts, i, name);
                   return (
                     <option key={at} value={pick} disabled={taken}>
                       {name}
-                      {taken ? " (unavailable)" : ""}
+                      {taken ? " " + tr("(unavailable)") : ""}
                     </option>
                   );
                 })}
@@ -144,7 +166,7 @@ function Substitute({
       )}
       <div className="castDetails">
         <label>
-          Substitute's name
+          {tr("Substitute's name")}
           <input
             id={id}
             autoComplete="off"
@@ -158,7 +180,7 @@ function Substitute({
           />
         </label>
         <label>
-          Color
+          {tr("Color")}
           <input
             id={id + "Color"}
             type="color"
@@ -194,11 +216,14 @@ export function CastChanges({
   return (
     <>
       <p className="hint">
-        Makes a separate one-time copy of “{data.title}” for a different cast.
-        The original stays as it is, and later changes to it don't carry over.
+        {tr("Makes a separate one-time copy of “")}
+        {data.title}
+        {tr(
+          "” for a different cast. The original stays as it is, and later changes to it don't carry over.",
+        )}
       </p>
       <fieldset className="castDancers">
-        <legend>Who is absent for the whole routine?</legend>
+        <legend>{tr("Who is absent for the whole routine?")}</legend>
         <ul>
           {cast.map((dancer, i) => {
             const draft = drafts[i],
@@ -222,7 +247,7 @@ export function CastChanges({
                     <div
                       className="castFill"
                       role="radiogroup"
-                      aria-label={`Fill ${dancer.name}'s place`}
+                      aria-label={tr("Fill {0}'s place", dancer.name)}
                     >
                       {[false, true].map((substitute) => (
                         <label key={String(substitute)}>
@@ -233,11 +258,15 @@ export function CastChanges({
                             onChange={() => change(i, { substitute })}
                           />
                           <span>
-                            {substitute ? "Substitute" : "Leave a gap"}
+                            {substitute ? tr("Substitute") : tr("Leave a gap")}
                             <em>
                               {substitute
-                                ? "Takes over every position, path and timing."
-                                : "The spot stays empty. You can close it up in the review."}
+                                ? tr(
+                                    "Takes over every position, path and timing.",
+                                  )
+                                : tr(
+                                    "The spot stays empty. You can close it up in the review.",
+                                  )}
                             </em>
                           </span>
                         </label>
@@ -259,10 +288,12 @@ export function CastChanges({
       {crews === "failed" && changes.some((c) => c.substitute) && (
         <div className="castRetry">
           <p className="hint" role="status">
-            Couldn't load your saved crews. You can still enter a substitute.
+            {tr(
+              "Couldn't load your saved crews. You can still enter a substitute.",
+            )}
           </p>
           <Button symbol="rotate-cw" onClick={retry}>
-            Try again
+            {tr("Try again")}
           </Button>
         </div>
       )}
@@ -306,29 +337,30 @@ export function CastReview({
     <>
       <div className="castReviewHead">
         <h3 id="castReview" tabIndex={-1}>
-          {data.dancers.length} →{" "}
-          {dancerCount(variation?.dancers.length ?? 0)}
+          {data.dancers.length} → {dancerCount(variation?.dancers.length ?? 0)}
         </h3>
         <Button id="castBack" symbol="arrow-left" onClick={back}>
-          Edit changes
+          {tr("Edit changes")}
         </Button>
       </div>
-      <ul className="castSummary" aria-label="Cast changes">
+      <ul className="castSummary" aria-label={tr("Cast changes")}>
         {changes.map(({ index, substitute }) => (
           <li key={index}>
             <Dot color={data.dancers[index].color} />
             <span>
-              <b>{data.dancers[index].name}</b> is absent
+              <b>{data.dancers[index].name}</b>
+              {" " + tr("is absent")}
             </span>
             {substitute ? (
               <>
                 <Dot color={substitute.color} />
                 <span>
-                  <b>{substitute.name}</b> stands in
+                  <b>{substitute.name}</b>
+                  {" " + tr("stands in")}
                 </span>
               </>
             ) : (
-              <span className="castGap">Leaves a gap</span>
+              <span className="castGap">{tr("Leaves a gap")}</span>
             )}
           </li>
         ))}
@@ -350,7 +382,7 @@ export function CastReview({
         />
       )}
       <label>
-        New project title
+        {tr("New project title")}
         <input
           id="castTitle"
           autoComplete="off"
@@ -363,20 +395,26 @@ export function CastReview({
       </label>
       <div className="castNote">
         <p>
-          <b>This is a one-time copy.</b> It includes the formations, notes and
-          music. Later changes to either project don't carry over to the other.
+          <b>{tr("This is a one-time copy.")}</b>
+          {" " +
+            tr(
+              "It includes the formations, notes and music. Later changes to either project don't carry over to the other.",
+            )}
         </p>
         {asked.length > 0 ? (
           <p>
-            <b>Check the movement warnings.</b> New positions change how far
-            and how close together people move. Paths and timing stay as they
-            were. Tap the warning count below the stage in the new project.
+            <b>{tr("Check the movement warnings.")}</b>
+            {" " +
+              tr(
+                "New positions change how far and how close together people move. Paths and timing stay as they were. Tap the warning count below the stage in the new project.",
+              )}
           </p>
         ) : (
           <p>
-            <b>Nobody is moved.</b> Everyone keeps their current positions
+            <b>{tr("Nobody is moved.")}</b>
+            {" " + tr("Everyone keeps their current positions")}
             {open.length > 0 &&
-              ", so close any gaps yourself in the new project"}
+              tr(", so close any gaps yourself in the new project")}
             .
           </p>
         )}
@@ -405,12 +443,11 @@ export function CastDialog() {
     if (!reviewing) return null;
     const open = openGaps(data, changes),
       asked = toRedistribute(spacing, open),
-      { data: variation, error, adjusted } = planCast(
-        data,
-        "Preview",
-        changes,
-        asked,
-      ),
+      {
+        data: variation,
+        error,
+        adjusted,
+      } = planCast(data, tr("Preview"), changes, asked),
       results = variation
         ? outcomes(data, variation, changes, asked, adjusted)
         : [];
@@ -458,7 +495,7 @@ export function CastDialog() {
     );
     if (wrong)
       return document.getElementById("castSubstitute" + wrong.index)?.focus();
-    const { error } = planCast(data, "Preview", changes);
+    const { error } = planCast(data, tr("Preview"), changes);
     fail(error);
     if (error) return;
     focusNext.current = "castReview";
@@ -472,22 +509,18 @@ export function CastDialog() {
     fail(null);
     let problem: string | null;
     try {
-      problem = await createCastProject(
-        title.trim(),
-        changes,
-        plan?.asked,
-      );
+      problem = await createCastProject(title.trim(), changes, plan?.asked);
     } catch {
-      problem = "Could not create the project. Try again.";
+      problem = tr("Could not create the project. Try again.");
     }
     creating.current = false;
     if (problem) fail(problem);
   }
   return (
     <Modal
-      title={reviewing ? "Review alternative cast" : "Alternative cast"}
+      title={reviewing ? tr("Review alternative cast") : tr("Alternative cast")}
       wide
-      label={reviewing ? "Create project" : "Review changes"}
+      label={reviewing ? tr("Create project") : tr("Review changes")}
       disabled={!changes.length}
       submit={reviewing ? () => void finish() : next}
     >

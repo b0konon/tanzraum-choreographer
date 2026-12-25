@@ -1,3 +1,4 @@
+import { language, tr, quantity } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor } from "./editor";
 import type { Routine } from "./model";
@@ -10,21 +11,21 @@ type Mode = "preview" | "rename" | "update" | "delete";
 type Failure = { at: "list" | "new" | number; text: string };
 const maxDancers = 60;
 
-export const dancerCount = (n: number) => `${n} dancer${n === 1 ? "" : "s"}`;
+export const dancerCount = (n: number) => quantity(n, "dancer");
 // Matches how storage compares names.
 const nameKey = (name: string) => name.trim().normalize().toLowerCase();
 export function crewNameProblem(name: string, crews: Crew[], own?: number) {
   const length = name.trim().length;
-  if (!length) return "Enter a name for the crew.";
+  if (!length) return tr("Enter a name for the crew.");
   if (length > 80)
-    return `Use up to 80 characters. This name has ${length}.`;
+    return tr("Use up to 80 characters. This name has {0}.", length);
   const taken = crews.find(
     (crew) => crew.id !== own && nameKey(crew.name) === nameKey(name),
   );
   if (!taken) return null;
   return (
-    `A crew called “${taken.name}” already exists. Choose another name` +
-    (own === undefined ? ", or open that crew to update it." : ".")
+    tr("A crew called “{0}” already exists. Choose another name", taken.name) +
+    (own === undefined ? tr(", or open that crew to update it.") : ".")
   );
 }
 // Storage trims dancer names.
@@ -47,11 +48,13 @@ export function failureText(error: unknown) {
   // Browser and database errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error"
     ? error.message
-    : "Could not change the saved crews. Check that this browser allows storage and has free space, then try again.";
+    : tr(
+        "Could not change the saved crews. Check that this browser allows storage and has free space, then try again.",
+      );
 }
 function day(updated: number) {
   const date = new Date(updated);
-  return date.toLocaleDateString([], {
+  return date.toLocaleDateString(language, {
     month: "short",
     day: "numeric",
     ...(date.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
@@ -165,7 +168,7 @@ export function CrewEntry({
           onMode("rename", key + "-name");
         }}
       >
-        Rename
+        {tr("Rename")}
       </Button>
       <Button
         id={key + "-update"}
@@ -174,7 +177,7 @@ export function CrewEntry({
         aria-describedby={same || tooMany ? key + "-note" : undefined}
         onClick={() => onMode("update", key + "-cancel")}
       >
-        Update from current cast
+        {tr("Update from current cast")}
       </Button>
       <Button
         id={key + "-delete"}
@@ -182,7 +185,7 @@ export function CrewEntry({
         symbol="trash-2"
         onClick={() => onMode("delete", key + "-cancel")}
       >
-        Delete
+        {tr("Delete")}
       </Button>
     </>
   );
@@ -199,7 +202,9 @@ export function CrewEntry({
         <span>
           <b>{crew.name}</b>
           <em>
-            {dancerCount(crew.dancers.length)} · Saved {day(crew.updated)}
+            {dancerCount(crew.dancers.length)}
+            {" " + tr("· Saved") + " "}
+            {day(crew.updated)}
           </em>
           {!mode && (
             <em className="crewPeek" aria-hidden>
@@ -222,10 +227,10 @@ export function CrewEntry({
           }}
         >
           {mode === "rename" && (
-            <div role="group" aria-label={`Rename ${crew.name}`}>
+            <div role="group" aria-label={tr("Rename {0}", crew.name)}>
               <NameField
                 id={key + "-name"}
-                label="New crew name"
+                label={tr("New crew name")}
                 value={name}
                 problem={problem ?? failure}
                 onChange={(value) => {
@@ -235,9 +240,9 @@ export function CrewEntry({
                 onEnter={rename}
               />
               <div className="crewActions">
-                <Button onClick={cancel}>Cancel</Button>
+                <Button onClick={cancel}>{tr("Cancel")}</Button>
                 <Button className="primary" onClick={rename}>
-                  Save name
+                  {tr("Save name")}
                 </Button>
               </div>
             </div>
@@ -251,44 +256,61 @@ export function CrewEntry({
             >
               <b id={key + "-question"}>
                 {mode === "delete"
-                  ? `Delete “${crew.name}”?`
-                  : `Replace the dancers in “${crew.name}”?`}
+                  ? tr("Delete “{0}”?", crew.name)
+                  : tr("Replace the dancers in “{0}”?", crew.name)}
               </b>
               <p id={key + "-effect"}>
                 {mode === "delete"
-                  ? "This removes the saved crew from this device and can’t be undone. "
-                  : `The ${dancerCount(crew.dancers.length)} saved now will be replaced by the ${dancerCount(cast.length)} below. This can’t be undone. `}
-                Your routines keep their dancers.
+                  ? tr(
+                      "This removes the saved crew from this device and can’t be undone.",
+                    ) + " "
+                  : tr(
+                      "The {0} saved now will be replaced by the {1} below. This can’t be undone.",
+                      dancerCount(crew.dancers.length),
+                      dancerCount(cast.length),
+                    ) + " "}
+                {tr("Your routines keep their dancers.")}
               </p>
               <Problem text={failure} />
               <div className="crewActions">
                 <Button id={key + "-cancel"} onClick={cancel}>
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
                 {mode === "delete" ? (
-                  <Button className="danger" symbol="trash-2" onClick={onDelete}>
-                    Delete crew
+                  <Button
+                    className="danger"
+                    symbol="trash-2"
+                    onClick={onDelete}
+                  >
+                    {tr("Delete crew")}
                   </Button>
                 ) : (
                   <Button className="primary" onClick={onUpdate}>
-                    Replace dancers
+                    {tr("Replace dancers")}
                   </Button>
                 )}
               </div>
             </div>
           )}
           {mode === "update" ? (
-            <CastList dancers={cast} label="Current cast" />
+            <CastList dancers={cast} label={tr("Current cast")} />
           ) : (
-            <CastList dancers={crew.dancers} label={`Dancers in ${crew.name}`} />
+            <CastList
+              dancers={crew.dancers}
+              label={tr("Dancers in {0}", crew.name)}
+            />
           )}
           {mode === "preview" && (
             <>
               {(same || tooMany) && (
                 <p className="hint" id={key + "-note"}>
                   {same
-                    ? "Matches the current cast."
-                    : `A crew holds up to ${maxDancers} dancers. The current cast has ${cast.length}.`}
+                    ? tr("Matches the current cast.")
+                    : tr(
+                        "A crew holds up to {0} dancers. The current cast has {1}.",
+                        maxDancers,
+                        cast.length,
+                      )}
                 </p>
               )}
               <div className="crewActions">{actions}</div>
@@ -366,7 +388,9 @@ export function CrewManager() {
       () => library.saveCrew(name.trim(), cast),
       () => {
         setName("");
-        notify(`Saved “${name.trim()}” with ${dancerCount(cast.length)}.`);
+        notify(
+          tr("Saved “{0}” with {1}.", name.trim(), dancerCount(cast.length)),
+        );
       },
     );
   }
@@ -374,12 +398,12 @@ export function CrewManager() {
   return (
     <div className="crews" role="group" aria-labelledby="crewsHeading">
       <h3 id="crewsHeading" tabIndex={-1}>
-        Saved crews
+        {tr("Saved crews")}
       </h3>
       <div className="crewSave">
         <NameField
           id="crewName"
-          label="Save the current cast as"
+          label={tr("Save the current cast as")}
           value={name}
           problem={failure?.at === "new" ? failure.text : null}
           onChange={(value) => {
@@ -394,13 +418,25 @@ export function CrewManager() {
           disabled={cast.length > maxDancers}
           onClick={save}
         >
-          Save crew
+          {tr("Save crew")}
         </Button>
       </div>
       <p className="hint">
         {cast.length > maxDancers
-          ? `A crew holds up to ${maxDancers} dancers. This cast has ${cast.length}.`
-          : `Keeps ${cast.length === 1 ? "the name and color of 1 dancer" : `the names, colors and order of all ${cast.length} dancers`} on this device. Positions stay with the routine.`}
+          ? tr(
+              "A crew holds up to {0} dancers. This cast has {1}.",
+              maxDancers,
+              cast.length,
+            )
+          : tr(
+              "Keeps {0} on this device. Positions stay with the routine.",
+              cast.length === 1
+                ? tr("the name and color of 1 dancer")
+                : tr(
+                    "the names, colors and order of all {0} dancers",
+                    cast.length,
+                  ),
+            )}
       </p>
       <p className="crewNotice" role="status">
         {notice}
@@ -411,16 +447,18 @@ export function CrewManager() {
       )}
       {unread && (
         <div className="crewUnread">
-          <Problem text="Could not read the saved crews on this device." />
+          <Problem
+            text={tr("Could not read the saved crews on this device.")}
+          />
           <Button symbol="rotate-ccw" onClick={() => void refresh()}>
-            Try again
+            {tr("Try again")}
           </Button>
         </div>
       )}
       {!crews ? (
-        !unread && <p className="hint">Loading saved crews…</p>
+        !unread && <p className="hint">{tr("Loading saved crews…")}</p>
       ) : crews.length ? (
-        <ul className="crewList" aria-label="Saved crews">
+        <ul className="crewList" aria-label={tr("Saved crews")}>
           {crews.map((crew) => (
             <CrewEntry
               key={crew.id}
@@ -436,7 +474,7 @@ export function CrewManager() {
                   () => renameCrew(crew, next),
                   () => {
                     change(crew.id, "preview", `crew-${crew.id}-rename`);
-                    notify(`Renamed “${crew.name}” to “${next}”.`);
+                    notify(tr("Renamed “{0}” to “{1}”.", crew.name, next));
                   },
                 )
               }
@@ -447,7 +485,11 @@ export function CrewManager() {
                   () => {
                     change(crew.id, "preview", "crew-" + crew.id);
                     notify(
-                      `Updated “${crew.name}” to ${dancerCount(cast.length)}.`,
+                      tr(
+                        "Updated “{0}” to {1}.",
+                        crew.name,
+                        dancerCount(cast.length),
+                      ),
                     );
                   },
                 )
@@ -458,7 +500,7 @@ export function CrewManager() {
                   () => library.deleteCrew(crew.id),
                   () => {
                     change(crew.id, null, "crewsHeading");
-                    notify(`Deleted “${crew.name}”.`);
+                    notify(tr("Deleted “{0}”.", crew.name));
                   },
                 )
               }
@@ -468,8 +510,9 @@ export function CrewManager() {
       ) : (
         !unread && (
           <p className="crewEmpty">
-            No crews saved yet. Name the current cast above to keep it for
-            later.
+            {tr(
+              "No crews saved yet. Name the current cast above to keep it for later.",
+            )}
           </p>
         )
       )}

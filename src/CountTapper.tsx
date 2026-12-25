@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { saveCounts } from "./countActions";
 import { nextCount } from "./counts";
@@ -34,14 +35,19 @@ export const redoTaps = (taps: Tap[], time: number) =>
 
 /** "2 taps not saved yet, 00:04.1 – 00:04.6" */
 export function tapSummary(taps: Tap[]) {
-  if (!taps.length) return "No taps yet.";
+  if (!taps.length) return tr("No taps yet.");
   const times = taps.map(({ time }) => time),
     from = showTime(Math.min(...times)),
     to = showTime(Math.max(...times));
-  return `${plural(taps.length, "tap")} not saved yet, ${from}${to === from ? "" : ` – ${to}`}`;
+  return tr(
+    "{0} not saved yet, {1}{2}",
+    plural(taps.length, "tap"),
+    from,
+    to === from ? "" : ` – ${to}`,
+  );
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = quantity;
 
 export function CountChoice({
   legend,
@@ -135,8 +141,8 @@ export function CountTapper({
   return (
     <div id="countTapper">
       <p className="hint">
-        Press play, then tap on every count.
-        {unlooped && " Looping is off, so nothing is counted twice."}
+        {tr("Press play, then tap on every count.")}
+        {unlooped && " " + tr("Looping is off, so nothing is counted twice.")}
       </p>
       <div className="tapTransport">
         <Button
@@ -148,13 +154,16 @@ export function CountTapper({
             if (get().playing) pad.current?.focus();
           }}
         >
-          {playing ? "Pause" : "Play"}
+          {playing ? tr("Pause") : tr("Play")}
         </Button>
         <Now />
         <Button
           id="redoCounts"
           symbol="rotate-ccw"
-          title={`Go back ${redoSpan} seconds and drop the taps made there`}
+          title={tr(
+            "Go back {0} seconds and drop the taps made there",
+            redoSpan,
+          )}
           onClick={() => {
             const { time } = get();
             set({ playing: false });
@@ -162,14 +171,15 @@ export function CountTapper({
             change(redoTaps(taps, time));
           }}
         >
-          Redo last {redoSpan} s
+          {tr("Redo last") + " "}
+          {redoSpan} s
         </Button>
       </div>
       <button
         type="button"
         id="tapPad"
         ref={pad}
-        aria-label={`Tap count ${next}`}
+        aria-label={tr("Tap count {0}", next)}
         // On the way down, since a click only comes once the finger lifts.
         onPointerDown={(e) => {
           pointed.current = e.timeStamp;
@@ -188,10 +198,10 @@ export function CountTapper({
         }}
       >
         <b className={next === 1 ? "one" : undefined}>{next}</b>
-        <span>Tap</span>
+        <span>{tr("Tap")}</span>
       </button>
       <CountChoice
-        legend="Next count"
+        legend={tr("Next count")}
         name="nextCount"
         value={next}
         onChange={choose}
@@ -201,7 +211,10 @@ export function CountTapper({
         <div>
           <p role="status">
             {slipped !== null &&
-              `Tap skipped. There is already a count at ${showTime(slipped)}.`}
+              tr(
+                "Tap skipped. There is already a count at {0}.",
+                showTime(slipped),
+              )}
           </p>
           {slipped === null && <p>{tapSummary(taps)}</p>}
         </div>
@@ -211,7 +224,7 @@ export function CountTapper({
           aria-disabled={!taps.length}
           onClick={() => taps.length && change(taps.slice(0, -1))}
         >
-          Undo tap
+          {tr("Undo tap")}
         </Button>
       </div>
       {(refusal || warning) && (
@@ -225,7 +238,7 @@ export function CountTapper({
           className={taps.length ? "danger" : undefined}
           onClick={onDiscard}
         >
-          {taps.length ? "Discard" : "Cancel"}
+          {taps.length ? tr("Discard") : tr("Cancel")}
         </Button>
         <button
           type="button"
@@ -234,7 +247,9 @@ export function CountTapper({
           disabled={!taps.length}
           onClick={save}
         >
-          {taps.length ? `Save ${plural(taps.length, "count")}` : "Save counts"}
+          {taps.length
+            ? tr("Save {0}", plural(taps.length, "count"))
+            : tr("Save counts")}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type { ExportOptions } from "./exportFiles";
 import type { Routine } from "./model";
 import { withWebmDuration } from "./webmDuration";
@@ -32,7 +33,7 @@ async function decodeTrack(context: AudioContext, track: File) {
     const bytes = await track.arrayBuffer();
     if (context.state !== "closed") return await context.decodeAudioData(bytes);
   } catch (cause) {
-    throw Error("Could not read the audio track. Try a silent video.", {
+    throw Error(tr("Could not read the audio track. Try a silent video."), {
       cause,
     });
   }
@@ -44,18 +45,19 @@ export async function recordVideo(
 ): Promise<Blob> {
   signal?.throwIfAborted();
   const mimeType = recordingType(!!track);
-  if (!mimeType) throw Error("This browser cannot record this video.");
+  if (!mimeType) throw Error(tr("This browser cannot record this video."));
   const total = data.forms.reduce((sum, form) => sum + form.duration, 0);
   if (!(total > 0 && Number.isFinite(total)))
-    throw Error("Choose a routine with a positive duration.");
-  const hidden = () => Error("Keep this tab visible throughout video export.");
+    throw Error(tr("Choose a routine with a positive duration."));
+  const hidden = () =>
+    Error(tr("Keep this tab visible throughout video export."));
   if (document.hidden) throw hidden();
 
   const canvas = document.createElement("canvas");
   canvas.width = 1280;
   canvas.height = 720;
   const ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) throw Error("Could not create the video canvas.");
+  if (!ctx) throw Error(tr("Could not create the video canvas."));
 
   let audio: AudioContext | undefined;
   let source: AudioBufferSourceNode | undefined;
@@ -78,11 +80,13 @@ export async function recordVideo(
     // Resume synchronously in the export click, before loading the renderer.
     if (track) {
       if (typeof AudioContext === "undefined")
-        throw Error("This browser cannot export audio. Try a silent video.");
+        throw Error(
+          tr("This browser cannot export audio. Try a silent video."),
+        );
       audio = new AudioContext();
     }
     timeout = setTimeout(
-      () => fail(Error("Video preparation timed out.")),
+      () => fail(Error(tr("Video preparation timed out."))),
       60000,
     );
     const [buffer, draw] = await Promise.race([
@@ -99,10 +103,10 @@ export async function recordVideo(
     // drops frames when the display and capture clocks drift apart.
     stream = canvas.captureStream();
     const [video] = stream.getVideoTracks();
-    if (!video) throw Error("Could not capture video.");
+    if (!video) throw Error(tr("Could not capture video."));
     if (audio) {
       if (!buffer || audio.state !== "running")
-        throw Error("Could not start audio.");
+        throw Error(tr("Could not start audio."));
       source = audio.createBufferSource();
       source.buffer = buffer;
       // The destination stays live and produces silence after a short song ends.
@@ -111,7 +115,7 @@ export async function recordVideo(
       stream.addTrack(destination.stream.getAudioTracks()[0]);
       audio.onstatechange = () => {
         if (audio?.state !== "running")
-          fail(Error("Audio playback was interrupted."));
+          fail(Error(tr("Audio playback was interrupted.")));
       };
     }
 
@@ -123,10 +127,10 @@ export async function recordVideo(
       recording.ondataavailable = ({ data }) => {
         if (data.size) chunks.push(data);
       };
-      recording.onerror = () => fail(Error("Video recording failed."));
+      recording.onerror = () => fail(Error(tr("Video recording failed.")));
       recording.onstop = () => {
         if (finished) resolve();
-        else fail(Error("Video recording stopped early."));
+        else fail(Error(tr("Video recording stopped early.")));
       };
     });
     const now = () => audio?.currentTime ?? performance.now() / 1000;
@@ -158,11 +162,11 @@ export async function recordVideo(
     };
     frame = requestAnimationFrame(tick);
     timeout = setTimeout(
-      () => fail(Error("Video recording timed out.")),
+      () => fail(Error(tr("Video recording timed out."))),
       total * 1000 + 15000,
     );
     await Promise.race([interrupted, stopped]);
-    if (!chunks.length) throw Error("The browser recorded an empty video.");
+    if (!chunks.length) throw Error(tr("The browser recorded an empty video."));
     const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
     return blob.type === "video/webm" ? withWebmDuration(blob, total) : blob;
   } finally {

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { edit, get, open, seek, useEditor } from "./editor";
 import type { Formation, Routine } from "./model";
@@ -7,12 +8,12 @@ import { setTiming } from "./timing";
 import { seconds } from "./timingEditing";
 import "./ripple.css";
 
-const orders: [RippleOrder, string][] = [
-  ["left", "Left to right"],
-  ["right", "Right to left"],
-  ["front", "Front to back"],
-  ["back", "Back to front"],
-  ["selection", "In the order selected"],
+const orders = (): [RippleOrder, string][] => [
+  ["left", tr("Left to right")],
+  ["right", tr("Right to left")],
+  ["front", tr("Front to back")],
+  ["back", tr("Back to front")],
+  ["selection", tr("In the order selected")],
 ];
 
 const magnitude = (value: number) => 10 ** Math.floor(Math.log10(value));
@@ -97,18 +98,24 @@ export function RippleForm({
       }}
     >
       <div className="rippleSetup">
-        <strong>Ripple · {ids.length} selected</strong>
+        <strong>
+          {tr("Ripple ·") + " "}
+          {ids.length}
+          {" " + tr("selected")}
+        </strong>
         <p className="hint">
-          Dancers leave one after another and each move for the same time.
+          {tr(
+            "Dancers leave one after another and each move for the same time.",
+          )}
         </p>
         {range && (
           <>
             <div
               className="rippleOrders"
               role="group"
-              aria-label="Who leaves first"
+              aria-label={tr("Who leaves first")}
             >
-              {orders.map(([value, label]) => (
+              {orders().map(([value, label]) => (
                 <Button
                   key={value}
                   data-order={value}
@@ -119,12 +126,14 @@ export function RippleForm({
                 </Button>
               ))}
             </div>
-            <label htmlFor="rippleDelay">Seconds between departures</label>
+            <label htmlFor="rippleDelay">
+              {tr("Seconds between departures")}
+            </label>
             <div className="rippleDelay">
               <input
                 id="rippleSlider"
                 type="range"
-                aria-label="Seconds between departures"
+                aria-label={tr("Seconds between departures")}
                 min={range.step}
                 max={range.max}
                 step={range.step}
@@ -151,15 +160,18 @@ export function RippleForm({
             <p className="rippleError">{plan.error}</p>
           ) : (
             <p className="hint">
-              {movers.length} dancers move for{" "}
-              {precise(travel - (movers.length - 1) * delay, delay)} each,
-              within {seconds(travel)} of travel. This replaces any timing they
-              have.
+              {movers.length}
+              {" " + tr("dancers move for")}{" "}
+              {precise(travel - (movers.length - 1) * delay, delay)}
+              {" " + tr("each, within") + " "}
+              {seconds(travel)}
+              {" " + tr("of travel. This replaces any timing they have.")}
             </p>
           )}
           {skipped > 0 && (
             <p className="hint" id="rippleSkipped">
-              {skipped} skipped. No move onstage to time.
+              {skipped}
+              {" " + tr("skipped. No move onstage to time.")}
             </p>
           )}
         </div>
@@ -170,7 +182,7 @@ export function RippleForm({
               open("edit");
             }}
           >
-            Set travel time
+            {tr("Set travel time")}
           </Button>
         )}
       </div>
@@ -179,16 +191,16 @@ export function RippleForm({
         <div
           className="ripplePreview"
           role="region"
-          aria-label="Ripple preview"
+          aria-label={tr("Ripple preview")}
           tabIndex={0}
         >
           <table>
             <thead>
               <tr>
-                <th scope="col">Dancer</th>
+                <th scope="col">{tr("Dancer")}</th>
                 <td />
-                <th scope="col">Leaves</th>
-                <th scope="col">Arrives</th>
+                <th scope="col">{tr("Leaves")}</th>
+                <th scope="col">{tr("Arrives")}</th>
               </tr>
             </thead>
             <tbody>
@@ -218,9 +230,9 @@ export function RippleForm({
         </div>
       )}
       <div className="rippleActions">
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{tr("Cancel")}</Button>
         <button type="submit" className="primary" disabled={!valid}>
-          Apply
+          {tr("Apply")}
         </button>
       </div>
     </form>
@@ -246,16 +258,16 @@ export function RipplePicker({
     <>
       <Button
         id="ripple"
-        title="Stagger when the selected dancers leave"
+        title={tr("Stagger when the selected dancers leave")}
         disabled={disabled}
         onClick={() => show(true)}
       >
-        Ripple
+        {tr("Ripple")}
       </Button>
       <dialog
         ref={dialog}
         className="ripplePicker"
-        aria-label="Ripple the selected dancers"
+        aria-label={tr("Ripple the selected dancers")}
         onKeyDown={(e) => e.stopPropagation()}
         onClose={() => show(false)}
       >

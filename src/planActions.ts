@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { edit, get } from "./editor";
 import { normalizePlan, type RehearsalPlan } from "./model";
 
@@ -7,7 +8,7 @@ export function savePlan(
   const plans = get().data.plans ?? [];
   const index = plans.findIndex((plan) => plan.id === input.id);
   if (input.id !== undefined && index < 0)
-    return "This rehearsal plan no longer exists.";
+    return tr("This rehearsal plan no longer exists.");
 
   const id = input.id ?? crypto.getRandomValues(new Uint32Array(4)).join("-");
   const plan = normalizePlan({ ...input, id });

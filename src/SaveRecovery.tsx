@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { open, saveAsCopy, useEditor } from "./editor";
 import "./save-recovery.css";
 
@@ -14,12 +15,13 @@ export function SaveRecovery() {
       }}
     >
       <div role="alert">
-        <strong>Unsaved changes</strong> {error}
-        {music && " For audio, select “Include original file” in Export."}
+        <strong>{tr("Unsaved changes")}</strong> {error}
+        {music &&
+          " " + tr("For audio, select “Include original file” in Export.")}
       </div>
       <div className="saveRecoveryActions">
         <button disabled={busy} onClick={() => void saveAsCopy()}>
-          Save as copy
+          {tr("Save as copy")}
         </button>
         <button disabled={busy} onClick={() => open("export")}>
           Export

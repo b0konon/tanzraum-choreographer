@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { deleteCue, saveCue } from "./cueActions";
@@ -74,11 +75,11 @@ export function findCueProblem(
   previous?: StepCue,
 ): Problem | null {
   const text = draft.text.trim();
-  if (!text) return { field: "text", text: "Enter an instruction." };
+  if (!text) return { field: "text", text: tr("Enter an instruction.") };
   if (text.length > 300)
-    return { field: "text", text: "Use up to 300 characters." };
+    return { field: "text", text: tr("Use up to 300 characters.") };
   if (!readTarget(draft.target, data))
-    return { field: "target", text: "Choose who this cue is for." };
+    return { field: "target", text: tr("Choose who this cue is for.") };
   for (const field of ["start", "end"] as const) {
     const text = timeProblem(draft[field].value, total, previous?.[field]);
     if (text) return { field, text };
@@ -86,7 +87,10 @@ export function findCueProblem(
   if (draft.end.value - draft.start.value < 0.1 - 1e-9)
     return {
       field: "end",
-      text: `The end has to be at least 0.1 s after the start at ${showTime(draft.start.value)}.`,
+      text: tr(
+        "The end has to be at least 0.1 s after the start at {0}.",
+        showTime(draft.start.value),
+      ),
     };
   return null;
 }
@@ -131,20 +135,23 @@ export function CueList({
       <div className="markerAdd">
         <Button id="addCue" symbol="plus" onClick={onNew}>
           <span>
-            <b>Add cue</b>
-            <em>At playhead, {fineClock(time)}</em>
+            <b>{tr("Add cue")}</b>
+            <em>
+              {tr("At playhead,") + " "}
+              {fineClock(time)}
+            </em>
           </span>
         </Button>
       </div>
       {data.cues?.length ? (
-        <ol className="markerList cueList" aria-label="Step cues by time">
+        <ol className="markerList cueList" aria-label={tr("Step cues by time")}>
           {data.cues.map((cue) => {
             const { id, text, start, end: stop } = cue;
             const lost = start > total,
               note = lost
-                ? "After the end of the timeline. Edit its times to use it."
+                ? tr("After the end of the timeline. Edit its times to use it.")
                 : stop > total
-                  ? "Ends after the timeline."
+                  ? tr("Ends after the timeline.")
                   : null,
               // Tells apart cues with the same text, and keeps long ones short.
               label = `${text.length > 40 ? text.slice(0, 39).trimEnd() + "…" : text}, ${fineClock(start)}`;
@@ -153,7 +160,7 @@ export function CueList({
                 <Button
                   id={"cue-" + id}
                   className="markerJump"
-                  title={lost ? note! : `Go to ${fineClock(start)}`}
+                  title={lost ? note! : tr("Go to {0}", fineClock(start))}
                   aria-disabled={lost}
                   onClick={() => {
                     if (lost) return;
@@ -173,14 +180,14 @@ export function CueList({
                 </Button>
                 <Button
                   id={"edit-cue-" + id}
-                  title="Edit cue"
-                  aria-label={`Edit ${label}`}
+                  title={tr("Edit cue")}
+                  aria-label={tr("Edit {0}", label)}
                   symbol="pencil"
                   onClick={() => onEdit(cue)}
                 />
                 <Button
-                  title="Delete cue"
-                  aria-label={`Delete ${label}`}
+                  title={tr("Delete cue")}
+                  aria-label={tr("Delete {0}", label)}
                   symbol="trash-2"
                   onClick={() => onDelete(cue)}
                 />
@@ -190,9 +197,9 @@ export function CueList({
         </ol>
       ) : (
         <p className="hint">
-          Cues are short instructions for a stretch of the song, such as “Arms
-          up” from 0:12 to 0:14. Each one is for everyone, a group or a single
-          dancer.
+          {tr(
+            "Cues are short instructions for a stretch of the song, such as “Arms up” from 0:12 to 0:14. Each one is for everyone, a group or a single dancer.",
+          )}
         </p>
       )}
     </>
@@ -242,7 +249,7 @@ export function CountPicker({
     <select
       id={id}
       className="cueCount"
-      aria-label={`Set ${label} to a marked count`}
+      aria-label={tr("Set {0} to a marked count", label)}
       value={all.find(({ time }) => time === value)?.id ?? ""}
       onChange={({ target }) => {
         const count = all.find((c) => c.id === target.value);
@@ -250,7 +257,7 @@ export function CountPicker({
       }}
     >
       <option value="" disabled>
-        Use a count…
+        {tr("Use a count…")}
       </option>
       {groups.map(({ name, counts }, i) => (
         <optgroup key={i} label={name}>
@@ -363,7 +370,7 @@ export function CueForm({
       }}
     >
       <div>
-        <label htmlFor="cueText">Instruction</label>
+        <label htmlFor="cueText">{tr("Instruction")}</label>
         <textarea
           id="cueText"
           rows={2}
@@ -375,16 +382,16 @@ export function CueForm({
         {guidance("text")}
       </div>
       <div>
-        <label htmlFor="cueTarget">For</label>
+        <label htmlFor="cueTarget">{tr("For")}</label>
         <select
           id="cueTarget"
           value={draft.target}
           {...wrong("target")}
           onChange={(e) => update({ target: e.target.value })}
         >
-          <option value="all">Everyone</option>
+          <option value="all">{tr("Everyone")}</option>
           {!!data.groups?.length && (
-            <optgroup label="Groups">
+            <optgroup label={tr("Groups")}>
               {data.groups.map(({ id, name }) => (
                 <option key={id} value={"group:" + id}>
                   {name}
@@ -392,7 +399,7 @@ export function CueForm({
               ))}
             </optgroup>
           )}
-          <optgroup label="Dancers">
+          <optgroup label={tr("Dancers")}>
             {data.dancers.map(({ name }, i) => (
               <option key={i} value={"dancer:" + i}>
                 {name}
@@ -404,13 +411,18 @@ export function CueForm({
       </div>
       <div className="markerTimes">
         {timeField("start", "Start")}
-        {timeField("end", "End")}
+        {timeField("end", tr("End"))}
       </div>
       <p className="hint">
-        {length >= 0.1 - 1e-9 ? `Shows for ${Number(length.toFixed(2))} s. ` : ""}
-        Type minutes and seconds like 1:23.4, or just seconds.
+        {length >= 0.1 - 1e-9
+          ? tr("Shows for {0} s.", Number(length.toFixed(2))) + " "
+          : ""}
+        {tr("Type minutes and seconds like 1:23.4, or just seconds.")}
         {!!data.counts?.length &&
-          " Choosing a count copies its time. The cue stays there if the count moves."}
+          " " +
+            tr(
+              "Choosing a count copies its time. The cue stays there if the count moves.",
+            )}
       </p>
       {refusal && (
         <p className="markerError" role="alert">
@@ -419,7 +431,7 @@ export function CueForm({
       )}
       <div className="markerActions">
         <button id="saveCue" className="primary">
-          {draft.id ? "Save changes" : "Add cue"}
+          {draft.id ? tr("Save changes") : tr("Add cue")}
         </button>
       </div>
     </form>
@@ -467,7 +479,7 @@ function CueDialog() {
   const mayLeave = () =>
     !editing ||
     sameDraft(editing.initial, editing.draft) ||
-    confirm("Discard your changes to this cue?");
+    confirm(tr("Discard your changes to this cue?"));
   const cancel = () => {
     if (mayLeave()) back(draft?.id ? "edit-cue-" + draft.id : "addCue");
   };
@@ -512,20 +524,20 @@ function CueDialog() {
         {draft && (
           <Button
             id="cueBack"
-            title="Back to the list"
-            aria-label="Back to the list"
+            title={tr("Back to the list")}
+            aria-label={tr("Back to the list")}
             symbol="chevron-left"
             onClick={cancel}
           />
         )}
         <span id="cueHeading">
-          {!draft ? "Step cues" : draft.id ? "Edit cue" : "New cue"}
+          {!draft ? tr("Step cues") : draft.id ? tr("Edit cue") : tr("New cue")}
         </span>
         <div className="space" />
         <Button
           id="closeCues"
-          title="Close"
-          aria-label="Close"
+          title={tr("Close")}
+          aria-label={tr("Close")}
           symbol="x"
           onClick={close}
         />
@@ -534,7 +546,7 @@ function CueDialog() {
         <CueForm
           draft={editing.draft}
           onChange={(draft) => edit({ ...editing, draft })}
-          onSaved={(id) => back("cue-" + id, { text: "Saved." })}
+          onSaved={(id) => back("cue-" + id, { text: tr("Saved.") })}
         />
       ) : (
         <CueList
@@ -542,7 +554,7 @@ function CueDialog() {
           onEdit={(cue) => begin(editDraft(cue))}
           onDelete={(cue) => {
             deleteCue(cue.id);
-            back("undoCue", { text: "Cue deleted.", undo: true });
+            back("undoCue", { text: tr("Cue deleted."), undo: true });
           }}
           onDone={close}
         />
@@ -555,10 +567,10 @@ function CueDialog() {
             symbol="undo-2"
             onClick={() => {
               historyStep();
-              back("addCue", { text: "Restored." });
+              back("addCue", { text: tr("Restored.") });
             }}
           >
-            Undo
+            {tr("Undo")}
           </Button>
         )}
       </div>
@@ -574,14 +586,14 @@ export function CueControls() {
     <>
       <Button
         id="cues"
-        title="Step cues"
-        aria-label={"Step cues" + (count ? `, ${count}` : "")}
+        title={tr("Step cues")}
+        aria-label={tr("Step cues") + (count ? `, ${count}` : "")}
         aria-haspopup="dialog"
         aria-expanded={open}
         symbol="message-square"
         onClick={() => showCues(true)}
       >
-        <span>Cues</span>
+        <span>{tr("Cues")}</span>
         {count > 0 && <small>{count}</small>}
       </Button>
       {open && <CueDialog />}

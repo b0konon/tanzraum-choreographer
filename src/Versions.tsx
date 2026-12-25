@@ -1,3 +1,4 @@
+import { language, tr, quantity } from "./i18n";
 import { useLayoutEffect, useState } from "react";
 import { useEditor } from "./editor";
 import { Modal } from "./Modal";
@@ -6,10 +7,10 @@ import type { VersionInfo } from "./storage";
 import { useVersions, type VersionWork } from "./useVersions";
 import "./versions.css";
 
-const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const count = quantity;
 export function savedAt(created: number, now = new Date()) {
   const date = new Date(created);
-  return date.toLocaleString([], {
+  return date.toLocaleString(language, {
     month: "short",
     day: "numeric",
     ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
@@ -37,8 +38,11 @@ export function VersionsButton({
   return (
     <Button id="versions" symbol="history" onClick={onOpen}>
       <span>
-        <b>Versions</b>
-        <em>Save or restore “{title}”</em>
+        <b>{tr("Versions")}</b>
+        <em>
+          {tr("Save or restore “")}
+          {title}”
+        </em>
       </span>
     </Button>
   );
@@ -75,7 +79,7 @@ export function VersionEntry({
           </time>
           {` · ${count(dancers, "dancer")} · ${count(formations, "formation")}`}
         </span>
-        <span>{music ? `Music: ${music}` : "No music"}</span>
+        <span>{music ? tr("Music: {0}", music) : tr("No music")}</span>
       </div>
       {confirming ? (
         <div
@@ -91,10 +95,14 @@ export function VersionEntry({
             if (!working) onConfirm(false);
           }}
         >
-          <b id={key + "-question"}>Delete “{name}”?</b>
+          <b id={key + "-question"}>
+            {tr("Delete “")}
+            {name}”?
+          </b>
           <p id={key + "-effect"}>
-            This removes the saved version from this device and can’t be undone.
-            The project itself stays as it is.
+            {tr(
+              "This removes the saved version from this device and can’t be undone. The project itself stays as it is.",
+            )}
           </p>
           <Problem text={failure} />
           <div className="versionActions">
@@ -103,7 +111,7 @@ export function VersionEntry({
               aria-disabled={!!working}
               onClick={() => !working && onConfirm(false)}
             >
-              Cancel
+              {tr("Cancel")}
             </Button>
             <Button
               id={key + "-confirm"}
@@ -112,7 +120,7 @@ export function VersionEntry({
               aria-disabled={!!working}
               onClick={() => !working && onDelete()}
             >
-              {own === "delete" ? "Deleting…" : "Delete version"}
+              {own === "delete" ? tr("Deleting…") : tr("Delete version")}
             </Button>
           </div>
         </div>
@@ -127,7 +135,7 @@ export function VersionEntry({
               aria-disabled={!!working}
               onClick={() => !working && onRestore()}
             >
-              {own === "restore" ? "Restoring…" : "Restore as copy"}
+              {own === "restore" ? tr("Restoring…") : tr("Restore as copy")}
             </Button>
             <Button
               id={key + "-delete"}
@@ -137,7 +145,7 @@ export function VersionEntry({
               aria-disabled={!!working}
               onClick={() => !working && onConfirm(true)}
             >
-              Delete
+              {tr("Delete")}
             </Button>
           </div>
         </>
@@ -187,20 +195,24 @@ export function Versions({ onBack }: { onBack: () => void }) {
     focusOn({ id: `version-${id}-${open ? "cancel" : "delete"}` });
   }
   return (
-    <Modal title="Versions" wide>
+    <Modal title={tr("Versions")} wide>
       <div className="versions">
         <Button id="versionsBack" symbol="arrow-left" onClick={onBack}>
-          My projects
+          {tr("My projects")}
         </Button>
         <p>
-          Save a restore point of <b>“{title}”</b> before a big change. It keeps
-          the whole routine and its music track.
+          {tr("Save a restore point of") + " "}
+          <b>“{title}”</b>
+          {" " +
+            tr(
+              "before a big change. It keeps the whole routine and its music track.",
+            )}
         </p>
         <div className="versionSave">
           {/* This sits inside the dialog's form, so Enter must save here
               instead of submitting the dialog. */}
           <div>
-            <label htmlFor="versionName">Version name</label>
+            <label htmlFor="versionName">{tr("Version name")}</label>
             <input
               id="versionName"
               autoComplete="off"
@@ -228,14 +240,14 @@ export function Versions({ onBack }: { onBack: () => void }) {
             aria-disabled={!!working}
             onClick={() => void submit()}
           >
-            {saving ? "Saving…" : "Save version"}
+            {saving ? tr("Saving…") : tr("Save version")}
           </Button>
         </div>
         <p className="versionNotice" role="status">
           {notice}
         </p>
         <h3 id="versionsHeading" tabIndex={-1}>
-          Saved versions
+          {tr("Saved versions")}
         </h3>
         {/* The version this was about is gone, so its own place is too. */}
         {typeof failure?.at === "number" && !listed && (
@@ -243,21 +255,29 @@ export function Versions({ onBack }: { onBack: () => void }) {
         )}
         {unread && (
           <div className="versionUnread">
-            <Problem text="Could not read the saved versions on this device." />
+            <Problem
+              text={tr("Could not read the saved versions on this device.")}
+            />
             <Button symbol="rotate-ccw" onClick={() => void refresh()}>
-              Try again
+              {tr("Try again")}
             </Button>
           </div>
         )}
         {!versions ? (
-          !unread && <p className="hint">Loading versions…</p>
+          !unread && <p className="hint">{tr("Loading versions…")}</p>
         ) : versions.length ? (
           <>
             <p className="hint">
-              Restoring opens the version as a new project named “… restored”.{" "}
-              “{title}” stays unchanged and keeps its versions.
+              {tr(
+                "Restoring opens the version as a new project named “… restored”.",
+              )}{" "}
+              “{title}
+              {tr("” stays unchanged and keeps its versions.")}
             </p>
-            <ol className="versionList" aria-label="Saved versions, newest first">
+            <ol
+              className="versionList"
+              aria-label={tr("Saved versions, newest first")}
+            >
               {versions.map((version) => (
                 <VersionEntry
                   key={version.id}
@@ -289,15 +309,21 @@ export function Versions({ onBack }: { onBack: () => void }) {
         ) : (
           !unread && (
             <p className="versionEmpty">
-              No versions saved yet. Name the routine as it is now to be able to
-              come back to it.
+              {tr(
+                "No versions saved yet. Name the routine as it is now to be able to come back to it.",
+              )}
             </p>
           )
         )}
         <p className="versionLocal" id="versionsLocal">
-          <b>Versions stay in this browser on this device, music included.</b>{" "}
-          Exported files don’t contain them. Deleting the project or clearing
-          site data removes them for good, so export a file as a backup.
+          <b>
+            {tr(
+              "Versions stay in this browser on this device, music included.",
+            )}
+          </b>{" "}
+          {tr(
+            "Exported files don’t contain them. Deleting the project or clearing site data removes them for good, so export a file as a backup.",
+          )}
         </p>
       </div>
     </Modal>

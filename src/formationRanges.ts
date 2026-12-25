@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { edit, get, set, useEditor } from "./editor";
 import { mirrorRange } from "./mirrorRange";
 import type { Formation } from "./model";
@@ -43,12 +44,12 @@ function validSequence(forms: Formation[]) {
 }
 
 export function copyRange(first: number, last: number, cut = false) {
-  if (!validRange(first, last)) return "Select a valid formation range.";
+  if (!validRange(first, last)) return tr("Select a valid formation range.");
   const { forms } = get().data;
   const sequence = forms.slice(first, last + 1);
   if (cut && sequence.length === forms.length)
-    return "Keep at least one formation.";
-  if (!validSequence(sequence)) return "Cannot copy invalid formations.";
+    return tr("Keep at least one formation.");
+  if (!validSequence(sequence)) return tr("Cannot copy invalid formations.");
   set({ rangeClipboard: structuredClone(sequence) });
   if (cut)
     edit((draft) => {
@@ -63,13 +64,13 @@ export function pasteRange(
   mode: "before" | "after" | "replace",
   mirror = false,
 ) {
-  if (!validRange(first, last)) return "Select a valid formation range.";
+  if (!validRange(first, last)) return tr("Select a valid formation range.");
   const { rangeClipboard } = get();
-  if (!rangeClipboard) return "Copy or cut formations first.";
+  if (!rangeClipboard) return tr("Copy or cut formations first.");
   const sequence = mirror
     ? mirrorRange(rangeClipboard)
     : structuredClone(rangeClipboard);
-  if (!validSequence(sequence)) return "Cannot paste invalid formations.";
+  if (!validSequence(sequence)) return tr("Cannot paste invalid formations.");
 
   // edit resets changed destinations on existing forms. The inserted tail
   // is new, so explicitly drop its move to the original destination.

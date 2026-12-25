@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useEffect,
   useState,
@@ -46,7 +47,7 @@ export function TimingBar({
   const range = timing ?? [0, 1];
   const label = (edge: Edge) => (
     <span className="timingValue">
-      {edge ? "Arrives" : "Leaves"}
+      {edge ? tr("Arrives") : tr("Leaves")}
       <b>{disabled ? "–" : seconds(range[edge] * travel)}</b>
     </span>
   );
@@ -57,12 +58,16 @@ export function TimingBar({
       id={edge ? "timingEnd" : "timingStart"}
       className="timingGrip"
       aria-label={
-        edge ? `When ${name} arrives` : `When ${name} starts moving`
+        edge ? tr("When {0} arrives", name) : tr("When {0} starts moving", name)
       }
       aria-valuemin={0}
       aria-valuemax={travel}
       aria-valuenow={Number((range[edge] * travel).toFixed(2))}
-      aria-valuetext={`${seconds(range[edge] * travel)} into ${seconds(travel)} of travel`}
+      aria-valuetext={tr(
+        "{0} into {1} of travel",
+        seconds(range[edge] * travel),
+        seconds(travel),
+      )}
       disabled={disabled}
       style={{ left: range[edge] * 100 + "%" }}
       {...grip?.(edge)}
@@ -72,7 +77,7 @@ export function TimingBar({
     <div
       className="timingBar"
       role="group"
-      aria-label={`${name}'s timing`}
+      aria-label={tr("{0}'s timing", name)}
       style={{ "--dancer": color } as CSSProperties}
     >
       {label(0)}
@@ -96,12 +101,12 @@ export function TimingBar({
       <Button
         id="fullTravel"
         symbol="rotate-ccw"
-        title="Move for the full travel time"
-        aria-label="Reset to full travel"
+        title={tr("Move for the full travel time")}
+        aria-label={tr("Reset to full travel")}
         disabled={!resettable}
         onClick={onReset}
       >
-        <span>Full travel</span>
+        <span>{tr("Full travel")}</span>
       </Button>
     </div>
   );
@@ -219,7 +224,11 @@ export function useTiming({
           : step < 0
             ? 0
             : travel;
-        setDraft({ form, who, timing: adjustTiming(timing, edge, target, travel) });
+        setDraft({
+          form,
+          who,
+          timing: adjustTiming(timing, edge, target, travel),
+        });
       },
       // Holding a key makes one undo step.
       onKeyUp: (e) => {

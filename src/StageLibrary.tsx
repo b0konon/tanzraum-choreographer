@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { edit, get, useEditor } from "./editor";
 import { stageSettings } from "./formations";
@@ -25,7 +26,9 @@ export function stageFailure(error: unknown) {
   // Browser and database errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error"
     ? error.message
-    : "Could not change the saved stages. Check that this browser allows storage and has free space, then try again.";
+    : tr(
+        "Could not change the saved stages. Check that this browser allows storage and has free space, then try again.",
+      );
 }
 /** Copies the settings into the open routine as one undo step. */
 export function applyStage(saved: SavedStage) {
@@ -174,8 +177,11 @@ export function StageEntry({
                 />
                 <p className="hint" id={key + "-note"}>
                   {applied
-                    ? "This project already uses these settings."
-                    : `“${form.name}” on this stage. Dancers keep their place as a share of the floor, so distances and warnings change.`}
+                    ? tr("This project already uses these settings.")
+                    : tr(
+                        "“{0}” on this stage. Dancers keep their place as a share of the floor, so distances and warnings change.",
+                        form.name,
+                      )}
                 </p>
               </div>
               <Problem text={failure} />
@@ -187,7 +193,7 @@ export function StageEntry({
                 aria-describedby={key + "-note"}
                 onClick={onApply}
               >
-                Apply to this project
+                {tr("Apply to this project")}
               </Button>
               <div className="stageActions">
                 <Button
@@ -199,7 +205,7 @@ export function StageEntry({
                     onMode("rename", key + "-name");
                   }}
                 >
-                  Rename
+                  {tr("Rename")}
                 </Button>
                 <Button
                   id={key + "-update"}
@@ -210,7 +216,7 @@ export function StageEntry({
                   }
                   onClick={() => onMode("update", key + "-cancel")}
                 >
-                  Update from fields
+                  {tr("Update from fields")}
                 </Button>
                 <Button
                   id={key + "-delete"}
@@ -218,23 +224,27 @@ export function StageEntry({
                   symbol="trash-2"
                   onClick={() => onMode("delete", key + "-cancel")}
                 >
-                  Delete
+                  {tr("Delete")}
                 </Button>
               </div>
               {(same || invalid) && (
                 <p className="hint" id={key + "-update-note"}>
                   {same
-                    ? "To update this saved stage, change the fields at the top first."
-                    : "To update this saved stage, correct the fields at the top first."}
+                    ? tr(
+                        "To update this saved stage, change the fields at the top first.",
+                      )
+                    : tr(
+                        "To update this saved stage, correct the fields at the top first.",
+                      )}
                 </p>
               )}
             </>
           )}
           {mode === "rename" && (
-            <div role="group" aria-label={`Rename ${saved.name}`}>
+            <div role="group" aria-label={tr("Rename {0}", saved.name)}>
               <NameField
                 id={key + "-name"}
-                label="New stage name"
+                label={tr("New stage name")}
                 value={name}
                 problem={problem ?? failure}
                 onChange={(value) => {
@@ -244,9 +254,9 @@ export function StageEntry({
                 onEnter={rename}
               />
               <div className="stageActions">
-                <Button onClick={cancel}>Cancel</Button>
+                <Button onClick={cancel}>{tr("Cancel")}</Button>
                 <Button className="primary" onClick={rename}>
-                  Save name
+                  {tr("Save name")}
                 </Button>
               </div>
             </div>
@@ -260,31 +270,36 @@ export function StageEntry({
             >
               <b id={key + "-question"}>
                 {mode === "delete"
-                  ? `Delete “${saved.name}”?`
-                  : `Replace the settings in “${saved.name}”?`}
+                  ? tr("Delete “{0}”?", saved.name)
+                  : tr("Replace the settings in “{0}”?", saved.name)}
               </b>
               <div id={key + "-effect"}>
                 {mode === "update" && (
                   <>
-                    <Settings label="Now" stage={saved.stage} />
-                    <Settings label="New" stage={settings} />
+                    <Settings label={tr("Now")} stage={saved.stage} />
+                    <Settings label={tr("New")} stage={settings} />
                   </>
                 )}
                 <p>
                   {mode === "delete" &&
-                    "This removes the saved stage from this device. "}
-                  This can’t be undone. Projects that used it keep their
-                  settings.
+                    tr("This removes the saved stage from this device.") + " "}
+                  {tr(
+                    "This can’t be undone. Projects that used it keep their settings.",
+                  )}
                 </p>
               </div>
               <Problem text={failure} />
               <div className="stageActions">
                 <Button id={key + "-cancel"} onClick={cancel}>
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
                 {mode === "delete" ? (
-                  <Button className="danger" symbol="trash-2" onClick={onDelete}>
-                    Delete stage
+                  <Button
+                    className="danger"
+                    symbol="trash-2"
+                    onClick={onDelete}
+                  >
+                    {tr("Delete stage")}
                   </Button>
                 ) : (
                   <Button
@@ -292,7 +307,7 @@ export function StageEntry({
                     disabled={same || invalid}
                     onClick={onUpdate}
                   >
-                    Replace settings
+                    {tr("Replace settings")}
                   </Button>
                 )}
               </div>
@@ -372,7 +387,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
       () => saveStage(name, settings),
       () => {
         setName("");
-        notify(`Saved “${name.trim()}”.`);
+        notify(tr("Saved “{0}”.", name.trim()));
       },
     );
   }
@@ -380,12 +395,12 @@ export function StageLibrary({ settings }: { settings: Stage }) {
   return (
     <div className="stages" role="group" aria-labelledby="stagesHeading">
       <h3 id="stagesHeading" tabIndex={-1}>
-        Saved stages
+        {tr("Saved stages")}
       </h3>
       <div className="stageSave">
         <NameField
           id="stageName"
-          label="Save the settings above as"
+          label={tr("Save the settings above as")}
           value={name}
           problem={failure?.at === "new" ? failure.text : null}
           onChange={(value) => {
@@ -401,12 +416,14 @@ export function StageLibrary({ settings }: { settings: Stage }) {
           aria-describedby="stageScope"
           onClick={save}
         >
-          Save for reuse
+          {tr("Save for reuse")}
         </Button>
       </div>
       <p className="hint" id="stageScope">
         {invalid ??
-          "Keeps the size, max speed and min gap on this device for any project. Saving here doesn't change this one."}
+          tr(
+            "Keeps the size, max speed and min gap on this device for any project. Saving here doesn't change this one.",
+          )}
       </p>
       <p className="stageNotice" role="status">
         {notice}
@@ -417,16 +434,18 @@ export function StageLibrary({ settings }: { settings: Stage }) {
       )}
       {unread && (
         <div className="stageUnread">
-          <Problem text="Could not read the saved stages on this device." />
+          <Problem
+            text={tr("Could not read the saved stages on this device.")}
+          />
           <Button symbol="rotate-ccw" onClick={() => void refresh()}>
-            Try again
+            {tr("Try again")}
           </Button>
         </div>
       )}
       {!stages ? (
-        !unread && <p className="hint">Loading saved stages…</p>
+        !unread && <p className="hint">{tr("Loading saved stages…")}</p>
       ) : stages.length ? (
-        <ul className="stageList" aria-label="Saved stages">
+        <ul className="stageList" aria-label={tr("Saved stages")}>
           {stages.map((saved) => (
             <StageEntry
               key={saved.id}
@@ -445,7 +464,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
                   () => renameStage(saved.id, next),
                   () => {
                     change(saved.id, "preview", `stage-${saved.id}-rename`);
-                    notify(`Renamed “${saved.name}” to “${next}”.`);
+                    notify(tr("Renamed “{0}” to “{1}”.", saved.name, next));
                   },
                 )
               }
@@ -455,7 +474,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
                   () => updateStage(saved.id, settings),
                   () => {
                     change(saved.id, "preview", "stage-" + saved.id);
-                    notify(`Updated “${saved.name}”.`);
+                    notify(tr("Updated “{0}”.", saved.name));
                   },
                 )
               }
@@ -465,7 +484,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
                   () => deleteStage(saved.id),
                   () => {
                     change(saved.id, null, "stagesHeading");
-                    notify(`Deleted “${saved.name}”.`);
+                    notify(tr("Deleted “{0}”.", saved.name));
                   },
                 )
               }
@@ -475,8 +494,9 @@ export function StageLibrary({ settings }: { settings: Stage }) {
       ) : (
         !unread && (
           <p className="stageEmpty">
-            No stages saved yet. Name the settings above to reuse them in any
-            project.
+            {tr(
+              "No stages saved yet. Name the settings above to reuse them in any project.",
+            )}
           </p>
         )
       )}

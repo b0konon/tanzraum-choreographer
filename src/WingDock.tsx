@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { Button, Icon } from "./shared";
 import { facingLabels } from "./SelectionTools";
 import { staysOff } from "./selection";
@@ -62,7 +63,7 @@ export function WingDock({
   const ids = dancers.flatMap((_, i) => (form.wings?.[i] === side ? [i] : []));
   // Upstage first, matching the order from the top of the floor.
   ids.sort((a, b) => form.points[a][1] - form.points[b][1]);
-  const name = side === "left" ? "Left wing" : "Right wing";
+  const name = side === "left" ? tr("Left wing") : tr("Right wing");
   return (
     <div
       className={"wingDock " + side}
@@ -73,12 +74,14 @@ export function WingDock({
       <Button
         className="wingName"
         disabled={!ids.length || !onPickAll}
-        title={"Select everyone in the " + name.toLowerCase()}
-        aria-label={`${name}, ${ids.length} waiting. Select all.`}
+        title={tr("Select everyone in the") + " " + name.toLowerCase()}
+        aria-label={tr("{0}, {1} waiting. Select all.", name, ids.length)}
         onClick={() => onPickAll?.(ids)}
       >
-        <Icon name={side === "left" ? "arrow-left-to-line" : "arrow-right-to-line"} />
-        <span>{side === "left" ? "Left" : "Right"}</span>
+        <Icon
+          name={side === "left" ? "arrow-left-to-line" : "arrow-right-to-line"}
+        />
+        <span>{side === "left" ? tr("Left") : tr("Right")}</span>
         <b>{ids.length}</b>
       </Button>
       <div className="waiting">
@@ -91,9 +94,16 @@ export function WingDock({
               className={"wingDancer" + (entering ? " entering" : "")}
               aria-pressed={chosen?.includes(i)}
               aria-label={
-                `${dancers[i].name}, ${entering ? "entering from" : "waiting in"} the ${name.toLowerCase()}` +
-                (form.locked?.[i] ? ", position locked" : "") +
-                (facing == null ? "" : ", facing " + facingLabels[facing])
+                tr(
+                  "{0}, {1} the {2}",
+                  dancers[i].name,
+                  entering ? tr("entering from") : tr("waiting in"),
+                  name.toLowerCase(),
+                ) +
+                (form.locked?.[i] ? tr(", position locked") : "") +
+                (facing == null
+                  ? ""
+                  : tr(", facing") + " " + facingLabels[facing])
               }
               onClick={() => onPick([i])}
             >

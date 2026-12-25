@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { colors, line, type Point, type Routine } from "./model";
 
 /** Centered rows of up to eight dancers in roster order, from backstage to the audience. */
@@ -28,7 +29,7 @@ export function newRoutine({
     dancers: dancers.map(({ name, color }) => ({ name, color })),
     forms: [
       {
-        name: "Opening",
+        name: tr("Opening"),
         duration: 8,
         travel: 3,
         note: "",

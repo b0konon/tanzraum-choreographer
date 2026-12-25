@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { moveProgress } from "./timing";
 import { closestPass, isCubic, motion, pathLength, pathPoint } from "./paths";
 import { containsPoint, firstContact } from "./obstacleGeometry";
@@ -48,25 +49,25 @@ function shapes(n: number, stage: Stage): Layout[] {
   ];
   if (n === 1)
     return [
-      { name: "Center", points: [[50, 50]] },
-      { name: "Stage left", points: [[80, 50]] },
-      { name: "Stage right", points: [[20, 50]] },
-      { name: "Downstage", points: [[50, 85]] },
+      { name: tr("Center"), points: [[50, 50]] },
+      { name: tr("Stage left"), points: [[80, 50]] },
+      { name: tr("Stage right"), points: [[20, 50]] },
+      { name: tr("Downstage"), points: [[50, 85]] },
     ];
   add(
-    "Line",
+    tr("Line"),
     range(n, (t) => [8 + 84 * t, 50]),
   );
   add(
-    "Column",
+    tr("Column"),
     range(n, (t) => [50, 8 + 84 * t]),
   );
   add(
-    "Diagonal",
+    tr("Diagonal"),
     range(n, (t) => [8 + 84 * t, 10 + 80 * t]),
   );
   add(
-    "Reverse diagonal",
+    tr("Reverse diagonal"),
     range(n, (t) => [8 + 84 * t, 90 - 80 * t]),
   );
   if (n < 3) return layouts;
@@ -79,26 +80,26 @@ function shapes(n: number, stage: Stage): Layout[] {
         ...range(count, (t) => [8 + 84 * t, 18 + (64 * i) / (rows - 1)]),
       );
     }
-    add(rows === 2 ? "Two rows" : "Three rows", points);
+    add(rows === 2 ? tr("Two rows") : tr("Three rows"), points);
   }
   const v = range(n, (t) => [8 + 84 * t, 12 + 76 * (1 - Math.abs(2 * t - 1))]);
   add("V", v);
   add(
-    "Inverted V",
+    tr("Inverted V"),
     v.map(([x, y]) => [x, 100 - y]),
   );
   const ring = (count: number, r: number) =>
     range(count, (_, i) => ellipse((2 * Math.PI * i) / count, r));
   const radius = 0.41 * Math.min(stage.width, stage.depth);
   add(
-    "Circle",
+    tr("Circle"),
     ring(n, 0.4).map(([x, y]) => [
       50 + ((x - 50) * radius) / (0.4 * stage.width),
       50 + ((y - 50) * radius) / (0.4 * stage.depth),
     ]),
   );
   add(
-    "Semicircle",
+    tr("Semicircle"),
     range(n, (t) => [
       50 - 42 * Math.cos(t * Math.PI),
       78 - 60 * Math.sin(t * Math.PI),
@@ -118,10 +119,10 @@ function shapes(n: number, stage: Stage): Layout[] {
       for (let i = 0; i < count; i++)
         diamond.push([x + ((u - x) * i) / count, y + ((v - y) * i) / count]);
     }
-    add("Diamond", diamond);
-    add("Solo + ring", [[50, 50], ...ring(n - 1, 0.41)]);
+    add(tr("Diamond"), diamond);
+    add(tr("Solo + ring"), [[50, 50], ...ring(n - 1, 0.41)]);
     add(
-      "Two groups",
+      tr("Two groups"),
       [Math.ceil(n / 2), Math.floor(n / 2)].flatMap((count, j) =>
         ring(count, 0.35).map(([x, y]): Point => [
           25 + 50 * j + (x - 50) * 0.5,
@@ -130,11 +131,11 @@ function shapes(n: number, stage: Stage): Layout[] {
       ),
     );
     add(
-      "Wave",
+      tr("Wave"),
       range(n, (t) => [8 + 84 * t, 50 - 31 * Math.sin(t * Math.PI * 2)]),
     );
     add(
-      "Spiral",
+      tr("Spiral"),
       range(n, (t) => ellipse(t * Math.PI * 3, 0.08 + 0.35 * t)),
     );
   }

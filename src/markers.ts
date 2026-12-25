@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { edit, end, get, seek, set } from "./editor";
 import { markerError, type SongMarker } from "./model";
 
@@ -14,13 +15,13 @@ export function saveMarker(
   const existing = get().data.markers ?? [];
   const index = existing.findIndex((marker) => marker.id === id);
   const previous = existing[index];
-  if (id !== undefined && !previous) return "This marker no longer exists.";
+  if (id !== undefined && !previous) return tr("This marker no longer exists.");
   const limit = end();
   if (
     (start > limit && start !== previous?.start) ||
     (stop !== undefined && stop > limit && stop !== previous?.end)
   )
-    return "Choose a time within the timeline.";
+    return tr("Choose a time within the timeline.");
 
   const marker: SongMarker = {
     id: id ?? crypto.getRandomValues(new Uint32Array(4)).join("-"),

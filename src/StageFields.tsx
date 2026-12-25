@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type { Stage } from "./model";
 import { sameStage, stageFields } from "./stages";
 
@@ -19,7 +20,7 @@ export const draftMatches = (draft: StageDraft, stage: Stage) =>
   sameStage(stageOf(draft), stage);
 export const stageSize = ({ width, depth }: Stage) => `${width} × ${depth} m`;
 export const stageLimits = ({ speed, spacing }: Stage) =>
-  `${speed} m/s · ${spacing} m gap`;
+  tr("{0} m/s · {1} m gap", speed, spacing);
 
 export function StageFields({
   draft,
@@ -30,7 +31,7 @@ export function StageFields({
 }) {
   return (
     <div className="limits">
-      {stageFields.map(([key, title]) => (
+      {stageFields().map(([key, title]) => (
         <label key={key}>
           {title}
           <input

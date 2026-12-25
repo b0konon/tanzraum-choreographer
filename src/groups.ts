@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { edit, get } from "./editor";
 import { groupError, pruneGroupCues, type DancerGroup } from "./model";
 
@@ -13,7 +14,7 @@ export function saveGroup({
   const { dancers, groups = [] } = get().data;
   const index = groups.findIndex((group) => group.id === id),
     previous = groups[index];
-  if (id !== undefined && !previous) return "This group no longer exists.";
+  if (id !== undefined && !previous) return tr("This group no longer exists.");
   const error = groupError(
     { name: input, members },
     dancers.length,

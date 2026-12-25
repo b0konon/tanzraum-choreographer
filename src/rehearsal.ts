@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { end, get, seek, set, start } from "./editor";
 
 function valid(a: number | null, b: number | null) {
@@ -67,7 +68,7 @@ export function runPlayback(audio: HTMLAudioElement) {
     audio.play().catch((error) => {
       if (error.name !== "AbortError") {
         set({ playing: false });
-        alert("Unable to play this track.");
+        alert(tr("Unable to play this track."));
       }
     });
   }

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -45,9 +46,9 @@ export function findProblem(
   total: number,
   previous?: SongMarker,
 ): Problem | null {
-  if (!name.trim()) return { field: "name", text: "Enter a name." };
+  if (!name.trim()) return { field: "name", text: tr("Enter a name.") };
   if (name.trim().length > 80)
-    return { field: "name", text: "Use up to 80 characters." };
+    return { field: "name", text: tr("Use up to 80 characters.") };
   const fields: [Field, number, number?][] = [
     ["start", start.value, previous?.start],
   ];
@@ -59,7 +60,10 @@ export function findProblem(
   if (kind === "Section" && stop.value - start.value < 0.1 - 1e-9)
     return {
       field: "end",
-      text: `The end has to be at least 0.1 s after the start at ${showTime(start.value)}.`,
+      text: tr(
+        "The end has to be at least 0.1 s after the start at {0}.",
+        showTime(start.value),
+      ),
     };
   return null;
 }
@@ -67,8 +71,8 @@ export function findProblem(
 function defaultName(kind: Kind) {
   const names = new Set(get().data.markers?.map((m) => m.name));
   let n = 1;
-  while (names.has(`${kind} ${n}`)) n++;
-  return `${kind} ${n}`;
+  while (names.has(`${tr(kind)} ${n}`)) n++;
+  return `${tr(kind)} ${n}`;
 }
 
 /** The marked A–B, or else from the playhead to the end of its formation. */
@@ -96,7 +100,8 @@ function editDraft(marker: SongMarker): Draft {
     kind: marker.end === undefined ? "Bookmark" : "Section",
     name: marker.name,
     start: entry(marker.start),
-    end: marker.end === undefined ? { text: "", value: NaN } : entry(marker.end),
+    end:
+      marker.end === undefined ? { text: "", value: NaN } : entry(marker.end),
   };
 }
 
@@ -118,25 +123,39 @@ export function MarkerList({
   return (
     <>
       <div className="markerAdd">
-        <Button id="addBookmark" symbol="bookmark" onClick={() => onNew("Bookmark")}>
+        <Button
+          id="addBookmark"
+          symbol="bookmark"
+          onClick={() => onNew("Bookmark")}
+        >
           <span>
-            <b>Add bookmark</b>
-            <em>At playhead, {fineClock(time)}</em>
+            <b>{tr("Add bookmark")}</b>
+            <em>
+              {tr("At playhead,") + " "}
+              {fineClock(time)}
+            </em>
           </span>
         </Button>
-        <Button id="addSection" symbol="section" onClick={() => onNew("Section")}>
+        <Button
+          id="addSection"
+          symbol="section"
+          onClick={() => onNew("Section")}
+        >
           <span>
-            <b>Add section</b>
+            <b>{tr("Add section")}</b>
             <em>
               {a !== null && b !== null
-                ? `From A–B, ${fineClock(a)} – ${fineClock(b)}`
-                : "Set start and end"}
+                ? tr("From A–B, {0} – {1}", fineClock(a), fineClock(b))
+                : tr("Set start and end")}
             </em>
           </span>
         </Button>
       </div>
       {markers.length ? (
-        <ol className="markerList" aria-label="Sections and bookmarks by time">
+        <ol
+          className="markerList"
+          aria-label={tr("Sections and bookmarks by time")}
+        >
           {markers.map((marker) => {
             const { id, name, start, end: stop } = marker;
             const lost = start > total,
@@ -145,9 +164,9 @@ export function MarkerList({
                 fineClock(start) +
                 (stop === undefined ? "" : ` – ${fineClock(stop)}`),
               note = lost
-                ? "After the end of the timeline. Edit its times to use it."
+                ? tr("After the end of the timeline. Edit its times to use it.")
                 : cut
-                  ? "Ends after the timeline. Edit its end to loop it."
+                  ? tr("Ends after the timeline. Edit its end to loop it.")
                   : null;
             return (
               <li key={id}>
@@ -155,7 +174,7 @@ export function MarkerList({
                   id={"marker-" + id}
                   className="markerJump"
                   symbol={stop === undefined ? "bookmark" : "section"}
-                  title={lost ? note! : `Go to ${name}`}
+                  title={lost ? note! : tr("Go to {0}", name)}
                   aria-disabled={lost}
                   onClick={() => {
                     if (lost) return;
@@ -167,7 +186,10 @@ export function MarkerList({
                     <b>{name}</b>
                     <em>
                       {times}
-                      {looping && a === start && b === stop && " · Looping"}
+                      {looping &&
+                        a === start &&
+                        b === stop &&
+                        " " + tr("· Looping")}
                     </em>
                     {note && <em className="warn">{note}</em>}
                   </span>
@@ -175,8 +197,8 @@ export function MarkerList({
                 {stop !== undefined && (
                   <Button
                     className="markerLoop"
-                    title={note ?? `Loop ${name}`}
-                    aria-label={`Loop ${name}`}
+                    title={note ?? tr("Loop {0}", name)}
+                    aria-label={tr("Loop {0}", name)}
                     aria-disabled={note !== null}
                     symbol="repeat-2"
                     onClick={() => {
@@ -188,8 +210,8 @@ export function MarkerList({
                 )}
                 <Button
                   id={"edit-marker-" + id}
-                  title={`Edit ${name}`}
-                  aria-label={`Edit ${name}`}
+                  title={tr("Edit {0}", name)}
+                  aria-label={tr("Edit {0}", name)}
                   symbol="pencil"
                   onClick={() => onEdit(marker)}
                 />
@@ -199,8 +221,9 @@ export function MarkerList({
         </ol>
       ) : (
         <p className="hint">
-          Bookmarks mark one moment. Sections have a start and an end, so you
-          can loop them. Both are saved with the routine.
+          {tr(
+            "Bookmarks mark one moment. Sections have a start and an end, so you can loop them. Both are saved with the routine.",
+          )}
         </p>
       )}
     </>
@@ -278,10 +301,10 @@ export function MarkerForm({
         save();
       }}
     >
-      <div className="markerKind" role="group" aria-label="Type">
+      <div className="markerKind" role="group" aria-label={tr("Type")}>
         {(["Bookmark", "Section"] as const).map((kind) => (
           <Button
-            key={kind}
+            key={tr(kind)}
             symbol={kind === "Section" ? "section" : "bookmark"}
             aria-pressed={draft.kind === kind}
             onClick={() => {
@@ -298,7 +321,7 @@ export function MarkerForm({
               update(part);
             }}
           >
-            {kind}
+            {tr(kind)}
           </Button>
         ))}
       </div>
@@ -323,14 +346,14 @@ export function MarkerForm({
         )}
       </div>
       <div className="markerTimes">
-        {timeField("start", "markerStart", section ? "Start" : "Time")}
-        {section && timeField("end", "markerEnd", "End")}
+        {timeField("start", "markerStart", section ? "Start" : tr("Time"))}
+        {section && timeField("end", "markerEnd", tr("End"))}
       </div>
       <p className="hint">
         {section && length >= 0.1 - 1e-9
-          ? `Lasts ${Number(length.toFixed(2))} s. `
+          ? tr("Lasts {0} s.", Number(length.toFixed(2))) + " "
           : ""}
-        Type minutes and seconds like 1:23.4, or just seconds.
+        {tr("Type minutes and seconds like 1:23.4, or just seconds.")}
       </p>
       {refusal && (
         <p className="markerError" role="alert">
@@ -345,11 +368,13 @@ export function MarkerForm({
             symbol="trash-2"
             onClick={() => onDelete(previous)}
           >
-            Delete
+            {tr("Delete")}
           </Button>
         )}
         <button id="saveMarker" className="primary">
-          {previous ? "Save changes" : `Add ${draft.kind.toLowerCase()}`}
+          {previous
+            ? tr("Save changes")
+            : tr(section ? "Add section" : "Add bookmark")}
         </button>
       </div>
     </form>
@@ -427,23 +452,24 @@ function MarkerDialog({
         {draft && (
           <Button
             id="markerBack"
-            title="Back to the list"
-            aria-label="Back to the list"
+            title={tr("Back to the list")}
+            aria-label={tr("Back to the list")}
             symbol="chevron-left"
             onClick={cancel}
           />
         )}
         <span id="markerHeading">
           {!draft
-            ? "Sections & bookmarks"
-            : (draft.id ? "Edit " : "New ") +
-              (draft.kind === "Section" ? "section" : "bookmark")}
+            ? tr("Sections & bookmarks")
+            : draft.kind === "Section"
+              ? tr(draft.id ? "Edit section" : "New section")
+              : tr(draft.id ? "Edit bookmark" : "New bookmark")}
         </span>
         <div className="space" />
         <Button
           id="closeMarkers"
-          title="Close"
-          aria-label="Close"
+          title={tr("Close")}
+          aria-label={tr("Close")}
           symbol="x"
           onClick={close}
         />
@@ -451,10 +477,13 @@ function MarkerDialog({
       {draft ? (
         <MarkerForm
           initial={draft}
-          onSaved={(id) => back("marker-" + id, { text: "Saved." })}
+          onSaved={(id) => back("marker-" + id, { text: tr("Saved.") })}
           onDelete={(marker) => {
             deleteMarker(marker.id);
-            back("undoMarker", { text: `Deleted “${marker.name}”.`, undo: true });
+            back("undoMarker", {
+              text: tr("Deleted “{0}”.", marker.name),
+              undo: true,
+            });
           }}
         />
       ) : (
@@ -474,7 +503,8 @@ function MarkerDialog({
               showCues(true);
             }}
           >
-            Step cues{cues > 0 && ` (${cues})`}
+            {tr("Step cues")}
+            {cues > 0 && ` (${cues})`}
           </Button>
           <Button
             id="openCounts"
@@ -484,7 +514,8 @@ function MarkerDialog({
               showCounts(true);
             }}
           >
-            Counts{counts > 0 && ` (${counts})`}
+            {tr("Counts")}
+            {counts > 0 && ` (${counts})`}
           </Button>
         </>
       )}
@@ -496,10 +527,10 @@ function MarkerDialog({
             symbol="undo-2"
             onClick={() => {
               historyStep();
-              back("addBookmark", { text: "Restored." });
+              back("addBookmark", { text: tr("Restored.") });
             }}
           >
-            Undo
+            {tr("Undo")}
           </Button>
         )}
       </div>
@@ -517,8 +548,8 @@ export function MarkerControls() {
       <Button
         id="markers"
         ref={opener}
-        title="Sections and bookmarks"
-        aria-label={"Sections and bookmarks" + (count ? `, ${count}` : "")}
+        title={tr("Sections and bookmarks")}
+        aria-label={tr("Sections and bookmarks") + (count ? `, ${count}` : "")}
         aria-haspopup="dialog"
         aria-expanded={open}
         symbol="bookmark"
@@ -527,7 +558,7 @@ export function MarkerControls() {
           show(true);
         }}
       >
-        <span>Sections</span>
+        <span>{tr("Sections")}</span>
         {count > 0 && <small>{count}</small>}
       </Button>
       {open && <MarkerDialog opener={opener} onClose={() => show(false)} />}

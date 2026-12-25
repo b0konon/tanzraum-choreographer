@@ -1324,3 +1324,18 @@ dialog.facingPicker {
     justify-self: end;
   }
 }
+
+#fields .languagePicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.languagePicker select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--input-edge);
+  padding: 8px 12px;
+  border-radius: 8px;
+}

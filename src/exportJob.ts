@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { createExport, type ExportOptions } from "./exportFiles";
 import type { Routine } from "./model";
 
@@ -36,7 +37,7 @@ export function startExport(
       (file) => finish({ file }),
       (error) => {
         if (signal.aborted) return;
-        console.error("Export failed", error);
+        console.error(tr("Export failed"), error);
         finish({ error: error instanceof Error ? error.message : "" });
       },
     );

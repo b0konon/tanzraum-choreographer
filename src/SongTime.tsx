@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { nudge } from "./Dialogs";
 import { end, fineClock, useEditor } from "./editor";
 import { Button } from "./shared";
@@ -26,10 +27,10 @@ export function parseTime(text: string) {
 /** Says what is wrong with a typed time. */
 export function timeProblem(value: number, total: number, saved?: number) {
   if (!Number.isFinite(value))
-    return "Enter a time like 1:23.4, or seconds like 83.4.";
+    return tr("Enter a time like 1:23.4, or seconds like 83.4.");
   // Times left beyond a shortened routine stay until they are changed.
   if (value > total && value !== saved)
-    return `The timeline ends at ${showTime(total)}.`;
+    return tr("The timeline ends at {0}.", showTime(total));
   return null;
 }
 
@@ -57,7 +58,10 @@ export function SongTimeField({
     <div>
       <label htmlFor={id}>{label}</label>
       <div className="stepper">
-        <Button aria-label={`Decrease ${label} by 0.1`} onClick={() => step(-0.1)}>
+        <Button
+          aria-label={tr("Decrease {0} by 0.1", label)}
+          onClick={() => step(-0.1)}
+        >
           −
         </Button>
         <input
@@ -78,16 +82,19 @@ export function SongTimeField({
             step(e.key === "ArrowUp" ? 0.1 : -0.1);
           }}
         />
-        <Button aria-label={`Increase ${label} by 0.1`} onClick={() => step(0.1)}>
+        <Button
+          aria-label={tr("Increase {0} by 0.1", label)}
+          onClick={() => step(0.1)}
+        >
           +
         </Button>
       </div>
       <Button
         className="usePlayhead"
-        aria-label={`Set ${label} to the playhead, ${fineClock(time)}`}
+        aria-label={tr("Set {0} to the playhead, {1}", label, fineClock(time))}
         onClick={() => onChange(entry(time))}
       >
-        Use playhead
+        {tr("Use playhead")}
       </Button>
       {problem && (
         <p className="markerError" id={id + "Problem"} role="alert">

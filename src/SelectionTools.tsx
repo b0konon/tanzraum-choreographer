@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import { useRef, useEffect, useState, type PointerEvent } from "react";
 import { Button, Icon, type SymbolName } from "./shared";
 import { edit, open, select, set, clamp, useEditor } from "./editor";
@@ -41,38 +42,63 @@ const position = (e: PointerEvent<HTMLDivElement>): Point => {
     ((e.clientY - r.top) * 100) / r.height,
   ];
 };
-const commands: [Operation, SymbolName, string, string][] = [
-  ["swap", "arrow-left-right", "Swap", "Swap positions"],
-  ["row", "align-vertical-justify-center", "Row", "Align in a row"],
-  ["column", "align-horizontal-justify-center", "Column", "Align in a column"],
+const commands = (): [Operation, SymbolName, string, string][] => [
+  ["swap", "arrow-left-right", tr("Swap"), tr("Swap positions")],
+  ["row", "align-vertical-justify-center", tr("Row"), tr("Align in a row")],
+  [
+    "column",
+    "align-horizontal-justify-center",
+    tr("Column"),
+    tr("Align in a column"),
+  ],
   [
     "spaceX",
     "align-horizontal-space-between",
-    "Space X",
-    "Space evenly across",
+    tr("Space X"),
+    tr("Space evenly across"),
   ],
   [
     "spaceY",
     "align-vertical-space-between",
-    "Space Y",
-    "Space evenly vertically",
+    tr("Space Y"),
+    tr("Space evenly vertically"),
   ],
 ];
 
 export const facingLabels = {
-  0: "upstage",
-  45: "upstage right on screen",
-  90: "screen right",
-  135: "downstage right on screen",
-  180: "the audience",
-  225: "downstage left on screen",
-  270: "screen left",
-  315: "upstage left on screen",
+  get 0() {
+    return tr("upstage");
+  },
+  get 45() {
+    return tr("upstage right on screen");
+  },
+  get 90() {
+    return tr("screen right");
+  },
+  get 135() {
+    return tr("downstage right on screen");
+  },
+  get 180() {
+    return tr("the audience");
+  },
+  get 225() {
+    return tr("downstage left on screen");
+  },
+  get 270() {
+    return tr("screen left");
+  },
+  get 315() {
+    return tr("upstage left on screen");
+  },
 };
 
 const compass: Facing[] = [315, 0, 45, 270, null, 90, 225, 180, 135];
 
-function FacingPicker({ form, ids, disabled }: {
+function FacingPicker({
+  form,
+  ids,
+  disabled,
+}: {
   form: Formation;
   ids: number[];
   disabled: boolean;
@@ -81,19 +107,28 @@ function FacingPicker({ form, ids, disabled }: {
   return (
     <>
       <Button disabled={disabled} onClick={() => dialog.current?.showModal()}>
-        Facing
+        {tr("Facing")}
       </Button>
       <dialog
         ref={dialog}
         className="picker facingPicker"
-        aria-label="Set facing direction"
+        aria-label={tr("Set facing direction")}
         onKeyDown={(e) => e.stopPropagation()}
       >
-        <strong>Facing · {ids.length} selected</strong>
+        <strong>
+          {tr("Facing ·") + " "}
+          {ids.length}
+          {" " + tr("selected")}
+        </strong>
         <div className="compass">
           {compass.map((value) => {
-            const label = value === null ? "Clear facing" : "Face " + facingLabels[value];
-            const current = ids.every((i) => (form.facing?.[i] ?? null) === value);
+            const label =
+              value === null
+                ? tr("Clear facing")
+                : tr("Face") + " " + facingLabels[value];
+            const current = ids.every(
+              (i) => (form.facing?.[i] ?? null) === value,
+            );
             return (
               <Button
                 key={label}
@@ -102,33 +137,51 @@ function FacingPicker({ form, ids, disabled }: {
                 aria-pressed={current}
                 onClick={() => {
                   dialog.current?.close();
-                  if (!current) edit((d, i) => setFacing(d.forms[i], ids, value));
+                  if (!current)
+                    edit((d, i) => setFacing(d.forms[i], ids, value));
                 }}
               >
-                {value === null ? "Clear" : (
-                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 21V3M4 11l8-8 8 8" transform={`rotate(${value} 12 12)`}
-                      stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+                {value === null ? (
+                  tr("Clear")
+                ) : (
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 21V3M4 11l8-8 8 8"
+                      transform={`rotate(${value} 12 12)`}
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      fill="none"
+                      strokeLinecap="round"
+                    />
                   </svg>
                 )}
               </Button>
             );
           })}
         </div>
-        Audience
-        <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+        {tr("Audience")}
+        <Button onClick={() => dialog.current?.close()}>{tr("Cancel")}</Button>
       </dialog>
     </>
   );
 }
 
-const places: [Wing, SymbolName, string][] = [
-  ["left", "arrow-left-to-line", "Left wing"],
-  [null, "square", "On stage"],
-  ["right", "arrow-right-to-line", "Right wing"],
+const places = (): [Wing, SymbolName, string][] => [
+  ["left", "arrow-left-to-line", tr("Left wing")],
+  [null, "square", tr("On stage")],
+  ["right", "arrow-right-to-line", tr("Right wing")],
 ];
 
-export function WingPicker({ form, ids, disabled }: {
+export function WingPicker({
+  form,
+  ids,
+  disabled,
+}: {
   form: Formation;
   ids: number[];
   disabled: boolean;
@@ -140,22 +193,32 @@ export function WingPicker({ form, ids, disabled }: {
     <>
       <Button
         id="wings"
-        title={free.length ? "Send to a wing or return" : "Unlock to send to a wing"}
+        title={
+          free.length
+            ? tr("Send to a wing or return")
+            : tr("Unlock to send to a wing")
+        }
         disabled={disabled || !free.length}
         onClick={() => dialog.current?.showModal()}
       >
-        Wings
+        {tr("Wings")}
       </Button>
       <dialog
         ref={dialog}
         className="picker wingPicker"
-        aria-label="Send dancers to a wing"
+        aria-label={tr("Send dancers to a wing")}
         onKeyDown={(e) => e.stopPropagation()}
       >
-        <strong>Wings · {free.length} selected</strong>
+        <strong>
+          {tr("Wings ·") + " "}
+          {free.length}
+          {" " + tr("selected")}
+        </strong>
         <div className="places">
-          {places.map(([wing, symbol, label]) => {
-            const current = free.every((i) => (form.wings?.[i] ?? null) === wing);
+          {places().map(([wing, symbol, label]) => {
+            const current = free.every(
+              (i) => (form.wings?.[i] ?? null) === wing,
+            );
             return (
               <Button
                 key={label}
@@ -173,35 +236,44 @@ export function WingPicker({ form, ids, disabled }: {
           })}
         </div>
         <p className="hint">
-          Left and right as seen from the audience. Dancers return to the spot
-          they left.
-          {pinned > 0 && ` ${pinned} locked and staying put.`}
+          {tr(
+            "Left and right as seen from the audience. Dancers return to the spot they left.",
+          )}
+          {pinned > 0 && " " + tr("{0} locked and staying put.", pinned)}
         </p>
-        <Button onClick={() => dialog.current?.close()}>Cancel</Button>
+        <Button onClick={() => dialog.current?.close()}>{tr("Cancel")}</Button>
       </dialog>
     </>
   );
 }
 
 const percent = (scale: number) => Math.round(scale * 100);
-const axes = [
-  ["both", "Both", "Width and depth together"],
-  ["x", "Width", "Width, across the stage"],
-  ["y", "Depth", "Depth, front to back"],
-] as const;
+const axes = () =>
+  [
+    ["both", tr("Both"), tr("Width and depth together")],
+    ["x", tr("Width"), tr("Width, across the stage")],
+    ["y", tr("Depth"), tr("Depth, front to back")],
+  ] as const;
 
-export function StretchControls({ transform, onChange }: {
+export function StretchControls({
+  transform,
+  onChange,
+}: {
   transform: Transform;
   onChange: (next: Transform) => void;
 }) {
-  const [axis, pick] = useState<(typeof axes)[number][0]>("both");
+  const [axis, pick] = useState<ReturnType<typeof axes>[number][0]>("both");
   const { scaleX, scaleY } = transform;
   const width = percent(scaleX),
     depth = percent(scaleY);
   return (
     <>
-      <div className="segments" role="group" aria-label="Stretch direction">
-        {axes.map(([value, text, label]) => (
+      <div
+        className="segments"
+        role="group"
+        aria-label={tr("Stretch direction")}
+      >
+        {axes().map(([value, text, label]) => (
           <Button
             key={value}
             data-axis={value}
@@ -219,8 +291,11 @@ export function StretchControls({ transform, onChange }: {
         max="300"
         step="5"
         aria-label={
-          { both: "Width and depth", x: "Width", y: "Depth" }[axis] +
-          " in percent"
+          { both: tr("Width and depth"), x: tr("Width"), y: tr("Depth") }[
+            axis
+          ] +
+          " " +
+          tr("in percent")
         }
         value={axis === "y" ? depth : width}
         onChange={(e) => {
@@ -241,28 +316,31 @@ export function StretchControls({ transform, onChange }: {
   );
 }
 
-function RotateControls({ transform, onChange }: {
+function RotateControls({
+  transform,
+  onChange,
+}: {
   transform: Transform;
   onChange: (next: Transform) => void;
 }) {
   return (
     <>
       <Button
-        title="Mirror left to right"
-        aria-label="Mirror left to right"
+        title={tr("Mirror left to right")}
+        aria-label={tr("Mirror left to right")}
         symbol="flip-vertical-2"
         aria-pressed={transform.flipX}
         onClick={() => onChange({ ...transform, flipX: !transform.flipX })}
       />
       <Button
-        title="Mirror front to back"
-        aria-label="Mirror front to back"
+        title={tr("Mirror front to back")}
+        aria-label={tr("Mirror front to back")}
         symbol="flip-horizontal-2"
         aria-pressed={transform.flipY}
         onClick={() => onChange({ ...transform, flipY: !transform.flipY })}
       />
       <Button
-        title="Rotate 90° counterclockwise"
+        title={tr("Rotate 90° counterclockwise")}
         symbol="rotate-ccw"
         onClick={() =>
           onChange({
@@ -278,7 +356,7 @@ function RotateControls({ transform, onChange }: {
         type="range"
         min="-180"
         max="180"
-        aria-label="Rotation in degrees"
+        aria-label={tr("Rotation in degrees")}
         value={transform.angle}
         onChange={(e) =>
           onChange({ ...transform, angle: e.target.valueAsNumber })
@@ -286,7 +364,7 @@ function RotateControls({ transform, onChange }: {
       />
       <output>{transform.angle}°</output>
       <Button
-        title="Rotate 90° clockwise"
+        title={tr("Rotate 90° clockwise")}
         symbol="rotate-cw"
         onClick={() =>
           onChange({
@@ -321,25 +399,25 @@ export function TransformBar({
   const [stretching, show] = useState(false);
   const Controls = stretching ? StretchControls : RotateControls;
   return (
-    <div className="transformBar" role="group" aria-label="Transform">
-      <div className="segments" role="group" aria-label="Transform tools">
+    <div className="transformBar" role="group" aria-label={tr("Transform")}>
+      <div className="segments" role="group" aria-label={tr("Transform tools")}>
         <Button aria-pressed={!stretching} onClick={() => show(false)}>
-          Rotate
+          {tr("Rotate")}
         </Button>
         <Button aria-pressed={stretching} onClick={() => show(true)}>
-          Stretch
+          {tr("Stretch")}
         </Button>
       </div>
       <div className="transformControls">
         <Controls transform={transform} onChange={onChange} />
       </div>
-      <Button onClick={onCancel}>Cancel</Button>
+      <Button onClick={onCancel}>{tr("Cancel")}</Button>
       <Button className="primary" disabled={outside} onClick={onApply}>
-        Apply
+        {tr("Apply")}
       </Button>
       {outside && stretched(transform) && (
         <div className="outsideStage" role="alert">
-          Outside stage · Try a smaller size
+          {tr("Outside stage · Try a smaller size")}
         </div>
       )}
     </div>
@@ -364,34 +442,40 @@ export function CycleBar({
   // A full round puts everyone back where they started.
   const turn = (by: number) => onTurn((steps + by) % names.length);
   return (
-    <div className="transformBar" role="group" aria-label="Cycle positions">
+    <div
+      className="transformBar"
+      role="group"
+      aria-label={tr("Cycle positions")}
+    >
       <div className="transformControls">
         <Button
-          title="Everyone takes the previous dancer's spot"
+          title={tr("Everyone takes the previous dancer's spot")}
           symbol="chevron-left"
           onClick={() => turn(-1)}
         >
-          Back
+          {tr("Back")}
         </Button>
         <div className="cycleStatus">
           <strong aria-live="polite">
             {spots
-              ? `${spots} spot${spots > 1 ? "s" : ""} ${steps > 0 ? "forward" : "back"}`
-              : `Cycle ${names.length} dancers`}
+              ? quantity(spots, "spot") +
+                " " +
+                tr(steps > 0 ? "forward" : "back")
+              : tr("Cycle {0} dancers", names.length)}
           </strong>
           <span title={order}>{order}</span>
         </div>
         <Button
-          title="Everyone takes the next dancer's spot"
+          title={tr("Everyone takes the next dancer's spot")}
           onClick={() => turn(1)}
         >
-          Forward
+          {tr("Forward")}
           <Icon name="chevron-right" />
         </Button>
       </div>
-      <Button onClick={onCancel}>Cancel</Button>
+      <Button onClick={onCancel}>{tr("Cancel")}</Button>
       <Button className="primary" disabled={!spots} onClick={onApply}>
-        Apply
+        {tr("Apply")}
       </Button>
     </div>
   );
@@ -467,7 +551,10 @@ export function useSelection(
           {free.map((i, k) => (
             <b
               key={i}
-              style={{ left: transformed[i][0] + "%", top: transformed[i][1] + "%" }}
+              style={{
+                left: transformed[i][0] + "%",
+                top: transformed[i][1] + "%",
+              }}
             >
               {k + 1}
             </b>
@@ -478,10 +565,7 @@ export function useSelection(
     const [x, y] = drag.origin,
       [a, b] = drag.current;
     if (drag.marker === null) {
-      const inside = onStage(
-        form,
-        inBox(points, drag.origin, drag.current),
-      );
+      const inside = onStage(form, inBox(points, drag.origin, drag.current));
       visible = drag.add ? [...new Set([...selected, ...inside])] : inside;
       box = (
         <div
@@ -582,10 +666,14 @@ export function useSelection(
       }}
     />
   ) : active ? (
-    <div className="selectionBar" role="group" aria-label="Selection tools">
+    <div
+      className="selectionBar"
+      role="group"
+      aria-label={tr("Selection tools")}
+    >
       <strong aria-live="polite">
         {visible.length}
-        <span> selected</span>
+        <span>{" " + tr("selected")}</span>
       </strong>
       <GroupPicker
         form={form}
@@ -602,15 +690,16 @@ export function useSelection(
       <div className="groupActions">
         <Button
           onClick={() => choose(all)}
-          title="Select everyone on stage"
+          title={tr("Select everyone on stage")}
           disabled={
-            selected.length === all.length && !selected.some((i) => form.wings?.[i])
+            selected.length === all.length &&
+            !selected.some((i) => form.wings?.[i])
           }
         >
-          All
+          {tr("All")}
         </Button>
         <Button onClick={() => choose([])} disabled={!selected.length}>
-          Clear
+          {tr("Clear")}
         </Button>
         {selected.length > 0 && (
           <FacingPicker form={form} ids={selected} disabled={!!drag} />
@@ -620,14 +709,16 @@ export function useSelection(
             disabled={!!drag}
             title={
               unpinned.length
-                ? "Lock selected positions"
-                : "Unlock selected positions"
+                ? tr("Lock selected positions")
+                : tr("Unlock selected positions")
             }
             onClick={() =>
-              edit((d, i) => setLocked(d.forms[i], selected, unpinned.length > 0))
+              edit((d, i) =>
+                setLocked(d.forms[i], selected, unpinned.length > 0),
+              )
             }
           >
-            {unpinned.length ? "Lock" : "Unlock"}
+            {unpinned.length ? tr("Lock") : tr("Unlock")}
           </Button>
         )}
         {selected.length > 0 && (
@@ -636,24 +727,24 @@ export function useSelection(
         {waiting.length > 0 && (
           <Button
             id="returnDancers"
-            title="Return waiting dancers to the stage"
+            title={tr("Return waiting dancers to the stage")}
             disabled={!!drag}
             onClick={() => edit((d, i) => setWing(d.forms[i], waiting, null))}
           >
-            Return
+            {tr("Return")}
           </Button>
         )}
         {selected.length === 1 && (
           <Button
             id="dancerTiming"
-            title="Set when this dancer moves"
+            title={tr("Set when this dancer moves")}
             disabled={!!drag}
             onClick={() => {
               exit();
               onTiming(selected[0]);
             }}
           >
-            Timing
+            {tr("Timing")}
           </Button>
         )}
         {selected.length >= 2 && (
@@ -661,36 +752,36 @@ export function useSelection(
         )}
         {free.length >= 2 && (
           <Button
-            title="Rotate, mirror and stretch"
-            aria-label="Transform: rotate, mirror and stretch"
+            title={tr("Rotate, mirror and stretch")}
+            aria-label={tr("Transform: rotate, mirror and stretch")}
             symbol="rotate-cw"
             onClick={() => {
               select(index);
               change(identity);
             }}
           >
-            <span>Transform</span>
+            <span>{tr("Transform")}</span>
           </Button>
         )}
         {free.length >= 3 && (
           <Button
             id="cycle"
-            title="Cycle positions in the order selected"
-            aria-label="Cycle positions"
+            title={tr("Cycle positions in the order selected")}
+            aria-label={tr("Cycle positions")}
             symbol="cycle-positions"
             onClick={() => {
               select(index);
               turn(0);
             }}
           >
-            <span>Cycle</span>
+            <span>{tr("Cycle")}</span>
           </Button>
         )}
         {!selected.length && (
-          <span className="selectHint">Tap dancers or drag a box</span>
+          <span className="selectHint">{tr("Tap dancers or drag a box")}</span>
         )}
         {free.length >= 2 &&
-          commands.map(([operation, symbol, text, label]) => {
+          commands().map(([operation, symbol, text, label]) => {
             if (
               (operation === "swap" && free.length !== 2) ||
               (operation.startsWith("space") && free.length < 3)
@@ -710,7 +801,7 @@ export function useSelection(
           })}
       </div>
       <Button className="primary" onClick={exit}>
-        Done
+        {tr("Done")}
       </Button>
     </div>
   ) : null;

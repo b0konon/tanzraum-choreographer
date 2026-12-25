@@ -1,3 +1,4 @@
+import { language, tr } from "./i18n";
 import { end, get, seek, set } from "./editor";
 import type { PlanItem, RehearsalPlan } from "./model";
 import { entry, showTime, timeProblem, type TimeEntry } from "./SongTime";
@@ -9,13 +10,13 @@ export function today(now = new Date()) {
 }
 
 export function dateLabel(date: string, now = today()) {
-  const label = new Date(date + "T00:00").toLocaleDateString([], {
+  const label = new Date(date + "T00:00").toLocaleDateString(language, {
     weekday: "short",
     month: "short",
     day: "numeric",
     ...(date.slice(0, 4) !== now.slice(0, 4) && { year: "numeric" }),
   });
-  return date === now ? `Today, ${label}` : label;
+  return date === now ? tr("Today, {0}", label) : label;
 }
 
 /** The next rehearsal comes first, and then the most recent past one. */
@@ -29,11 +30,11 @@ export function sortPlans(plans: RehearsalPlan[], now = today()) {
 }
 
 export function progressLabel(items: PlanItem[]) {
-  if (!items.length) return "No checklist";
+  if (!items.length) return tr("No checklist");
   const done = items.filter((item) => item.done).length;
   return done === items.length
-    ? `All ${done} done`
-    : `${done} of ${items.length} done`;
+    ? tr("All {0} done", done)
+    : tr("{0} of {1} done", done, items.length);
 }
 
 /** What can be played of an item, and why not if something can't. */
@@ -47,9 +48,9 @@ export function itemRange({ start, end: stop }: PlanItem, total: number) {
     jump,
     loop,
     note: !jump
-      ? "After the end of the timeline. Edit its times to play it."
+      ? tr("After the end of the timeline. Edit its times to play it.")
       : !loop
-        ? "Ends after the timeline. Edit its end to loop it."
+        ? tr("Ends after the timeline. Edit its end to loop it.")
         : null,
   };
 }
@@ -94,7 +95,11 @@ export type PlanDraft = {
 };
 
 let keys = 0;
-export const newItem = (): ItemDraft => ({ key: ++keys, text: "", done: false });
+export const newItem = (): ItemDraft => ({
+  key: ++keys,
+  text: "",
+  done: false,
+});
 
 export const newPlanDraft = (): PlanDraft => ({
   date: today(),
@@ -130,18 +135,19 @@ export function findPlanProblem(
   total: number,
 ): { input: string; text: string } | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("0000"))
-    return { input: "planDate", text: "Choose a date." };
-  if (!title.trim()) return { input: "planTitle", text: "Enter a title." };
+    return { input: "planDate", text: tr("Choose a date.") };
+  if (!title.trim()) return { input: "planTitle", text: tr("Enter a title.") };
   if (title.trim().length > 100)
-    return { input: "planTitle", text: "Use up to 100 characters." };
+    return { input: "planTitle", text: tr("Use up to 100 characters.") };
   if (notes.length > 3000)
-    return { input: "planNotes", text: "Use up to 3000 characters." };
+    return { input: "planNotes", text: tr("Use up to 3000 characters.") };
   for (const item of items) {
     if (blank(item)) continue;
     const input = "planItem" + item.key,
       text = item.text.trim();
-    if (!text) return { input, text: "Say what to work on." };
-    if (text.length > 300) return { input, text: "Use up to 300 characters." };
+    if (!text) return { input, text: tr("Say what to work on.") };
+    if (text.length > 300)
+      return { input, text: tr("Use up to 300 characters.") };
     if (!item.times) continue;
     const { start, end } = item.times;
     for (const [side, { value }, saved] of [
@@ -154,7 +160,10 @@ export function findPlanProblem(
     if (end.value - start.value < 0.1 - 1e-9)
       return {
         input: input + "End",
-        text: `The end has to be at least 0.1 s after the start at ${showTime(start.value)}.`,
+        text: tr(
+          "The end has to be at least 0.1 s after the start at {0}.",
+          showTime(start.value),
+        ),
       };
   }
   return null;
@@ -166,13 +175,11 @@ export const draftPlan = ({ items, ...plan }: PlanDraft) => ({
   title: plan.title.trim(),
   items: items
     .filter((item) => !blank(item))
-    .map(
-      ({ text, done, times }): PlanItem => ({
-        text: text.trim(),
-        done,
-        ...(times && { start: times.start.value, end: times.end.value }),
-      }),
-    ),
+    .map(({ text, done, times }): PlanItem => ({
+      text: text.trim(),
+      done,
+      ...(times && { start: times.start.value, end: times.end.value }),
+    })),
 });
 
 /** Creates the PDF of the current routine's plan. Its code loads on first use. */
@@ -186,5 +193,5 @@ export function pdfFailure(error: unknown) {
   // Browser errors have their own names and technical messages.
   return error instanceof Error && error.name === "Error" && error.message
     ? error.message
-    : "Could not create the PDF. Try again.";
+    : tr("Could not create the PDF. Try again.");
 }

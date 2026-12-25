@@ -1,16 +1,17 @@
+import { tr } from "./i18n";
 import type { CountMarker, Routine } from "./model";
 
 export function countError(input: Omit<CountMarker, "id">): string | null {
   if (!Number.isFinite(input?.time) || input.time < 0)
-    return "Enter a non-negative count time.";
+    return tr("Enter a non-negative count time.");
   const { count, note } = input;
   if (!Number.isInteger(count) || count < 1 || count > 8)
-    return "Choose a whole count from 1 to 8.";
+    return tr("Choose a whole count from 1 to 8.");
   if (
     note !== undefined &&
     (typeof note !== "string" || note.trim().length > 120)
   )
-    return "Enter a note of at most 120 characters.";
+    return tr("Enter a note of at most 120 characters.");
   return null;
 }
 

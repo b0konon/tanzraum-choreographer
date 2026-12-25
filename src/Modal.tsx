@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { open } from "./editor";
 import { Button } from "./shared";
@@ -6,7 +7,7 @@ export function close() {
 }
 export function Modal({
   title,
-  label = "Done",
+  label = tr("Done"),
   children,
   submit = close,
   wide = false,
@@ -41,7 +42,7 @@ export function Modal({
         <div className="heading">
           <span id="heading">{title}</span>
           <div className="space" />
-          <Button id="close" title="Close" symbol="x" onClick={close} />
+          <Button id="close" title={tr("Close")} symbol="x" onClick={close} />
         </div>
         <div id="fields">{children}</div>
         <button id="submit" className="primary" disabled={disabled}>

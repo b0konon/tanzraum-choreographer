@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import type { ComponentProps, CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { planBoundary, type BoundaryKind } from "./boundaries";
@@ -97,8 +98,8 @@ export function Handles({
   const spansOf = (i: number) => {
     const { duration, travel } = forms[i];
     return i < forms.length - 1
-      ? `${seconds(duration - travel)} hold, ${seconds(travel)} travel`
-      : `${seconds(duration)} hold`;
+      ? tr("{0} hold, {1} travel", seconds(duration - travel), seconds(travel))
+      : tr("{0} hold", seconds(duration));
   };
   const spans = spansOf(index),
     traded = next && !ripple && spansOf(index + 1);
@@ -120,13 +121,13 @@ export function Handles({
         data-index={index}
         title={
           kind === "end"
-            ? "Drag to change when this formation ends"
-            : "Drag to change when travel starts"
+            ? tr("Drag to change when this formation ends")
+            : tr("Drag to change when travel starts")
         }
         aria-label={
           kind === "end"
-            ? `When ${f.name} ends`
-            : `When travel to ${next.name} starts`
+            ? tr("When {0} ends", f.name)
+            : tr("When travel to {0} starts", next.name)
         }
         aria-valuemin={limit(kind, -1)}
         aria-valuemax={limit(kind, 1)}
@@ -138,13 +139,13 @@ export function Handles({
         style={{ left: lefts[kind] }}
         {...grip?.(kind, time)}
       >
-        {kind === "end" ? "End" : "Travel"}
+        {kind === "end" ? tr("End") : tr("Travel")}
       </button>
     );
   };
   const step = (way: -1 | 1) => {
     const i = index + way,
-      name = `Show handles for ${forms[i].name}`,
+      name = tr("Show handles for {0}", forms[i].name),
       [background, text] = palette[i % palette.length];
     return (
       <button
@@ -196,7 +197,8 @@ export function Handles({
           }}
         >
           <b>
-            {dragged === "end" ? "Ends" : "Travel starts"} {cueClock(at)}
+            {dragged === "end" ? tr("Ends") : tr("Travel starts")}{" "}
+            {cueClock(at)}
           </b>
           <span>{spans}</span>
           {dragged === "end" && traded && (
@@ -204,7 +206,7 @@ export function Handles({
               {next.name}: {traded}
             </span>
           )}
-          {snapped && <em>Snapped to playhead</em>}
+          {snapped && <em>{tr("Snapped to playhead")}</em>}
         </div>
       )}
     </div>

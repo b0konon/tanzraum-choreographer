@@ -1,3 +1,4 @@
+import { language, tr, quantity } from "./i18n";
 import {
   Fragment,
   useEffect,
@@ -58,53 +59,65 @@ type Choice<T> = {
   name: string;
   about: string;
 };
-const formats: Choice<ExportChoice["format"]>[] = [
+const formats = (): Choice<ExportChoice["format"]>[] => [
   {
     value: "project",
     symbol: "package",
-    name: "Tanzraum project",
-    about: "An editable copy to back up or open on another device.",
+    name: tr("Tanzraum project"),
+    about: tr("An editable copy to back up or open on another device."),
   },
   {
     value: "pdf",
     symbol: "file-text",
     name: "PDF",
-    about: "To print or read, not to edit. Only the Personal layout has step cues and counts.",
+    about: tr(
+      "To print or read, not to edit. Only the Personal layout has step cues and counts.",
+    ),
   },
   {
     value: "batch",
     symbol: "users-round",
-    name: "Personal PDFs (ZIP)",
-    about: "A cue sheet for each dancer you pick, with notes, step cues and counts.",
+    name: tr("Personal PDFs (ZIP)"),
+    about: tr(
+      "A cue sheet for each dancer you pick, with notes, step cues and counts.",
+    ),
   },
   {
     value: "png",
     symbol: "image",
-    name: "PNG image",
-    about: "The current formation with its times and note. No step cues or counts.",
+    name: tr("PNG image"),
+    about: tr(
+      "The current formation with its times and note. No step cues or counts.",
+    ),
   },
   {
     value: "video",
     symbol: "monitor-play",
     name: "Video",
-    about: "Formations in motion with marked counts. No step cues or rehearsal notes. Ends with the final formation.",
+    about: tr(
+      "Formations in motion with marked counts. No step cues or rehearsal notes. Ends with the final formation.",
+    ),
   },
 ];
-const layouts: Choice<PdfLayout>[] = [
+const layouts = (): Choice<PdfLayout>[] => [
   {
     value: "overview",
-    name: "Overview",
-    about: "Four formations on each page. No notes, step cues or counts.",
+    name: tr("Overview"),
+    about: tr("Four formations on each page. No notes, step cues or counts."),
   },
   {
     value: "detailed",
-    name: "Detailed",
-    about: "One formation on each page, with its notes. No step cues or counts.",
+    name: tr("Detailed"),
+    about: tr(
+      "One formation on each page, with its notes. No step cues or counts.",
+    ),
   },
   {
     value: "personal",
-    name: "Personal",
-    about: "A cue sheet for one dancer, with diagrams, travel, notes, their step cues and counts.",
+    name: tr("Personal"),
+    about: tr(
+      "A cue sheet for one dancer, with diagrams, travel, notes, their step cues and counts.",
+    ),
   },
 ];
 
@@ -118,8 +131,12 @@ export function cueSummary(data: Routine, focus: number) {
   // The last page also takes cues after the final formation.
   const count = personalCues(data, focus, 0, Infinity).length,
     { name } = data.dancers[focus];
-  if (!count) return `No step cues for ${name}.`;
-  return `Includes ${count} step cue${count > 1 ? "s" : ""} for ${name}, their groups or everyone.`;
+  if (!count) return tr("No step cues for {0}.", name);
+  return tr(
+    "Includes {0} for {1}, their groups or everyone.",
+    quantity(count, "step cue"),
+    name,
+  );
 }
 /** Null while a required choice is missing. */
 export function exportOptions(
@@ -204,7 +221,7 @@ export function ExportFields({
         legend="Format"
         name="exportFormat"
         value={format}
-        choices={formats}
+        choices={formats()}
         // Next to its format, so that it is seen without scrolling to the end.
         detail={
           format === "project"
@@ -212,7 +229,9 @@ export function ExportFields({
                 <MusicChoice
                   id="include"
                   name="Include original file"
-                  about="Without it, this backup has no music. Keep your own copy of the file."
+                  about={tr(
+                    "Without it, this backup has no music. Keep your own copy of the file.",
+                  )}
                   track={track}
                   checked={include}
                   onChange={(include) => onChange({ include })}
@@ -222,7 +241,7 @@ export function ExportFields({
                 <MusicChoice
                   id="videoMusic"
                   name="Include music"
-                  about="Without it, the video is silent."
+                  about={tr("Without it, the video is silent.")}
                   track={track}
                   checked={music}
                   onChange={(music) => onChange({ music })}
@@ -236,20 +255,24 @@ export function ExportFields({
           legend="Layout"
           name="exportLayout"
           value={layout}
-          choices={layouts}
+          choices={layouts()}
           onChange={(layout) => onChange({ layout })}
         />
       )}
       {format === "png" && (
         <p className="exportFormation">
-          Formation {index + 1} of {data.forms.length} ·{" "}
-          <b>{data.forms[index].name}</b>
+          {tr("Formation") + " "}
+          {index + 1}
+          {" " + tr("of") + " "}
+          {data.forms.length} · <b>{data.forms[index].name}</b>
         </p>
       )}
       {(personal || format === "png") && (
         <div className="exportDancer">
           <label htmlFor="exportDancer">
-            {personal ? "Cue sheet for" : "Highlight a dancer (optional)"}
+            {personal
+              ? tr("Cue sheet for")
+              : tr("Highlight a dancer (optional)")}
           </label>
           <select
             id="exportDancer"
@@ -260,7 +283,9 @@ export function ExportFields({
               onChange({ focus: value === "" ? null : Number(value) })
             }
           >
-            <option value="">{personal ? "Choose a dancer" : "No one"}</option>
+            <option value="">
+              {personal ? tr("Choose a dancer") : tr("No one")}
+            </option>
             {data.dancers.map((dancer, i) => (
               <option key={i} value={i}>
                 {dancer.name}
@@ -284,10 +309,10 @@ export function ExportFields({
             onChange={(e) => onChange({ paths: e.target.checked })}
           />
           {drawable
-            ? "Show paths to the next formation"
+            ? tr("Show paths to the next formation")
             : format === "png"
-              ? "No paths to show from this formation"
-              : "No paths to show in this routine"}
+              ? tr("No paths to show from this formation")
+              : tr("No paths to show in this routine")}
         </label>
       )}
       {/* Last, so that a long roster doesn't push other options out of view. */}
@@ -302,7 +327,13 @@ export function ExportFields({
   );
 }
 
-const kinds = { project: "file", pdf: "PDF", batch: "ZIP", png: "image", video: "video" };
+const kinds = {
+  project: "file",
+  pdf: "PDF",
+  batch: "ZIP",
+  png: "image",
+  video: "video",
+};
 export function exportStatus(
   choice: ExportChoice,
   size: number | null,
@@ -310,22 +341,39 @@ export function exportStatus(
   ready: boolean,
 ) {
   const { format, include } = choice,
-    kind = kinds[format];
-  if (!ready) return "Choose a dancer to create their cue sheet.";
+    kind =
+      language === "de"
+        ? {
+            project: "Datei",
+            png: "Bild",
+            video: "Video",
+            batch: "ZIP",
+            pdf: "PDF",
+          }[format]
+        : kinds[format];
+  if (!ready) return tr("Choose a dancer to create their cue sheet.");
   if (failed)
     return format === "project"
-      ? "Could not prepare file." + (include ? " Try without music." : "")
-      : `Could not create the ${kind}. If this keeps happening, close Tanzraum and open it again.`;
+      ? tr("Could not prepare file.") +
+          (include ? " " + tr("Try without music.") : "")
+      : tr(
+          "Could not create the {0}. If this keeps happening, close Tanzraum and open it again.",
+          kind,
+        );
   if (size === null)
-    return format === "project" ? "Preparing file…" : `Creating ${kind}…`;
+    return format === "project"
+      ? tr("Preparing file…")
+      : tr("Creating {0}…", kind);
   return (
     (format !== "project"
-      ? "Music is never included."
+      ? tr("Music is never included.")
       : include
-        ? "Includes the entire original file. Share only if you have permission."
-        : "Choreography only. Music is excluded.") +
+        ? tr(
+            "Includes the entire original file. Share only if you have permission.",
+          )
+        : tr("Choreography only. Music is excluded.")) +
     " · " +
-    Math.ceil(size / 1024).toLocaleString() +
+    Math.ceil(size / 1024).toLocaleString(language) +
     " KB"
   );
 }
@@ -412,9 +460,13 @@ export function Export() {
     error = done && "error" in done ? done.error : "";
   return (
     <Modal
-      title="Export project"
+      title={tr("Export project")}
       label={
-        onRequest && !job ? (filming ? "Create video" : "Create ZIP") : "Download"
+        onRequest && !job
+          ? filming
+            ? tr("Create video")
+            : tr("Create ZIP")
+          : tr("Download")
       }
       disabled={onRequest && !job ? !wanted || !supported : !file}
       submit={() => {
@@ -467,7 +519,7 @@ export function Export() {
             symbol="rotate-cw"
             onClick={() => (onRequest ? create() : retry((n) => n + 1))}
           >
-            Try again
+            {tr("Try again")}
           </Button>
         )}
         {file && navigator.canShare?.({ files: [file] }) && (
@@ -480,11 +532,11 @@ export function Export() {
                 close();
               } catch (err) {
                 if (!(err instanceof DOMException && err.name === "AbortError"))
-                  alert("Download the file to share it.");
+                  alert(tr("Download the file to share it."));
               }
             }}
           >
-            Share file
+            {tr("Share file")}
           </Button>
         )}
       </div>

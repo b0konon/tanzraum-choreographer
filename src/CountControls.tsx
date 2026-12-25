@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { deleteCount, saveCount } from "./countActions";
@@ -50,7 +51,12 @@ export function newCountDraft(): CountDraft {
   };
 }
 
-const editDraft = ({ id, time, count, note = "" }: CountMarker): CountDraft => ({
+const editDraft = ({
+  id,
+  time,
+  count,
+  note = "",
+}: CountMarker): CountDraft => ({
   id,
   time: entry(time),
   count,
@@ -82,10 +88,13 @@ export function findCountProblem(
   if (counts.some((marker) => marker !== previous && marker.time === value))
     return {
       field: "time",
-      text: `There is already a count at ${showTime(value)}. Choose another time.`,
+      text: tr(
+        "There is already a count at {0}. Choose another time.",
+        showTime(value),
+      ),
     };
   if (note.trim().length > 120)
-    return { field: "note", text: "Use up to 120 characters." };
+    return { field: "note", text: tr("Use up to 120 characters.") };
   return null;
 }
 
@@ -111,25 +120,31 @@ export function CountList({
       <div className="markerAdd">
         <Button id="tapCounts" symbol="music-2" onClick={onTap}>
           <span>
-            <b>Tap along</b>
-            <em>While the song plays</em>
+            <b>{tr("Tap along")}</b>
+            <em>{tr("While the song plays")}</em>
           </span>
         </Button>
         <Button id="addCount" symbol="plus" onClick={onNew}>
           <span>
-            <b>Add count {nextCount(data, time)}</b>
-            <em>At playhead, {fineClock(time)}</em>
+            <b>
+              {tr("Add count") + " "}
+              {nextCount(data, time)}
+            </b>
+            <em>
+              {tr("At playhead,") + " "}
+              {fineClock(time)}
+            </em>
           </span>
         </Button>
       </div>
       {data.counts?.length ? (
-        <ol className="markerList countList" aria-label="Counts by time">
+        <ol className="markerList countList" aria-label={tr("Counts by time")}>
           {data.counts.map((marker) => {
             const { id, time, count, note } = marker;
             const lost = time > total,
               // Tells apart the many counts with the same number.
               at = fineClock(time, 2),
-              label = `count ${count}, ${at}`;
+              label = tr("count {0}, {1}", count, at);
             return (
               <li key={id}>
                 <Button
@@ -137,8 +152,8 @@ export function CountList({
                   className="markerJump"
                   title={
                     lost
-                      ? "After the end of the timeline"
-                      : `Go to ${at}`
+                      ? tr("After the end of the timeline")
+                      : tr("Go to {0}", at)
                   }
                   aria-disabled={lost}
                   aria-current={marker === current ? "true" : undefined}
@@ -154,27 +169,32 @@ export function CountList({
                   </i>
                   <span>
                     <b>
-                      <span className="srOnly">Count {count}, </span>
+                      <span className="srOnly">
+                        {tr("Count") + " "}
+                        {count},{" "}
+                      </span>
                       {at}
                     </b>
                     {note && <em>{note}</em>}
                     {lost && (
                       <em className="warn">
-                        After the end of the timeline. Edit its time to use it.
+                        {tr(
+                          "After the end of the timeline. Edit its time to use it.",
+                        )}
                       </em>
                     )}
                   </span>
                 </Button>
                 <Button
                   id={"edit-count-" + id}
-                  title="Edit count"
-                  aria-label={`Edit ${label}`}
+                  title={tr("Edit count")}
+                  aria-label={tr("Edit {0}", label)}
                   symbol="pencil"
                   onClick={() => onEdit(marker)}
                 />
                 <Button
-                  title="Delete count"
-                  aria-label={`Delete ${label}`}
+                  title={tr("Delete count")}
+                  aria-label={tr("Delete {0}", label)}
                   symbol="trash-2"
                   onClick={() => onDelete(marker)}
                 />
@@ -184,8 +204,9 @@ export function CountList({
         </ol>
       ) : (
         <p className="hint">
-          Counts put the numbers 1 to 8 on the timeline, exactly where you set
-          them. Tap them while the song plays, or add them one at a time.
+          {tr(
+            "Counts put the numbers 1 to 8 on the timeline, exactly where you set them. Tap them while the song plays, or add them one at a time.",
+          )}
         </p>
       )}
     </>
@@ -235,7 +256,9 @@ export function CountForm({
     });
     if (error) return refuse(error);
     onSaved(
-      id ?? get().data.counts?.find((marker) => !known.has(marker.id))?.id ?? "",
+      id ??
+        get().data.counts?.find((marker) => !known.has(marker.id))?.id ??
+        "",
     );
   }
   return (
@@ -251,7 +274,7 @@ export function CountForm({
     >
       <div>
         <CountChoice
-          legend="Count"
+          legend={tr("Count")}
           name="count"
           value={draft.count}
           onChange={(count) => update({ ...draft, count, picked: true })}
@@ -259,25 +282,25 @@ export function CountForm({
         {!draft.picked && (
           <p className="hint">
             {data.counts?.some(({ time }) => time < draft.time.value)
-              ? "Suggested to follow the count before it."
-              : "Suggested, since no count comes before it."}
+              ? tr("Suggested to follow the count before it.")
+              : tr("Suggested, since no count comes before it.")}
           </p>
         )}
       </div>
       <div>
         <SongTimeField
           id={inputs.time}
-          label="Time"
+          label={tr("Time")}
           value={draft.time}
           problem={problem?.field === "time" ? problem.text : undefined}
           onChange={(time) => update(retime(draft, time, data))}
         />
         <p className="hint">
-          Type seconds like 83.4, or minutes and seconds like 1:23.4.
+          {tr("Type seconds like 83.4, or minutes and seconds like 1:23.4.")}
         </p>
       </div>
       <div>
-        <label htmlFor={inputs.note}>Note (optional)</label>
+        <label htmlFor={inputs.note}>{tr("Note (optional)")}</label>
         <input
           id={inputs.note}
           maxLength={120}
@@ -303,7 +326,7 @@ export function CountForm({
       )}
       <div className="markerActions">
         <button id="saveCount" className="primary">
-          {draft.id ? "Save changes" : "Add count"}
+          {draft.id ? tr("Save changes") : tr("Add count")}
         </button>
       </div>
     </form>
@@ -353,14 +376,16 @@ function CountDialog() {
   function keepTaps() {
     if (!taps?.length) return false;
     set({ playing: false });
-    warn("Save or discard your taps first.");
+    warn(tr("Save or discard your taps first."));
     document.getElementById("saveTaps")?.focus();
     return true;
   }
   function cancel() {
     if (keepTaps()) return;
     set({ playing: false });
-    back(taps ? "tapCounts" : draft?.id ? "edit-count-" + draft.id : "addCount");
+    back(
+      taps ? "tapCounts" : draft?.id ? "edit-count-" + draft.id : "addCount",
+    );
   }
   const close = () => {
     if (!keepTaps()) dialog.current?.close();
@@ -401,26 +426,26 @@ function CountDialog() {
         {(draft || taps) && (
           <Button
             id="countBack"
-            title="Back to the list"
-            aria-label="Back to the list"
+            title={tr("Back to the list")}
+            aria-label={tr("Back to the list")}
             symbol="chevron-left"
             onClick={cancel}
           />
         )}
         <span id="countHeading">
           {taps
-            ? "Tap along"
+            ? tr("Tap along")
             : !draft
-              ? "Counts"
+              ? tr("Counts")
               : draft.id
-                ? "Edit count"
-                : "New count"}
+                ? tr("Edit count")
+                : tr("New count")}
         </span>
         <div className="space" />
         <Button
           id="closeCounts"
-          title="Close"
-          aria-label="Close"
+          title={tr("Close")}
+          aria-label={tr("Close")}
           symbol="x"
           onClick={close}
         />
@@ -436,19 +461,22 @@ function CountDialog() {
           }}
           onSaved={(n) =>
             back("tapCounts", {
-              text: `Saved ${n} count${n === 1 ? "" : "s"}.`,
+              text: tr("Saved {0}.", quantity(n, "count")),
               undo: true,
             })
           }
           onDiscard={() => {
             set({ playing: false });
-            back("tapCounts", taps.length ? { text: "Taps discarded." } : null);
+            back(
+              "tapCounts",
+              taps.length ? { text: tr("Taps discarded.") } : null,
+            );
           }}
         />
       ) : draft ? (
         <CountForm
           initial={draft}
-          onSaved={(id) => back("count-" + id, { text: "Saved." })}
+          onSaved={(id) => back("count-" + id, { text: tr("Saved.") })}
         />
       ) : (
         <CountList
@@ -469,7 +497,7 @@ function CountDialog() {
           }}
           onDelete={(marker) => {
             deleteCount(marker.id);
-            back("undoCount", { text: "Count deleted.", undo: true });
+            back("undoCount", { text: tr("Count deleted."), undo: true });
           }}
           onDone={close}
         />
@@ -482,10 +510,10 @@ function CountDialog() {
             symbol="undo-2"
             onClick={() => {
               historyStep();
-              back("addCount", { text: "Undone." });
+              back("addCount", { text: tr("Undone.") });
             }}
           >
-            Undo
+            {tr("Undo")}
           </Button>
         )}
       </div>
@@ -501,14 +529,14 @@ export function CountControls() {
     <>
       <Button
         id="counts"
-        title="Counts"
-        aria-label={"Counts" + (count ? `, ${count}` : "")}
+        title={tr("Counts")}
+        aria-label={tr("Counts") + (count ? `, ${count}` : "")}
         aria-haspopup="dialog"
         aria-expanded={open}
         symbol="list-ordered"
         onClick={() => showCounts(true)}
       >
-        <span>Counts</span>
+        <span>{tr("Counts")}</span>
       </Button>
       {open && <CountDialog />}
     </>
