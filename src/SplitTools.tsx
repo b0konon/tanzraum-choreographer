@@ -15,7 +15,7 @@ export function splitAtPlayhead() {
   edit((d, i) => splitFormation(d, i, time), "playhead");
 }
 
-export function SplitButton() {
+export function SplitButton({ onSplit }: { onSplit?: () => void } = {}) {
   const reason = useReason();
   const [asked, ask] = useState(0);
   useEffect(() => {
@@ -36,6 +36,7 @@ export function SplitButton() {
           if (reason !== undefined) ask(asked + 1);
           else {
             ask(0);
+            onSplit?.();
             splitAtPlayhead();
           }
         }}

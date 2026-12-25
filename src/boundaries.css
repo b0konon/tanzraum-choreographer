@@ -219,7 +219,7 @@
 @media (min-width: 761px) and (max-width: 1240px) and (min-height: 511px) {
   footer .transport {
     display: grid;
-    grid-template: 54px 34px / 1fr auto 1fr;
+    grid-template: 54px 34px / minmax(280px, 1fr) auto 1fr;
     height: auto;
   }
   footer .transport .controls {
@@ -253,6 +253,12 @@
   }
   .expanded footer .transport {
     grid-template-rows: 60px;
+  }
+}
+/* Allow for the sections label beside the music button. */
+@media (min-width: 951px) and (max-width: 1240px) and (min-height: 511px) {
+  footer .transport {
+    grid-template-columns: minmax(370px, 1fr) auto 1fr;
   }
 }
 @media (max-width: 760px) {

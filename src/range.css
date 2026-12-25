@@ -46,35 +46,6 @@
     display: flex;
   }
 }
-@media (max-width: 760px) {
-  aside .addbox {
-    grid-auto-flow: column;
-    gap: 5px;
-  }
-  .rangeOpen i {
-    display: none;
-  }
-  #range {
-    flex-direction: column;
-    gap: 4px;
-    width: 52px;
-    height: 78px;
-    padding: 0;
-    font-size: 11px;
-    line-height: 1.2;
-    white-space: normal;
-  }
-  #range small {
-    position: absolute;
-    top: 3px;
-    right: 3px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 3px;
-    font-size: 10px;
-  }
-}
-
 /* Two buttons share a row here to leave room for the formation list. */
 @media (min-width: 761px) and (max-height: 820px) {
   aside .addbox {
@@ -150,6 +121,7 @@
 }
 .rangeSegments button {
   flex: 1;
+  min-width: 0;
 }
 .rangeSegments [aria-pressed="true"] {
   color: var(--accent);
@@ -184,8 +156,6 @@
   border-radius: 9px;
   font: inherit;
   font-size: 16px;
-  color: inherit;
-  background: var(--surface);
   text-overflow: ellipsis;
 }
 .rangeChoose > .rangeList {
@@ -353,6 +323,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+.rangeSegments button,
+.rangeActions button {
+  padding-inline: 6px;
+  white-space: normal;
 }
 .rangeActions button:not(.primary) {
   border: 1px solid var(--edge);

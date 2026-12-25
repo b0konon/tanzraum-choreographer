@@ -354,7 +354,9 @@
   }
 }
 @media (max-width: 420px) {
-  .planBasics {
+  /* Side by side, the times would be cut off. */
+  .planBasics,
+  .planItems .markerTimes {
     grid-template-columns: minmax(0, 1fr);
   }
   /* The file button gets its own row. */

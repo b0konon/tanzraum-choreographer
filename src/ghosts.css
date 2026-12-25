@@ -147,12 +147,3 @@
     width: 27px;
   }
 }
-/* Make room for the extra control beside the rehearsal note. */
-@media (max-width: 350px) {
-  #dimensions svg {
-    display: none;
-  }
-  .stageInfo #notes {
-    min-width: 40px;
-  }
-}

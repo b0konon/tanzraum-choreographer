@@ -163,6 +163,7 @@ dialog.wingPicker {
   padding: 0 4px;
   background: var(--soft);
   font-size: 13px;
+  white-space: normal;
 }
 .wingPicker .places button[aria-pressed="true"] {
   color: white;

@@ -817,17 +817,20 @@ export function Dialogs({ findings }: { findings: Report }) {
           >
             {tr("Create alternative cast")}
           </Button>
+          <div className="roster">
+            {data.dancers.map((d, i) => (
+              <Button
+                key={i}
+                id={"d" + i}
+                symbol="pencil"
+                onClick={() => open(i)}
+              >
+                <i style={{ backgroundColor: d.color }} />
+                <span>{d.name}</span>
+              </Button>
+            ))}
+          </div>
           <CrewManager />
-          {data.dancers.map((d, i) => (
-            <Button
-              key={i}
-              id={"d" + i}
-              symbol="pencil"
-              onClick={() => open(i)}
-            >
-              {d.name}
-            </Button>
-          ))}
         </Modal>
       );
     case "castVariation":

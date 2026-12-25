@@ -29,6 +29,7 @@ import {
   type Field,
 } from "./obstacleEditing";
 import { ObstacleLayer } from "./ObstacleLayer";
+import { lostOwnCapture } from "./pointers";
 import { Button, Icon, type SymbolName } from "./shared";
 import { BackdropImage } from "./StageBackdrop";
 import "./obstacle-editor.css";
@@ -455,11 +456,17 @@ export function ObstacleDialog({
     if (drag.moved) update(drag.next);
     gesture(null);
   }
+  // Another finger coming and going leaves the drag alone.
+  function cancel(e: PointerEvent) {
+    if (drag?.pointer === e.pointerId) gesture(null);
+  }
   const pointers = {
     onPointerMove: track,
     onPointerUp: drop,
-    onPointerCancel: () => gesture(null),
-    onLostPointerCapture: () => gesture(null),
+    onPointerCancel: cancel,
+    onLostPointerCapture: (e: PointerEvent) => {
+      if (lostOwnCapture(e)) cancel(e);
+    },
   };
   function keys(e: KeyboardEvent, o: Obstacle) {
     if (drag) return;

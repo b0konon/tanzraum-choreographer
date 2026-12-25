@@ -1,4 +1,6 @@
 export const icons = {
+  "eye-off": '<path d="M3 3l18 18M9 5.5Q16 3 22 12l-3 4M5 8l-3 4q6 9 14 6M10 10a3 3 0 0 0 4 4"/>',
+  "s-curve": '<path d="M17 4H9a4 4 0 0 0 0 8h6a4 4 0 0 1 0 8H7"/><circle cx="19" cy="4" r="2"/><circle cx="5" cy="20" r="2"/>',
   shapes:
     '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1z" />\n  <rect x="3" y="14" width="7" height="7" rx="1" />\n  <circle cx="17.5" cy="17.5" r="3.5" />',
   ban: '<circle cx="12" cy="12" r="10" />\n  <path d="m4.9 4.9 14.2 14.2" />',

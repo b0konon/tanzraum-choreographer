@@ -83,7 +83,10 @@
 }
 .pathPick select {
   /* Smaller text makes iOS Safari zoom when the picker opens. */
-  font: 600 16px Inter, system-ui, sans-serif;
+  font:
+    600 16px Inter,
+    system-ui,
+    sans-serif;
   color: inherit;
   background: var(--soft);
   border: 1px solid var(--edge);
@@ -112,7 +115,7 @@
   color: var(--accent);
   background: var(--soft);
 }
-#straighten svg {
+.pathBar > button svg {
   display: none;
 }
 #paths {
@@ -123,8 +126,8 @@
     display: none;
   }
 }
-/* Phones: the picker and buttons share the first row, the status sits below. */
-@media (max-width: 540px) {
+/* Narrow stages: the picker and buttons share the first row, the status sits below. */
+@media (max-width: 930px) {
   .pathBar {
     flex-wrap: wrap;
     gap: 2px 4px;
@@ -151,12 +154,23 @@
     order: 1;
     flex: 0 0 100%;
     min-height: 22px;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    white-space: pre-wrap;
+    line-height: 1.5;
   }
   .tools:has(.pathBar) {
     min-height: 70px;
+  }
+}
+
+@media (max-width: 510px) {
+  .pathBar button svg {
+    display: block;
+  }
+  .pathBar > button span {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .pathPick::before {
+    display: none;
   }
 }

@@ -30,6 +30,7 @@ import { CountLayer } from "./CountLayer";
 import { CueLayer } from "./CueLayer";
 import { MarkerLayer } from "./MarkerLayer";
 import type { Formation, Routine } from "./model";
+import { lostOwnCapture } from "./pointers";
 import { Button, type SymbolName } from "./shared";
 import {
   clampView,
@@ -706,7 +707,7 @@ type Gesture = {
 };
 type Contact = { x: number; y: number };
 
-function usePointers(timeline: Timeline) {
+export function usePointers(timeline: Timeline) {
   const { current, move, dragging, drafting, pick, adjust, commit, cancel } =
     timeline;
   const contacts = useRef(new Map<number, Contact>()),
@@ -902,7 +903,9 @@ function usePointers(timeline: Timeline) {
     onPointerMove,
     onPointerUp: (e: PointerEvent) => release(e, false),
     onPointerCancel: (e: PointerEvent) => release(e, true),
-    onLostPointerCapture: (e: PointerEvent) => release(e, true),
+    onLostPointerCapture: (e: PointerEvent) => {
+      if (lostOwnCapture(e)) release(e, true);
+    },
   };
 }
 

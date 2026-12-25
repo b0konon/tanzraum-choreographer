@@ -26,6 +26,13 @@
     clip-path: inset(50%);
   }
 }
+@media (max-width: 540px) {
+  /* The longer German labels would push Done onto a row of its own. */
+  :lang(de) .selectionBar strong > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
 @media (min-width: 541px) and (max-width: 720px) and (max-height: 510px) {
   .selectionBar:has(#cycle) :is(#groups, .groupActions > button:has(> svg)) {
     min-width: 34px;

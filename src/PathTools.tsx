@@ -183,8 +183,8 @@ export function PathBar({
     if (next && staysOff(form, next, i)) return " " + tr("(offstage)");
     const curve = controls?.[i];
     const notes = [
-      curve && (isCubic(curve) ? tr("S-curve") : "curved"),
-      timings?.[i] && "timed",
+      curve && (isCubic(curve) ? tr("S-curve") : tr("curved")),
+      timings?.[i] && tr("timed"),
     ];
     const text = notes.filter(Boolean).join(", ");
     return text && ` (${text})`;
@@ -218,6 +218,8 @@ export function PathBar({
       <span className="pathStatus">{status}</span>
       <Button
         id="sCurve"
+        symbol="s-curve"
+        aria-label={tr("S-curve")}
         className={double ? "active" : ""}
         title={
           double
@@ -228,7 +230,7 @@ export function PathBar({
         disabled={!curvable}
         onClick={onSCurve}
       >
-        {tr("S-curve")}
+        <span>{tr("S-curve")}</span>
       </Button>
       <Button
         id="straighten"
@@ -240,15 +242,23 @@ export function PathBar({
       >
         <span>{tr("Straighten")}</span>
       </Button>
-      <Button id="hidePaths" title={tr("Hide paths")} onClick={onHide}>
-        {tr("Hide")}
+      <Button
+        id="hidePaths"
+        symbol="eye-off"
+        aria-label={tr("Hide paths")}
+        title={tr("Hide paths")}
+        onClick={onHide}
+      >
+        <span>{tr("Hide")}</span>
       </Button>
       <Button
         className="primary"
         title={tr("Keep paths visible and return to editing")}
+        symbol="check"
+        aria-label={tr("Done")}
         onClick={onDone}
       >
-        {tr("Done")}
+        <span>{tr("Done")}</span>
       </Button>
     </div>
   );
@@ -456,7 +466,10 @@ export function usePathTools({
             else release(e);
           }}
           onPointerCancel={release}
-          onLostPointerCapture={release}
+          onLostPointerCapture={(e) => {
+            // Grabbing the nearer handle takes the finger from this one.
+            if (draft?.pointer?.which === which) release(e);
+          }}
           onKeyDown={(e) => nudge(e, which)}
           // Holding a key makes one undo step.
           onKeyUp={(e) => {

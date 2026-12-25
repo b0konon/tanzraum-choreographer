@@ -100,8 +100,6 @@
   padding: 0 8px;
   border: 1px solid var(--input-edge);
   border-radius: 9px;
-  color: inherit;
-  background: var(--surface);
   /* Safari zooms in on fields with smaller text. */
   font: 16px Inter, system-ui, sans-serif;
   text-overflow: ellipsis;
@@ -132,35 +130,6 @@
 }
 #exportStatus.danger {
   color: var(--danger);
-}
-/* Only the options scroll on short screens. The file's status and Download
-   stay in view. */
-#modal:has(.exportChoices) {
-  max-height: 94dvh;
-  overflow: hidden;
-}
-#modal[open]:has(.exportChoices) {
-  display: flex;
-}
-#modal:has(.exportChoices) #form {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-#modal:has(.exportChoices) :is(.heading, #submit) {
-  flex: none;
-}
-/* The padding leaves room for focus outlines. */
-#fields:has(.exportChoices) {
-  /* Otherwise the result can't grow past its minimum height. */
-  grid-auto-rows: max-content;
-  min-height: 0;
-  margin: 7px -6px;
-  padding: 5px 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .exportResult {
   position: sticky;

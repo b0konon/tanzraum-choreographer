@@ -505,7 +505,7 @@ export function RangePanel({ initial }: { initial?: Partial<View> }) {
                 aria-describedby="rangeImpact"
                 onClick={() => copy(true)}
               >
-                {tr("Cut")}
+                {language === "de" ? "Ausschneiden" : "Cut"}
               </Button>
               <Button
                 id="rangeCopy"

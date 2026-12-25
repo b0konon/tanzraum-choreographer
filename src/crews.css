@@ -166,6 +166,7 @@
   flex: 1 1 auto;
   border: 1px solid var(--edge);
   font-size: 13px;
+  white-space: normal;
 }
 .crewActions .primary {
   border-color: transparent;

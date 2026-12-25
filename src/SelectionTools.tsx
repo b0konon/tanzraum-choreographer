@@ -6,6 +6,7 @@ import {
   type PointerEvent,
   type KeyboardEvent as KeyPress,
 } from "react";
+import { lostOwnCapture } from "./pointers";
 import { Button, Icon, type SymbolName } from "./shared";
 import { edit, open, select, set, clamp, useEditor } from "./editor";
 import {
@@ -902,7 +903,9 @@ export function useSelection(
       onPointerMove: move,
       onPointerUp: finish,
       onPointerCancel: cancel,
-      onLostPointerCapture: cancel,
+      onLostPointerCapture: (e: PointerEvent<HTMLDivElement>) => {
+        if (lostOwnCapture(e)) cancel(e);
+      },
     },
   };
 }

@@ -195,6 +195,12 @@
     display: none;
   }
 }
+@media (max-width: 420px) {
+  .tapTransport,
+  .tapSummary {
+    flex-wrap: wrap;
+  }
+}
 @media (max-width: 370px) {
   .countPicker > div {
     grid-template-columns: repeat(4, 1fr);

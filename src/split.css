@@ -44,23 +44,3 @@ aside .addbox {
   margin-top: 5px;
   text-align: center;
 }
-/* On phones only Split joins the formation strip. */
-@media (max-width: 760px) {
-  aside .addbox {
-    flex: none;
-    align-content: center;
-    padding: 8px 8px 8px 3px;
-  }
-  aside #duplicate,
-  #split i {
-    display: none;
-  }
-  #split {
-    flex-direction: column;
-    gap: 4px;
-    width: 52px;
-    height: 78px;
-    padding: 0;
-    font-size: 11px;
-  }
-}

@@ -35,6 +35,7 @@ dialog.ripplePicker {
   padding: 0 4px;
   background: var(--soft);
   font-size: 13px;
+  white-space: normal;
 }
 .rippleOrders :last-child {
   grid-column: 1 / -1;

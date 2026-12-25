@@ -7,8 +7,6 @@
   padding: 0 8px;
   border: 1px solid var(--input-edge);
   border-radius: 9px;
-  color: inherit;
-  background: var(--surface);
   /* Safari zooms in on fields with smaller text. */
   font: 16px Inter, system-ui, sans-serif;
   text-overflow: ellipsis;

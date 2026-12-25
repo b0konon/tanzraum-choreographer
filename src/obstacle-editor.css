@@ -34,19 +34,36 @@
   #dimensions svg {
     display: none;
   }
-  .stageInfo #notes {
-    min-width: 40px;
+}
+#quality b {
+  display: none;
+}
+.stageInfo #notes {
+  min-width: 44px;
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .ghostControl > span,
+  #snap span {
+    display: none;
+  }
+}
+@media (max-width: 420px), (min-width: 761px) and (max-width: 850px) {
+  #quality span {
+    display: none;
+  }
+  #quality b {
+    display: inline;
+  }
+  .stageInfo #quality {
+    padding-inline: 3px;
+    gap: 3px;
   }
 }
 @media (max-width: 374px) {
   main .stageInfo {
     gap: 1px;
   }
-  .stageInfo #quality svg {
-    display: none;
-  }
   .stageInfo :is(#obstacles, #snap) {
-    min-width: 34px;
     padding: 0;
   }
 }
@@ -200,10 +217,13 @@
 .obstacleAdd,
 .obstacleChoice {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .obstacleAdd button {
+  padding-inline: 8px;
+  gap: 7px;
+  white-space: normal;
   color: var(--accent);
   background: var(--soft);
 }
@@ -292,6 +312,16 @@
 }
 .obstacleFoot .primary {
   min-width: 96px;
+}
+@media (max-width: 374px) {
+  /* The message gets its own row instead of a sliver beside the buttons. */
+  .obstacleFoot {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .obstacleFoot p {
+    flex: 1 0 100%;
+  }
 }
 @media (max-width: 760px) {
   #obstacleDialog {

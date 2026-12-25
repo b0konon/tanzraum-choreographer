@@ -6,6 +6,7 @@
 .expanded #stageMenuOpen {
   display: flex;
 }
+#formationMenu[popover],
 #stageMenu {
   position: fixed;
   inset: 50px 14px auto auto;
@@ -19,9 +20,11 @@
   background: var(--surface);
   box-shadow: 0 12px 40px #24234030;
 }
+#formationMenu:popover-open,
 #stageMenu:popover-open {
   display: grid;
 }
+#formationMenu[popover] button,
 #stageMenu button {
   justify-content: flex-start;
   min-width: 180px;
@@ -83,9 +86,7 @@
   main aside {
     height: 72px;
   }
-  main aside .card,
-  aside .addbox #split,
-  aside .addbox #range {
+  main aside .card {
     height: 56px;
   }
   main aside .card svg {
@@ -137,6 +138,43 @@
     display: block;
   }
   :lang(de) #boundaryModes button span {
+    display: none;
+  }
+}
+
+#formationActions {
+  align-self: center;
+  margin-right: 8px;
+  min-width: 44px;
+}
+#formationMenu[popover] {
+  inset: auto 8px 90px auto;
+  max-height: calc(100dvh - 100px);
+  max-width: calc(100vw - 16px);
+}
+#formationMenu[popover]:not(:popover-open) {
+  display: none;
+}
+#formationMenu[popover] .split p {
+  position: static;
+}
+#formationMenu[popover] .split p span {
+  width: 100%;
+  max-width: 250px;
+}
+@media (max-height: 510px) {
+  #stage .label {
+    display: block;
+    font-size: 9px;
+    padding-block: 0;
+  }
+  #stage .back {
+    bottom: calc(100% + 3px);
+  }
+  #stage .front {
+    top: calc(100% + 17px);
+  }
+  #stage:has(.ghostLegend) .back {
     display: none;
   }
 }

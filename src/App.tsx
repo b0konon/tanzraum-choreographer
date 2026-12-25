@@ -158,6 +158,14 @@ function Header({ onRehearse, onPlans }: Opener & PlansOpener) {
     </header>
   );
 }
+function duplicateFormation() {
+  edit((d, i) => {
+    const copy = structuredClone(d.forms[i]);
+    copy.name += " " + tr("copy");
+    d.forms.splice(i + 1, 0, copy);
+  }, get().index + 1);
+}
+
 /** What the header and formation list offer, for where they are hidden. */
 function StageMenu() {
   const undo = useEditor((s) => s.past.length),
@@ -195,6 +203,16 @@ function StageMenu() {
         <Button id="addShort" symbol="plus" onClick={() => show("add")}>
           {tr("Add formation")}
         </Button>
+        <Button
+          id="duplicateShort"
+          symbol="copy"
+          onClick={() => {
+            menu.current?.hidePopover();
+            duplicateFormation();
+          }}
+        >
+          {tr("Duplicate formation")}
+        </Button>
         {/* These leave the menu open to step several times. */}
         <Button
           id="undoShort"
@@ -228,6 +246,21 @@ function Sidebar({ onRange }: RangeOpener) {
     index = useEditor((s) => s.index);
   const selected = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const media = matchMedia("(max-width: 760px) and (min-height: 511px)");
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const dismiss = () => {
+    if (!compact) return;
+    actions.current?.hidePopover();
+    trigger.current?.focus();
+  };
   useEffect(() => {
     selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [index, data]);
@@ -278,22 +311,42 @@ function Sidebar({ onRange }: RangeOpener) {
           </Button>
         ))}
       </div>
-      <div className="addbox">
+      {compact && (
+        <Button
+          id="formationActions"
+          ref={trigger}
+          title={tr("Formation actions")}
+          aria-label={tr("Formation actions")}
+          symbol="ellipsis"
+          popoverTarget="formationMenu"
+        />
+      )}
+      <div
+        className="addbox"
+        id="formationMenu"
+        ref={actions}
+        role="group"
+        aria-label={tr("Formation actions")}
+        popover={compact ? "auto" : undefined}
+      >
         <Button
           id="duplicate"
           symbol="copy"
-          onClick={() =>
-            edit((d, i) => {
-              const copy = structuredClone(d.forms[i]);
-              copy.name += " " + tr("copy");
-              d.forms.splice(i + 1, 0, copy);
-            }, index + 1)
-          }
+          onClick={() => {
+            dismiss();
+            duplicateFormation();
+          }}
         >
           {tr("Duplicate formation")}
         </Button>
-        <SplitButton />
-        <RangeButton id="range" onOpen={onRange} />
+        <SplitButton onSplit={dismiss} />
+        <RangeButton
+          id="range"
+          onOpen={(from) => {
+            dismiss();
+            onRange(trigger.current ?? from);
+          }}
+        />
       </div>
     </aside>
   );
@@ -630,11 +683,17 @@ function Stage({
           <Button
             id="quality"
             title={tr("Check choreography")}
+            aria-label={
+              count ? quantity(count, "warning") : tr("Check routine")
+            }
             symbol={count ? "triangle-alert" : "circle-check"}
             className={count ? "warn" : ""}
             onClick={() => open("quality")}
           >
-            {count ? quantity(count, "warning") : tr("Check routine")}
+            <span>
+              {count ? quantity(count, "warning") : tr("Check routine")}
+            </span>
+            {count > 0 && <b>{count}</b>}
           </Button>
         </div>
       </section>

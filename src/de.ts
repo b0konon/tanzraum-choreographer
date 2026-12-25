@@ -1,4 +1,7 @@
 export const de = {
+  "Formation actions": "Formationsaktionen",
+  curved: "gebogen",
+  timed: "mit Zeitvorgabe",
   "Use arrow keys to move by one grid line.": "Mit den Pfeiltasten zur nächsten Rasterlinie bewegen.",
   "Use arrow keys to move. Hold Shift for fine adjustments.": "Mit Pfeiltasten bewegen. Für kleine Schritte die Umschalttaste halten.",
   "Dancers are moving": "Die Tänzer bewegen sich",

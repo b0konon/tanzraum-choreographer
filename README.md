@@ -135,9 +135,11 @@ Each drag takes one undo step and leaves the playhead at the same time. Escape o
 
 With a keyboard, Tab from the playhead to a handle. Enter on a numbered button moves the handles and takes you to **End**. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. The End key moves Travel to the formation's end, and with **Shift later** off it moves End as late as possible. Keys don't snap to the playhead.
 
+On phones, tap **…** beside the formation strip for **Duplicate formation**, **Split at playhead** and **Copy & paste range**. When the strip is hidden, the stage menu also offers **Duplicate formation**.
+
 ### Split a formation
 
-Position the playhead during a hold and choose **Split at playhead** below the formation list, or **Split** beside it on phones. In the expanded stage or on a phone held sideways, use the pencil menu. Save any pending dialog edits first. Splitting pauses playback. If you changed the fields, confirm that you want to discard those changes or cancel and save them first.
+Position the playhead during a hold and choose **Split at playhead** below the formation list, or in the **…** menu on phones. In the expanded stage or on a phone held sideways, use the pencil menu. Save any pending dialog edits first. Splitting pauses playback. If you changed the fields, confirm that you want to discard those changes or cancel and save them first.
 
 You can split through the instant travel starts, or anywhere in the final formation, provided each part lasts at least 0.1 seconds. Tap a dimmed Split button for the reason it is unavailable.
 
@@ -145,7 +147,7 @@ The first part keeps the note and holds still. The second begins at the playhead
 
 ### Copy, cut and paste a range
 
-Reuse a whole passage, such as a chorus, elsewhere in the same project. Tap **Copy & paste range** below the formation list, or **Copy range** beside it on phones. In the expanded stage or on a phone held sideways, use the icon with a bracket and three lines above the stage. Opening it pauses playback.
+Reuse a whole passage, such as a chorus, elsewhere in the same project. Tap **Copy & paste range** below the formation list, or in the **…** menu on phones. In the expanded stage or on a phone held sideways, use the icon with a bracket and three lines above the stage. Opening it pauses playback.
 
 1. Tap the first formation, then the last. Everything in between is included. Tap again to start over, or use the **From** and **To** menus. The dialog shows how many formations you chose and how long they last.
 2. Tap **Copy**, or **Cut** to take them out of the routine. A routine needs at least one formation, so you can't cut all of them.
