@@ -45,8 +45,9 @@ export function holdUpdates() {
 }
 
 const pointers = new Set<number>();
+export const touching = () => pointers.size > 0;
 /** Whether the layout can move without disturbing a drag or a run-through. */
-export const calm = () => !pointers.size && !editor().playing;
+export const calm = () => !touching() && !editor().playing;
 
 export const dismissUpdate = () => set({ dismissed: true, problem: null });
 

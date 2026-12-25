@@ -14,11 +14,11 @@ aside .addbox {
 #split i {
   font-style: normal;
 }
-#split[aria-disabled="true"] {
+.split button[aria-disabled="true"] {
   color: color-mix(in srgb, var(--ink) 45%, transparent);
   cursor: default;
 }
-#split[aria-disabled="true"]:hover {
+.split button[aria-disabled="true"]:hover {
   background: none;
 }
 .split p {

@@ -1,5 +1,6 @@
 import { tr } from "./i18n";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { decode, identify, toWav, withType } from "./audioFile";
 import {
   get,
   set,
@@ -9,12 +10,13 @@ import {
   clock,
   fineClock,
   open,
-  changeTrack,
 } from "./editor";
 import { CountControls } from "./CountControls";
 import { CueControls } from "./CueControls";
 import { LoopControls } from "./LoopControls";
 import { MarkerControls } from "./MarkerControls";
+import { ImportStatus } from "./ImportStatus";
+import { importMusic } from "./musicImport";
 import { runPlayback, togglePlay } from "./rehearsal";
 import { Button } from "./shared";
 import { buildPeaks } from "./timeline";
@@ -25,12 +27,6 @@ import {
   ZoomControls,
 } from "./TimelineView";
 const audio = new Audio();
-function mediaSource(track: File) {
-  return /\.webm$/i.test(track.name) &&
-    !/^(audio|video)\/webm/i.test(track.type)
-    ? track.slice(0, track.size, "audio/webm")
-    : track;
-}
 export { togglePlay };
 /**
  * Safari only lets a tap start sound. Call this in the tap that begins a
@@ -46,35 +42,64 @@ export function usePlayback() {
   const playing = useEditor((s) => s.playing),
     speed = useEditor((s) => s.speed),
     track = useEditor((s) => s.track);
+  // Playback picks up again after each new source.
+  const [loads, loaded] = useState(0);
   useEffect(() => {
     set({ duration: 0, peaks: [] });
     if (!track) return;
-    let live = true;
-    const source = mediaSource(track);
+    const file = track;
+    let live = true,
+      converted = false,
+      url = "";
+    function load(source: Blob) {
+      URL.revokeObjectURL(url);
+      audio.src = url = URL.createObjectURL(source);
+      loaded((n) => n + 1);
+    }
+    /** Plays the decoded sound where the original can't be played well. */
+    async function convert() {
+      converted = true;
+      const wav = toWav(await decode(file, 2, 44100));
+      if (live) load(wav);
+    }
     audio.ondurationchange = () => {
       if (Number.isFinite(audio.duration)) set({ duration: audio.duration });
     };
-    audio.onerror = () => {
+    const fail = () => {
+      if (!live) return;
       set({ playing: false });
       alert(tr("Cannot play this track on this device. Try another format."));
     };
-    audio.src = URL.createObjectURL(source);
-    async function decode() {
-      const buffer = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(
-        await source.arrayBuffer(),
-      );
+    audio.onerror = () => {
+      if (converted) return fail();
+      audio.removeAttribute("src");
+      convert().catch(fail);
+    };
+    async function prepare() {
+      const kind = await identify(file).catch(() => null);
+      if (!live) return;
+      load(withType(file, kind));
+      const buffer = await decode(file);
       if (!live) return;
       const peaks = buildPeaks(buffer.getChannelData(0), buffer.sampleRate);
       set({ peaks, duration: get().duration || buffer.duration });
+      // Without an index, browsers only guess the length and miss the right
+      // spot when seeking. Damaged files can claim a length they don't have.
+      if (
+        (kind === "mp3" || kind === "aac") &&
+        !converted &&
+        Math.abs(audio.duration - buffer.duration) > 0.5
+      )
+        await convert();
     }
-    decode().catch(() => {
+    prepare().catch(() => {
       /* Media playback may work even when waveform decoding fails. */
     });
     return () => {
       live = false;
       audio.onerror = audio.ondurationchange = null;
       audio.pause();
-      URL.revokeObjectURL(audio.src);
+      URL.revokeObjectURL(url);
       audio.removeAttribute("src");
       audio.load();
     };
@@ -85,7 +110,7 @@ export function usePlayback() {
   useEffect(() => {
     if (!playing) return;
     return runPlayback(audio);
-  }, [playing, track]);
+  }, [playing, track, loads]);
 }
 function CurrentTime() {
   const display = useEditor((s) => fineClock(s.time));
@@ -117,31 +142,16 @@ export function Transport() {
         <input
           id="audioFile"
           type="file"
-          accept="audio/*,audio/webm,video/webm,.webm"
+          // No accept filter. On iPads "audio/*" means movies, which leaves
+          // MP3 files greyed out. The import checks the content instead.
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (!file) return;
-            const probe = new Audio(),
-              url = URL.createObjectURL(mediaSource(file));
-            const previous = get().data;
-            probe.onloadedmetadata = () => {
-              URL.revokeObjectURL(url);
-              if (previous === get().data) changeTrack(file);
-            };
-            probe.onerror = () => {
-              URL.revokeObjectURL(url);
-              alert(
-                tr(
-                  "Cannot play this track on this device. Try another format.",
-                ),
-              );
-            };
-            probe.preload = "metadata";
-            probe.src = url;
+            if (file) void importMusic(file);
           }}
         />
+        <ImportStatus />
         <div className="songTools">
           <MarkerControls />
           <CueControls />

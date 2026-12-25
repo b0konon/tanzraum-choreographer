@@ -27,6 +27,7 @@ import { colors, removeDancer, type Stage } from "./model";
 import { Modal, Name, nameOf, num, close } from "./Modal";
 import { Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
+import { deleteFormation, useDeleteReason } from "./DeleteTools";
 import { SplitField } from "./SplitTools";
 import { library, type Crew } from "./storage";
 import { CastDialog } from "./CastDialog";
@@ -487,6 +488,7 @@ function EditFormation({ add }: { add: boolean }) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     f = data.forms[index],
+    kept = useDeleteReason(),
     note = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => guardForm(note.current!.form!), []);
   function move(delta: number) {
@@ -584,15 +586,17 @@ function EditFormation({ add }: { add: boolean }) {
             id="remove"
             symbol="trash-2"
             className="danger"
-            disabled={data.forms.length === 1}
-            onClick={() =>
-              edit((d, i) => {
-                d.forms.splice(i, 1);
-              })
-            }
+            disabled={kept !== undefined}
+            aria-describedby={kept && "removeInfo"}
+            onClick={deleteFormation}
           >
             {tr("Delete formation")}
           </Button>
+          {kept && (
+            <div className="hint" id="removeInfo">
+              {kept}
+            </div>
+          )}
         </>
       )}
     </Modal>

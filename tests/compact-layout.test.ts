@@ -34,6 +34,7 @@ test("the stage menu offers what the hidden header and list do", () => {
     menu = html.slice(html.indexOf('id="stageMenu"'));
   expect(tag(html, "stageMenuOpen")).toMatch(/popoverTarget="stageMenu"/i);
   expect(tag(html, "stageMenuOpen")).toContain('aria-label="More"');
+  expect(tag(menu, "removeShort")).toContain("Delete formation 1, Opening V");
   for (const id of ["project", "add", "duplicate", "undo", "redo", "export"]) {
     expect(tag(html, id)).toBeDefined();
     expect(tag(menu, id + "Short")).toBeDefined();
@@ -95,14 +96,14 @@ test("the cast and music buttons retain names without visible text", () => {
   expect(tag(loaded, "music")).toContain('aria-label="Music: Song.wav"');
 });
 
-test("the formation menu groups the same three actions at every width", () => {
+test("the formation menu groups the same actions at every width", () => {
   const html = render();
   const menu = html.slice(
     html.indexOf('id="formationMenu"'),
     html.indexOf("</aside>"),
   );
   expect(menu).toContain('aria-label="Formation actions"');
-  for (const id of ["duplicate", "split", "range"]) {
+  for (const id of ["duplicate", "split", "range", "removeFormation"]) {
     expect(tag(menu, id)).toBeDefined();
   }
 });

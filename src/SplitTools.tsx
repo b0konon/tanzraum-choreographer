@@ -1,5 +1,5 @@
 import { tr } from "./i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { edit, fineClock, get, useEditor } from "./editor";
 import { Button } from "./shared";
 import { planSplit, splitFormation } from "./split";
@@ -15,8 +15,13 @@ export function splitAtPlayhead() {
   edit((d, i) => splitFormation(d, i, time), "playhead");
 }
 
-export function SplitButton({ onSplit }: { onSplit?: () => void } = {}) {
-  const reason = useReason();
+/** Says why it can't be used when tapped, since touch has no tooltips. */
+export function ExplainedButton({
+  reason,
+  title,
+  onClick,
+  ...props
+}: ComponentProps<typeof Button> & { reason?: string }) {
   const [asked, ask] = useState(0);
   useEffect(() => {
     if (!asked) return;
@@ -25,29 +30,41 @@ export function SplitButton({ onSplit }: { onSplit?: () => void } = {}) {
   }, [asked]);
   return (
     <div className="split">
-      {/* Stays tappable to explain itself, since touch screens have no tooltips. */}
       <Button
-        id="split"
-        symbol="square-split-horizontal"
-        title={reason ?? tr("Split this formation at the playhead")}
-        aria-label={tr("Split formation at playhead")}
+        {...props}
+        title={reason ?? title}
         aria-disabled={reason !== undefined}
-        onClick={() => {
+        onClick={(e) => {
           if (reason !== undefined) ask(asked + 1);
           else {
             ask(0);
-            onSplit?.();
-            splitAtPlayhead();
+            onClick?.(e);
           }
         }}
-      >
-        <span>
-          {tr("Split")}
-          <i>{" " + tr("at playhead")}</i>
-        </span>
-      </Button>
+      />
       <p role="status">{asked > 0 && reason && <span>{reason}</span>}</p>
     </div>
+  );
+}
+
+export function SplitButton({ onSplit }: { onSplit?: () => void } = {}) {
+  return (
+    <ExplainedButton
+      id="split"
+      symbol="square-split-horizontal"
+      reason={useReason()}
+      title={tr("Split this formation at the playhead")}
+      aria-label={tr("Split formation at playhead")}
+      onClick={() => {
+        onSplit?.();
+        splitAtPlayhead();
+      }}
+    >
+      <span>
+        {tr("Split")}
+        <i>{" " + tr("at playhead")}</i>
+      </span>
+    </ExplainedButton>
   );
 }
 

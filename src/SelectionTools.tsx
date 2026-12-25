@@ -514,6 +514,8 @@ export function useSelection(
   const index = useEditor((s) => s.index),
     playing = useEditor((s) => s.playing),
     panel = useEditor((s) => s.panel),
+    // Another formation takes the same place when one is deleted.
+    count = useEditor((s) => s.data.forms.length),
     dancers = useEditor((s) => s.data.dancers);
   const stop = () => {
     change(null);
@@ -529,7 +531,7 @@ export function useSelection(
   };
   useEffect(() => {
     exit();
-  }, [index, points.length, panel]);
+  }, [index, count, points.length, panel]);
   useEffect(() => {
     if (playing) exit();
   }, [playing]);

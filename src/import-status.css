@@ -1,0 +1,28 @@
+/* Floats above the footer, so the layout stays put while a file loads. */
+.importStatus {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+}
+.importStatus.shown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(100%, 420px);
+  padding-left: 14px;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #0003;
+}
+.importStatus [role="status"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.importStatus button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}

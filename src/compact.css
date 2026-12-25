@@ -155,10 +155,10 @@
 #formationMenu[popover]:not(:popover-open) {
   display: none;
 }
-#formationMenu[popover] .split p {
+:is(#stageMenu, #formationMenu[popover]) .split p {
   position: static;
 }
-#formationMenu[popover] .split p span {
+:is(#stageMenu, #formationMenu[popover]) .split p span {
   width: 100%;
   max-width: 250px;
 }

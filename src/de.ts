@@ -412,6 +412,7 @@ export const de = {
   Earlier: "Früher",
   Later: "Später",
   "Delete formation": "Formation löschen",
+  "Delete formation {0}, {1}": "Formation löschen: {0}, {1}",
   "New project": "Neues Projekt",
   "Project title": "Projekttitel",
   Untitled: "Ohne Titel",
@@ -1041,6 +1042,24 @@ export const de = {
   "Cannot play this track on this device. Try another format.":
     "Diese Musik lässt sich auf diesem Gerät nicht abspielen. Versuche ein anderes Format.",
   "Import music": "Musik importieren",
+  "Importing “{0}”…": "„{0}“ wird importiert …",
+  "Still importing “{0}”. It may be downloading from the cloud.":
+    "„{0}“ wird noch importiert. Vielleicht lädt die Datei noch aus der Cloud.",
+  "Cancel import": "Import abbrechen",
+  "“{0}” is empty. The download may not have finished. Try another copy.":
+    "„{0}“ ist leer. Vielleicht wurde der Download nicht abgeschlossen. Versuche es mit einer anderen Kopie.",
+  "“{0}” can’t be read. If it’s stored in iCloud or another cloud, download it in the Files app first, then import it again.":
+    "„{0}“ kann nicht gelesen werden. Wenn die Datei in iCloud oder einer anderen Cloud liegt, lade sie zuerst in der App „Dateien“ und importiere sie dann erneut.",
+  "“{0}” is a video without sound. Choose a file with music.":
+    "„{0}“ ist ein Video ohne Ton. Wähle eine Datei mit Musik.",
+  "This device can’t play “{0}” ({1}). It may be damaged or copy-protected. Try another copy or convert it to MP3 or M4A.":
+    "Dieses Gerät kann „{0}“ ({1}) nicht abspielen. Vielleicht ist die Datei beschädigt oder kopiergeschützt. Versuche es mit einer anderen Kopie oder wandle sie in MP3 oder M4A um.",
+  "“{0}” isn’t a music file this device can play. Choose an MP3, M4A or WAV file, or convert it to one.":
+    "„{0}“ ist keine Musikdatei, die dieses Gerät abspielen kann. Wähle eine MP3-, M4A- oder WAV-Datei oder wandle sie um.",
+  "“{0}” wasn’t imported because another project was opened. Import it again here.":
+    "„{0}“ wurde nicht importiert, weil ein anderes Projekt geöffnet wurde. Importiere die Datei hier erneut.",
+  "This device can’t play “{0}” directly, so Tanzraum plays a converted copy. The project keeps the original file.":
+    "Dieses Gerät kann „{0}“ nicht direkt abspielen. Tanzraum spielt deshalb eine umgewandelte Kopie ab. Das Projekt behält die Originaldatei.",
   Versions: "Versionen",
   "Save or restore “": "Sichern oder wiederherstellen: „",
   "Music: {0}": "Musik: {0}",

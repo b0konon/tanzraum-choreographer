@@ -36,6 +36,7 @@ import { moveProgress } from "./timing";
 import { RehearsalView } from "./RehearsalView";
 import { Transport, togglePlay, usePlayback } from "./Transport";
 import { Dialogs } from "./Dialogs";
+import { DeleteButton, DeletedNotice, deleteFormation } from "./DeleteTools";
 import { SplitButton } from "./SplitTools";
 import { RangeButton, RangeDialog } from "./RangeTools";
 import { ObstacleLayer } from "./ObstacleLayer";
@@ -237,6 +238,10 @@ function StageMenu() {
         >
           Export
         </Button>
+        <DeleteButton
+          id="removeShort"
+          onDelete={() => menu.current?.hidePopover()}
+        />
       </div>
     </>
   );
@@ -246,6 +251,7 @@ function Sidebar({ onRange }: RangeOpener) {
     index = useEditor((s) => s.index);
   const selected = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const deleting = useRef(false);
   const actions = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [compact, setCompact] = useState(false);
@@ -264,6 +270,17 @@ function Sidebar({ onRange }: RangeOpener) {
   useEffect(() => {
     selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [index, data]);
+  useEffect(() => {
+    // Focus follows the arrow keys, so that Delete means the marked card.
+    // Deleting the last card leaves the focus nowhere.
+    const { activeElement } = document;
+    if (
+      (!get().playing && list.current?.contains(activeElement)) ||
+      (deleting.current && activeElement === document.body)
+    )
+      selected.current?.focus({ preventScroll: true });
+    deleting.current = false;
+  }, [index, data.forms.length]);
   useEffect(() => {
     // A hidden list can't scroll, so catch up when it comes back.
     let shown = true;
@@ -299,6 +316,16 @@ function Sidebar({ onRange }: RangeOpener) {
             className={"card" + (i === index ? " selected" : "")}
             data-index={i}
             onClick={() => select(i)}
+            aria-keyshortcuts={i === index ? "Delete" : undefined}
+            onKeyDown={(e) => {
+              if (e.key !== "Delete" && e.key !== "Backspace") return;
+              if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+              // Playback can move on from the focused card.
+              if (e.repeat || i !== index) return;
+              e.preventDefault();
+              deleting.current = data.forms.length > 1;
+              deleteFormation();
+            }}
             ref={i === index ? selected : null}
           >
             <Mini data={data} points={f.points} wings={f.wings} />
@@ -347,6 +374,7 @@ function Sidebar({ onRange }: RangeOpener) {
             onRange(trigger.current ?? from);
           }}
         />
+        <DeleteButton id="removeFormation" onDelete={dismiss} />
       </div>
     </aside>
   );
@@ -696,6 +724,7 @@ function Stage({
             {count > 0 && <b>{count}</b>}
           </Button>
         </div>
+        <DeletedNotice />
       </section>
       <span className="stageAnnouncement" id="positionHint">
         {snap

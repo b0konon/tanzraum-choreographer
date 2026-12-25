@@ -34,7 +34,7 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 2. Drag a dancer to reposition them. Tap one to edit their name or color for the entire routine.
 3. Drag **Travel** or **End** below the timeline to change timing, or tap the pencil to type exact times or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
 4. Use + to copy positions into a new formation. Tap **Paths & timing** (route icon) to curve the paths to the next formation and choose when each dancer moves.
-5. Import an audio file from Files. WebM files can contain audio alone or video with an audio track. Only the audio plays. Playback and waveform support depend on the browser and codec.
+5. Import a music file from Files: MP3, M4A, AAC, WAV, AIFF, FLAC, Ogg, Opus, WebM or a video. Only the sound of a video plays. Some formats depend on the browser. If a file can't be used, Tanzraum says why. MP3 and M4A are the safest choices.
 6. Use the moon or sun in the header to change the theme. Tanzraum follows the device appearance until you choose a theme.
 
 ## Rehearse mode
@@ -141,7 +141,13 @@ Each drag takes one undo step and leaves the playhead at the same time. Escape o
 
 With a keyboard, Tab from the playhead to a handle. Enter on a numbered button moves the handles and takes you to **End**. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. The End key moves Travel to the formation's end, and with **Shift later** off it moves End as late as possible. Keys don't snap to the playhead.
 
-On phones, tap **…** beside the formation strip for **Duplicate formation**, **Split at playhead** and **Copy & paste range**. When the strip is hidden, the stage menu also offers **Duplicate formation**.
+On phones, tap **…** beside the formation strip for **Duplicate formation**, **Split at playhead**, **Copy & paste range** and **Delete formation**. When the strip is hidden, the stage menu also offers **Duplicate formation** and **Delete formation**.
+
+### Delete a formation
+
+Select the formation and choose **Delete formation** below the formation list, in the **…** menu on phones, or in the **⋯** menu above the stage when the list is hidden. It's also at the bottom of the pencil dialog. With a keyboard, press Delete or Backspace on the selected formation in the list. Deleting pauses playback and selects the formation that follows.
+
+A message names the deleted formation and offers **Undo** for about 10 seconds. After that, the usual **Undo** still restores everything in one step. Later formations start earlier by the length of the deleted one. Music, sections, bookmarks, cues and counts keep their times in the song. A routine needs at least one formation, so the last one can't be deleted.
 
 ### Split a formation
 
