@@ -36,7 +36,7 @@ The [official tutorials](https://arrangeus.app/tutorials/) document the followin
 
 ## Already in the baseline
 
-Stage and grid setup, dancer names and styling, offstage starts, copying formations, swaps, group rotation, presets, animated and curved routes, music sync, waveform scrubbing, slow playback, formation notes and editable file sharing all appeared in the original comparison. This list describes overlap in scope, not full parity. For example, the original review confirms offstage starts but does not detail how ArrangeUs handles subsequent entrances and exits.
+Stage and grid setup, dancer names and styling, offstage starts, copying formations, swaps, group rotation, presets, animated and curved routes, music sync, waveform zooming and scrubbing, slow playback, formation notes and editable file sharing all appeared in the original comparison. This list describes overlap in scope, not full parity. For example, the original review confirms offstage starts but does not detail how ArrangeUs handles subsequent entrances and exits.
 
 ## Ideas awaiting feedback
 

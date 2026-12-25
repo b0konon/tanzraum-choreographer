@@ -18,12 +18,26 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 
 ## Rehearsal walkthrough
 
-1. Play the silent sample. Drag the timeline to preview a transition. Use the repeat button to loop the selected formation.
+1. Play the silent sample. Drag the timeline to preview a transition, or pinch it to zoom in. Use the repeat button to loop the selected formation.
 2. Drag a dancer to reposition them. Tap one to edit their name or color for the entire routine.
 3. Tap the pencil to change timing or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
 4. Use + to copy positions into a new formation. Tap **Paths & timing** (route icon) to curve the paths to the next formation and choose when each dancer moves.
 5. Import an audio file from Files. WebM files can contain audio alone or video with an audio track. Only the audio plays. Playback and waveform support depend on the browser and codec.
 6. Use the moon or sun in the header to change the theme. Tanzraum follows the device appearance until you choose a theme.
+
+## Timeline
+
+The ruler, waveform, formations and playhead always share the same scale.
+
+- **Move the playhead:** tap anywhere on the timeline, drag along the ruler, or grab the playhead itself. With the whole routine in view, you can drag anywhere.
+- **Zoom:** pinch with two fingers. The music under your fingers stays put and the playhead doesn't move. The magnifier buttons zoom around the playhead, or the middle if it's out of view. The arrow button between them fits the whole routine. The closest view shows one second.
+- **Look around while zoomed in:** drag the waveform or formations, or drag with two fingers. The thin bar below shows which part of the routine you're viewing. This doesn't pause playback.
+- **Mouse and trackpad:** scroll to look around. Hold Ctrl or Command while scrolling to zoom at the pointer. Trackpad pinches work in Chrome, Edge and Firefox.
+- **Keyboard:** Tab to the timeline or click it. The arrow keys move by 0.1 s, or 1 s with Shift. Home and End jump to the ends. Use + and - to zoom and 0 to fit.
+
+While playing, a zoomed view turns the page to follow the playhead. If you look elsewhere, it waits until the playhead comes into view or you press play again. Choosing a formation or a routine finding brings the playhead into view. Opening a project or changing its music fits the whole routine again. The zoom isn't saved.
+
+The timeline is hidden in the expanded stage and on very short screens, such as a phone held sideways.
 
 ## Editing a group
 

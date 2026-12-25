@@ -1,4 +1,10 @@
 export const icons = {
+  "zoom-in":
+    '<circle cx="11" cy="11" r="8" />\n  <path d="m21 21-4.35-4.35" />\n  <path d="M11 8v6" />\n  <path d="M8 11h6" />',
+  "zoom-out":
+    '<circle cx="11" cy="11" r="8" />\n  <path d="m21 21-4.35-4.35" />\n  <path d="M8 11h6" />',
+  "move-horizontal":
+    '<path d="m18 8 4 4-4 4" />\n  <path d="M2 12h20" />\n  <path d="m6 8-4 4 4 4" />',
   "arrow-left-to-line":
     '<path d="M3 19V5" />\n  <path d="m13 6-6 6 6 6" />\n  <path d="M7 12h14" />',
   "arrow-right-to-line":
