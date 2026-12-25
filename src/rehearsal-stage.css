@@ -67,6 +67,30 @@
   border-left: none;
   border-top: 2px dashed var(--axis);
 }
+/* Below the center lines. The floor's grid is repeated on top of the image. */
+.rehearsalBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background: inherit;
+  pointer-events: none;
+}
+.rehearsalBackdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rehearsalFloor.mirrored .rehearsalBackdrop img {
+  transform: scaleX(-1);
+}
+.rehearsalBackdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  background-color: transparent;
+}
 .rehearsalEdge,
 .rehearsalNote {
   position: absolute;
@@ -181,6 +205,10 @@ button .rehearsalDisc {
 .rehearsalDancer.dimmed,
 .rehearsalWaiting.dimmed {
   opacity: 0.3;
+}
+/* Names would get lost in an image at that strength. */
+.rehearsalBackdrop ~ .rehearsalDancer.dimmed {
+  opacity: 0.6;
 }
 .rehearsalDancer[aria-pressed="true"] {
   --size: clamp(36px, calc(min(12cqw, 18cqh) * var(--crowd)), 120px);

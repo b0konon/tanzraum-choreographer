@@ -37,10 +37,13 @@ import { SplitButton } from "./SplitTools";
 import { RangeButton, RangeDialog } from "./RangeTools";
 import { ObstacleLayer } from "./ObstacleLayer";
 import { ObstacleButton, ObstacleDialog } from "./ObstacleEditor";
+import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
+import { BackdropImage, gridStep, StageGrid } from "./StageBackdrop";
 
 type Opener = { onRehearse: (from: HTMLButtonElement) => void };
 type RangeOpener = { onRange: (from: HTMLButtonElement) => void };
 type ObstacleOpener = { onObstacles: (from: HTMLButtonElement) => void };
+type BackgroundOpener = { onBackground: (from: HTMLButtonElement) => void };
 function RehearseButton({ onRehearse, ...props }: Opener & { id: string }) {
   return (
     <Button
@@ -206,7 +209,8 @@ function Stage({
   onRehearse,
   onRange,
   onObstacles,
-}: Opener & RangeOpener & ObstacleOpener) {
+  onBackground,
+}: Opener & RangeOpener & ObstacleOpener & BackgroundOpener) {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
     paths = useEditor((s) => s.paths),
@@ -216,8 +220,7 @@ function Stage({
     [expanded, expand] = useState(false);
   const stage = stageSettings(data),
     { width, depth } = stage,
-    longest = Math.max(width, depth),
-    step = longest > 25 ? Math.ceil(longest / 20) : longest < 3 ? 0.25 : 1;
+    step = gridStep(stage);
   const f = data.forms[index],
     next = data.forms[index + 1],
     travelStart = start(index, data) + f.duration - f.travel;
@@ -371,14 +374,10 @@ function Stage({
             <GhostLegend frames={ghosts} />
             <div
               id="stage"
-              className={plain ? "plain" : ""}
-              style={
-                {
-                  "--ratio": width / depth,
-                  backgroundSize: `${(100 * step) / width}% ${(100 * step) / depth}%`,
-                } as CSSProperties
-              }
+              style={{ "--ratio": width / depth } as CSSProperties}
             >
+              <BackdropImage background={data.background} />
+              {!plain && <StageGrid stage={stage} />}
               <div className="label back">Backstage</div>
               {selection.outside && (
                 <div className="outsideStage" role="alert">
@@ -479,6 +478,7 @@ function Stage({
             </span>
           </Button>
           <ObstacleButton onOpen={onObstacles} />
+          <BackgroundButton id="stageBackground" onOpen={onBackground} />
           <Button
             id="snap"
             title={`Snap to ${step} m grid`}
@@ -519,15 +519,17 @@ export function App() {
     [rehearsing, rehearse] = useState(false),
     [ranging, range] = useState(false),
     [placing, placeObstacles] = useState(false),
+    [picturing, editBackground] = useState(false),
     opener = useRef<HTMLButtonElement>(null),
     rangeOpener = useRef<HTMLButtonElement>(null),
-    obstacleOpener = useRef<HTMLButtonElement>(null);
+    obstacleOpener = useRef<HTMLButtonElement>(null),
+    backgroundOpener = useRef<HTMLButtonElement>(null);
   usePlayback();
   useEffect(() => {
     if (!rehearsing) opener.current?.focus();
   }, [rehearsing]);
   useEffect(() => {
-    if (rehearsing || ranging || placing) return;
+    if (rehearsing || ranging || placing || picturing) return;
     function keys(e: KeyboardEvent) {
       const { busy, panel, index } = get();
       if (busy || panel !== null || e.target instanceof HTMLInputElement)
@@ -545,7 +547,7 @@ export function App() {
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [rehearsing, ranging, placing]);
+  }, [rehearsing, ranging, placing, picturing]);
   useEffect(() => {
     document.body.inert = busy;
   }, [busy]);
@@ -561,6 +563,10 @@ export function App() {
     obstacleOpener.current = from;
     placeObstacles(true);
   };
+  const onBackground = (from: HTMLButtonElement) => {
+    backgroundOpener.current = from;
+    editBackground(true);
+  };
   return (
     <>
       {/* Hiding keeps the editor's view as it was but stops its shortcuts. */}
@@ -572,6 +578,7 @@ export function App() {
             onRehearse={onRehearse}
             onRange={onRange}
             onObstacles={onObstacles}
+            onBackground={onBackground}
           />
         </main>
         <Transport />
@@ -583,6 +590,12 @@ export function App() {
           <ObstacleDialog
             opener={obstacleOpener}
             onClose={() => placeObstacles(false)}
+          />
+        )}
+        {picturing && (
+          <BackgroundDialog
+            opener={backgroundOpener}
+            onClose={() => editBackground(false)}
           />
         )}
       </Activity>

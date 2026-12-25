@@ -29,6 +29,7 @@ import {
 } from "./obstacleEditing";
 import { ObstacleLayer } from "./ObstacleLayer";
 import { Button, Icon, type SymbolName } from "./shared";
+import { BackdropImage } from "./StageBackdrop";
 import "./obstacle-editor.css";
 
 const metres = (value: number) => String(Number(value.toFixed(2)));
@@ -545,6 +546,7 @@ export function ObstacleDialog({
                   aspectRatio: `${stage.width} / ${stage.depth}`,
                 }}
               >
+                <BackdropImage background={data.background} />
                 {/* The buttons on top name each object. */}
                 <div aria-hidden>
                   <ObstacleLayer obstacles={obstacles} />

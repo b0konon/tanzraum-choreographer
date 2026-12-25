@@ -178,3 +178,17 @@ test("S-curves carry dancers on stage, through the wings and mirrored", () => {
   const [x, y] = at(3, 0.6);
   expect(at(3, 0.6, true)).toEqual([100 - x, y]);
 });
+
+test("the background sits below the dancers and out of the way", () => {
+  const { data } = routine();
+  expect(render({ data })).not.toMatch(/<img|rehearsalBackdrop/);
+  data.background = { src: "data:image/png;base64,AA", opacity: 0.4, fit: "cover" };
+  const html = render({ data });
+  expect(html).toContain('<div class="rehearsalBackdrop" aria-hidden="true"><img');
+  expect(html).toMatch(/<img[^>]*alt="" draggable="false" style="object-fit:cover;opacity:0.4"/);
+  expect(html.indexOf("rehearsalBackdrop")).toBeLessThan(html.indexOf("rehearsalDancer"));
+  // The stylesheet turns the image over inside a mirrored floor.
+  expect(render({ data, mirrored: true })).toMatch(
+    /class="rehearsalFloor mirrored"[^>]*><div class="rehearsalBackdrop"/,
+  );
+});

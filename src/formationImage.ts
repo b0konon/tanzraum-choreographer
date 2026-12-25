@@ -11,9 +11,16 @@ import {
 } from "./canvasText";
 import { clock, fineClock, start } from "./editor";
 import { stageSettings } from "./formations";
-import type { Facing, Obstacle, Point, Routine } from "./model";
+import type {
+  Facing,
+  Obstacle,
+  Point,
+  Routine,
+  StageBackground,
+} from "./model";
 import { pathPoint } from "./paths";
 import { staysOff } from "./selection";
+import { loadBackground } from "./stageBackground";
 import { wingPoint } from "./wings";
 
 type Context = CanvasRenderingContext2D;
@@ -186,6 +193,33 @@ function outline(ctx: Context, shape: Obstacle["shape"], b: Box) {
     );
 }
 
+// Places the image as CSS object-fit does, centered and cut off at the floor.
+function drawBackground(
+  ctx: Context,
+  image: HTMLImageElement,
+  { fit, opacity }: StageBackground,
+  floor: Box,
+) {
+  const across = floor.width / image.naturalWidth,
+    down = floor.height / image.naturalHeight,
+    scale = fit === "cover" ? Math.max(across, down) : Math.min(across, down),
+    width = fit === "fill" ? floor.width : image.naturalWidth * scale,
+    height = fit === "fill" ? floor.height : image.naturalHeight * scale;
+  ctx.save();
+  outline(ctx, "rect", floor);
+  ctx.clip();
+  ctx.globalAlpha = opacity;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(
+    image,
+    floor.x + (floor.width - width) / 2,
+    floor.y + (floor.height - height) / 2,
+    width,
+    height,
+  );
+  ctx.restore();
+}
+
 // Props are solid and zones hatched, so they differ without color too.
 function drawObjects(
   ctx: Context,
@@ -306,13 +340,18 @@ function nameObjects(
   return taken;
 }
 
-/** Draws the stage only, contained in the box. Leaves the context as it was. */
+/**
+ * Draws the stage only, contained in the box. Leaves the context as it was.
+ * The routine's background needs its decoded image, so that an export with
+ * many diagrams decodes it once.
+ */
 export function drawFormation(
   ctx: CanvasRenderingContext2D,
   data: Routine,
   index: number,
   box: { x: number; y: number; width: number; height: number },
-  options: { focus: number | null; paths: boolean },
+  options: DiagramOptions,
+  image?: HTMLImageElement,
 ): void {
   if (!(box.width > 0 && box.height > 0)) return;
   ctx.save();
@@ -330,7 +369,7 @@ export function drawFormation(
     ctx.textBaseline = "middle";
     ctx.fillStyle = white;
     ctx.fillRect(box.x, box.y, box.width, box.height);
-    drawStage(ctx, data, index, box, options);
+    drawStage(ctx, data, index, box, options, image);
   } finally {
     ctx.restore();
   }
@@ -338,10 +377,11 @@ export function drawFormation(
 
 function drawStage(
   ctx: Context,
-  { dancers, forms, stage, obstacles: objects = [] }: Routine,
+  { dancers, forms, stage, background, obstacles: objects = [] }: Routine,
   index: number,
   box: Box,
   options: DiagramOptions,
+  image?: HTMLImageElement,
 ) {
   const form = forms[index],
     next = forms[index + 1],
@@ -382,6 +422,9 @@ function drawStage(
   const gutter = Math.max(margin, winged && options.paths ? floorW * 0.1 : 0),
     wingWidth = Math.min((w - floorW) / 2 - gutter - unit * 0.2, unit * 22);
 
+  const floor = { x: left, y: floorY, width: floorW, height: floorH };
+  if (background && image) drawBackground(ctx, image, background, floor);
+
   // Floor and grid. Squares are measured from the left and back edges.
   const longest = Math.max(width, depth),
     step = longest > 25 ? Math.ceil(longest / 20) : longest < 3 ? 0.25 : 1;
@@ -397,7 +440,6 @@ function drawStage(
     ctx.lineTo(right, floorY + y * scale);
   }
   ctx.stroke();
-  const floor = { x: left, y: floorY, width: floorW, height: floorH };
   const fixtures = objects.map((object) => {
     const [x, y] = px([
       object.x - object.width / 2,
@@ -891,6 +933,7 @@ export async function formationPng(
 ): Promise<Blob> {
   // The app's own font is already on its way when the page uses it.
   await document.fonts?.ready;
+  const image = data.background && (await loadBackground(data.background));
   const canvas = document.createElement("canvas"),
     ctx = canvas.getContext("2d");
   if (!ctx) throw Error("Unable to create the image.");
@@ -975,6 +1018,7 @@ export async function formationPng(
     index,
     { x: margin, y, width: inner, height: diagram },
     options,
+    image,
   );
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),

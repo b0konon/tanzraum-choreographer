@@ -5,6 +5,7 @@ import type { PdfLayout } from "./exportFiles";
 import type { Formation, Routine } from "./model";
 import { PdfPages } from "./pdfPages";
 import { staysOff } from "./selection";
+import { loadBackground } from "./stageBackground";
 
 type Options = {
   layout: PdfLayout;
@@ -64,6 +65,8 @@ export async function rehearsalPdf(
     throw new Error("Choose a dancer for the personal PDF.");
   if (!data.forms.length) throw new Error("Add a formation before exporting.");
   await document.fonts.ready;
+  // Decoded once, for the diagrams on every page.
+  const image = data.background && (await loadBackground(data.background));
   const pdf = new PdfPages(),
     canvas = document.createElement("canvas");
   // Work in points, rasterized at 216 dpi using the browser's font fallback.
@@ -125,6 +128,7 @@ export async function rehearsalPdf(
       index,
       { x, y, width: w, height: h },
       { focus, paths },
+      image,
     );
     ctx.restore();
   }

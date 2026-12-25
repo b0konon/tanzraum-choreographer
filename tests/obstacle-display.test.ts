@@ -70,6 +70,27 @@ test("thumbnails draw objects before dancers and without names", () => {
   expect(html).not.toContain("Piano");
 });
 
+test("thumbnails show the background between the floor and the objects", () => {
+  const data = { ...sample(), obstacles },
+    draw = (fit?: "contain" | "cover" | "fill") =>
+      renderToStaticMarkup(
+        createElement(Mini, {
+          data: fit
+            ? { ...data, background: { src: "data:image/png;base64,AA", opacity: 0.4, fit } }
+            : data,
+          points: data.forms[0].points,
+        }),
+      );
+  expect(draw()).not.toMatch(/<image|undefined/);
+  const html = draw("contain");
+  expect(html).toMatch(/<image href="data:image\/png;base64,AA" width="100" height="70"/);
+  expect(html).toContain('preserveAspectRatio="xMidYMid meet" opacity="0.4"');
+  expect(html.indexOf("<image")).toBeGreaterThan(html.indexOf("var(--floor)"));
+  expect(html.indexOf("<image")).toBeLessThan(html.indexOf("<ellipse"));
+  expect(draw("cover")).toContain('preserveAspectRatio="xMidYMid slice"');
+  expect(draw("fill")).toContain('preserveAspectRatio="none"');
+});
+
 // The first dancer stands in the pit, the second crosses the piano.
 function routine() {
   const data = { ...sample(), obstacles };

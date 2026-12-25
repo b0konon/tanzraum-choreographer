@@ -173,6 +173,19 @@ export function RehearsalView({
                 backgroundSize: `${(100 * step) / width}% ${(100 * step) / depth}%`,
               }}
             >
+              {data.background && (
+                <div className="rehearsalBackdrop" aria-hidden>
+                  <img
+                    src={data.background.src}
+                    alt=""
+                    draggable={false}
+                    style={{
+                      objectFit: data.background.fit,
+                      opacity: data.background.opacity,
+                    }}
+                  />
+                </div>
+              )}
               <ObstacleLayer obstacles={data.obstacles} mirrored={mirrored} />
               {places.map(
                 ({ state }, i) => state !== "waiting" && marker(i, "rehearsalDancer"),

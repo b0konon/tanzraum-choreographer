@@ -2,8 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { sample } from "../src/model";
 import { rehearsalPdf } from "../src/rehearsalPdf";
 import { drawFormation } from "../src/formationImage";
+import { loadBackground } from "../src/stageBackground";
 
 vi.mock("../src/formationImage", () => ({ drawFormation: vi.fn() }));
+vi.mock("../src/stageBackground", () => ({ loadBackground: vi.fn() }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -136,4 +138,24 @@ it("distinguishes stationary cubic paths from loops in personal cues", async () 
   await rehearsalPdf(data, { layout: "personal", focus: 0, paths: true });
   expect(pages[0]).toContain("Hold position until 0:08.00");
   expect(pages[1].join(" ")).toContain("Depart");
+});
+
+it("decodes the background once for all pages of every layout", async () => {
+  const image = {} as HTMLImageElement,
+    data = sample();
+  vi.mocked(loadBackground).mockResolvedValue(image);
+  fixture();
+  await rehearsalPdf(data, { layout: "overview", focus: null, paths: true });
+  expect(loadBackground).not.toHaveBeenCalled();
+  data.background = { src: "data:", opacity: 0.4, fit: "cover" };
+  for (const layout of ["overview", "detailed", "personal"] as const) {
+    vi.clearAllMocks();
+    const pages = fixture();
+    await rehearsalPdf(data, { layout, focus: 0, paths: true });
+    expect(pages.length).toBeGreaterThan(1);
+    expect(vi.mocked(loadBackground).mock.calls).toEqual([[data.background]]);
+    expect(vi.mocked(drawFormation).mock.calls.map((call) => call[5])).toEqual(
+      data.forms.map(() => image),
+    );
+  }
 });

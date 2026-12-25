@@ -29,6 +29,7 @@ import { PresetLibrary } from "./PresetLibrary";
 import { newRoutine, numberedDancers } from "./newRoutine";
 import { draftOf, StageFields, stageOf } from "./StageFields";
 import { StageLibrary } from "./StageLibrary";
+import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
 import { StagePicker } from "./StagePicker";
 import { stageFields } from "./stages";
 
@@ -531,27 +532,45 @@ function NewProject() {
 }
 function StageDimensions() {
   const data = useEditor((s) => s.data);
-  const [draft, write] = useState(() => draftOf(stageSettings(data)));
+  const [draft, write] = useState(() => draftOf(stageSettings(data))),
+    [picturing, editBackground] = useState(false),
+    opener = useRef<HTMLButtonElement>(null);
   return (
-    <Modal
-      title="Stage dimensions"
-      wide
-      label="Save stage"
-      submit={(fields) =>
-        edit((d) => {
-          d.stage = stageFrom(fields);
-        })
-      }
-    >
-      <StageFields draft={draft} write={write} />
-      <div className="hint">
-        Width runs along the audience edge. Depth runs from the audience to
-        backstage. Changing the size scales all formations proportionally and
-        recalculates warnings. Max speed and min gap set the limits for warnings
-        and suggestions.
-      </div>
-      <StageLibrary settings={stageOf(draft)} />
-    </Modal>
+    <>
+      <Modal
+        title="Stage dimensions"
+        wide
+        label="Save stage"
+        submit={(fields) =>
+          edit((d) => {
+            d.stage = stageFrom(fields);
+          })
+        }
+      >
+        <StageFields draft={draft} write={write} />
+        <div className="hint">
+          Width runs along the audience edge. Depth runs from the audience to
+          backstage. Changing the size scales all formations proportionally and
+          recalculates warnings. Max speed and min gap set the limits for
+          warnings and suggestions.
+        </div>
+        <BackgroundButton
+          id="dimensionsBackground"
+          onOpen={(from) => {
+            opener.current = from;
+            editBackground(true);
+          }}
+        />
+        <StageLibrary settings={stageOf(draft)} />
+      </Modal>
+      {/* Beside the dialog, because a form can't contain another one. */}
+      {picturing && (
+        <BackgroundDialog
+          opener={opener}
+          onClose={() => editBackground(false)}
+        />
+      )}
+    </>
   );
 }
 export function Dialogs({ findings }: { findings: Report }) {

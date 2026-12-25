@@ -319,29 +319,10 @@ section {
   width: min(100cqw, calc(100cqh * var(--ratio)));
   height: min(100cqh, calc(100cqw / var(--ratio)));
   background-color: var(--floor);
-  background-image:
-    linear-gradient(to right, var(--edge) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--edge) 1px, transparent 1px);
   outline: 1px solid var(--axis);
   position: relative;
   user-select: none;
   container-type: size;
-}
-#stage.plain {
-  background-image: none;
-}
-#stage:not(.plain):before,
-#stage:not(.plain):after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: 0 50%;
-  border-left: 1px dashed var(--axis);
-}
-#stage:not(.plain):after {
-  inset: 50% 0;
-  border-left: none;
-  border-top: 1px dashed var(--axis);
 }
 .label {
   position: absolute;

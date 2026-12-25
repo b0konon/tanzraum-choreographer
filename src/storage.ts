@@ -1,3 +1,4 @@
+import { loadBackground, validateBackground } from "./stageBackground";
 import { validTiming } from "./timing";
 import Dexie from "dexie";
 import * as zip from "fflate";
@@ -242,6 +243,7 @@ export function validateRoutine(p: Routine) {
     )
   )
     throw Error("Invalid choreography.");
+  if (p.background !== undefined) validateBackground(p.background);
   if (p.obstacles !== undefined) {
     if (!Array.isArray(p.obstacles) || p.obstacles.length > 100)
       throw Error("Invalid stage obstacles.");
@@ -308,6 +310,13 @@ export function validateRoutine(p: Routine) {
 export const projectFiles = (() => {
   const encode = (value: unknown) => zip.strToU8(JSON.stringify(value));
   const decode = (bytes: Uint8Array) => JSON.parse(zip.strFromU8(bytes));
+  async function readRoutine(bytes: Uint8Array) {
+    const data = validateRoutine(decode(bytes));
+    // Check that the browser can actually decode the embedded raster before saving.
+    if (data.background && typeof Image !== "undefined")
+      await loadBackground(data.background);
+    return data;
+  }
   return {
     async save({ data, track }: Project) {
       const music = track
@@ -329,7 +338,7 @@ export const projectFiles = (() => {
     async open(file: Blob) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes[0] !== 80 || bytes[1] !== 75)
-        return { data: validateRoutine(decode(bytes)), track: null };
+        return { data: await readRoutine(bytes), track: null };
       const allowed = new Set([
         "manifest.json",
         "choreography.json",
@@ -350,7 +359,7 @@ export const projectFiles = (() => {
       const manifest = decode(entries["manifest.json"]);
       if (manifest.format !== "tanzraum" || manifest.version !== 1)
         throw Error("Unsupported archive.");
-      const data = validateRoutine(decode(entries["choreography.json"]));
+      const data = await readRoutine(entries["choreography.json"]);
       const music = manifest.music;
       if (!music) return { data, track: null };
       const original = entries["audio/original"];

@@ -362,7 +362,7 @@ Grid squares represent 1 m by default, with a different scale for unusually smal
 
 ### Saved stages
 
-Save a studio or theatre once and use it in any project on this device. A saved stage keeps the width, depth, maximum speed and minimum gap, nothing else. Tap the dimensions below the stage, then find **Saved stages**:
+Save a studio or theatre once and use it in any project on this device. A saved stage keeps the width, depth, maximum speed and minimum gap, nothing else, so no [background](#stage-background). Tap the dimensions below the stage, then find **Saved stages**:
 
 - **Save:** set the fields at the top, type a name and tap **Save for reuse** or press Enter. This doesn't change the project. Names can have up to 80 characters, and two stages can't share a name, even with different capitals.
 - **Preview:** tap a saved stage to see the current formation on it, with its settings.
@@ -374,6 +374,22 @@ Save a studio or theatre once and use it in any project on this device. A saved 
 To start with a saved stage, open **My projects → New project** and choose it under **Stage**. You can still adjust the fields before creating the project. **Set by hand** goes back to your own values.
 
 A project gets a copy. Updating or deleting a saved stage never changes a project, and editing a project never changes a saved stage. Undo doesn't cover saved stages. They are saved in this browser on this device and aren't included in exported files, so clearing site data removes them.
+
+## Stage background
+
+Put a picture on the floor, such as a floor plan or a photo of the stage from above. Tap **Background** (picture icon) below the stage. On smaller screens only the icon shows. On a phone, tap the dimensions below the stage, then **Background**. Opening it pauses playback.
+
+1. Tap **Choose image** and pick a PNG, JPEG or WebP from the device. **Replace image** swaps it and keeps your settings. **Remove** takes it off the stage.
+2. Drag **Opacity** until dancers and paths stand out. A new image starts at 40%.
+3. Choose how the image fits the stage. **Show all** keeps the whole image visible and can leave empty bands. **Fill** covers the stage and crops the edges. **Stretch** uses the exact shape of the stage and can distort the image. It's always centered.
+4. Watch the preview, which shows the current formation with your props and zones, then tap **Save**. **Cancel**, the close button and Escape drop your changes.
+
+The background belongs to the whole project and looks the same in every formation. It lies below the grid, props and zones, paths and dancers, on the stage, in the props editor, in thumbnails and in Rehearse mode. Saving takes one undo step.
+
+- **It's only a picture.** The routine checks don't look at it, so a wall or pillar in the image never causes a warning. Mark those as [props or restricted zones](#props-and-restricted-zones).
+- **It's part of what you share.** `.tanzraum` files, PDFs and PNG images include it. Leave out anything others shouldn't see.
+- **It stays on this device until you share it.** The project keeps its own copy, so you can delete the original. Images are reduced to 2048 pixels on the longer side, and further if they would take more than 2 MB.
+- **Saved stages don't include it.** Applying a saved stage or changing the dimensions keeps the project's background and fits it to the new shape.
 
 ## Props and restricted zones
 

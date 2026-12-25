@@ -31,6 +31,12 @@ export function Button({
     </button>
   );
 }
+// The SVG counterparts of object-fit.
+const aspects = {
+  contain: "xMidYMid meet",
+  cover: "xMidYMid slice",
+  fill: "none",
+};
 export const meters = (value: number) => value.toFixed(2) + " m";
 export function Mini({
   data,
@@ -45,7 +51,8 @@ export function Mini({
   from?: Point[];
   duration?: number;
 }) {
-  const { width, depth } = stageSettings(data),
+  const { background } = data,
+    { width, depth } = stageSettings(data),
     scale = 100 / Math.max(width, depth),
     w = width * scale,
     h = depth * scale;
@@ -82,6 +89,27 @@ export function Mini({
         stroke="var(--axis)"
         strokeWidth=".65"
       />
+      {background && (
+        <>
+          <image
+            href={background.src}
+            width={w}
+            height={h}
+            preserveAspectRatio={aspects[background.fit]}
+            opacity={background.opacity}
+            style={{ clipPath: "inset(0 round 1px)", pointerEvents: "none" }}
+          />
+          {/* The image covers the inner half of the floor's outline. */}
+          <rect
+            width={w}
+            height={h}
+            rx="1"
+            fill="none"
+            stroke="var(--axis)"
+            strokeWidth=".65"
+          />
+        </>
+      )}
       {/* The nested viewport clips objects at the edge of the floor. */}
       {!!data.obstacles?.length && (
         <svg width={w} height={h}>
@@ -121,6 +149,9 @@ export function Mini({
           cy={(y * h) / 100}
           r={Math.min(4.4, 25 / Math.sqrt(points.length))}
           fill={data.dancers[i].color}
+          // Keeps markers apart from an image of a similar color.
+          stroke={background && "var(--floor)"}
+          strokeWidth={background && 0.7}
         />
       ))}
     </svg>

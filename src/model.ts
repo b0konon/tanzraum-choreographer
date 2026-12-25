@@ -81,7 +81,14 @@ export type Obstacle = {
   height: number;
 };
 
+export type StageBackground = {
+  src: string;
+  opacity: number;
+  fit: "contain" | "cover" | "fill";
+};
+
 export interface Routine {
+  background?: StageBackground;
   obstacles?: Obstacle[];
   groups?: DancerGroup[]; // Shared by all formations. Absent means none.
   markers?: SongMarker[];

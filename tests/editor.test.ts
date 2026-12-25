@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import "fake-indexeddb/auto";
 import {
   edit,
@@ -35,6 +35,44 @@ test("inserting a shape preserves earlier positions and supports undo, redo and 
     (await listProjects()).some((row) => row.data.forms[1].name === "New"),
   ).toBe(true);
 });
+test("edits keep image data out of structuredClone and isolate background settings across history", () => {
+  edit((draft) => {
+    draft.title = "Rehearsal";
+  });
+  expect(get().data).not.toHaveProperty("background");
+  const src = "data:image/png;base64,AAAA";
+  edit((draft) => {
+    draft.background = { src, opacity: 0.4, fit: "contain" };
+  });
+
+  const clone = vi.spyOn(globalThis, "structuredClone");
+  try {
+    edit((draft) => {
+      draft.forms[0].name = "Opening";
+    });
+    edit((draft) => {
+      draft.background!.opacity = 0.8;
+      draft.background!.fit = "cover";
+    });
+    for (const [value] of clone.mock.calls)
+      expect(JSON.stringify(value)).not.toContain(src);
+  } finally {
+    clone.mockRestore();
+  }
+
+  historyStep();
+  expect(get().data.background).toEqual({ src, opacity: 0.4, fit: "contain" });
+  expect(get().data.forms[0].name).toBe("Opening");
+  historyStep();
+  expect(get().data.background).toEqual({ src, opacity: 0.4, fit: "contain" });
+  historyStep();
+  expect(get().data).not.toHaveProperty("background");
+  historyStep(true);
+  historyStep(true);
+  historyStep(true);
+  expect(get().data.background).toEqual({ src, opacity: 0.8, fit: "cover" });
+});
+
 test("selection follows time and clamps at either end", () => {
   select(-1);
   expect(get().time).toBe(0);

@@ -164,7 +164,10 @@ export function edit(
   index: number | "playhead" = get().index,
 ) {
   const old = snapshot(index === "playhead" ? get().time : undefined),
-    data = structuredClone(old.data);
+    { background, ...routine } = old.data,
+    data: Routine = structuredClone(routine);
+  // Copy the flat settings but share the immutable image string across edits.
+  if (background) data.background = { ...background };
   // A duplicate inherits the outgoing move. Changed destinations start
   // with straight paths and full travel for everyone.
   const destinations = new Map(

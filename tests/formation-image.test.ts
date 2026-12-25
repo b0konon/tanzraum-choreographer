@@ -3,7 +3,10 @@ import { graphemes, printable, textOn, wrapText } from "../src/canvasText";
 import { drawFormation, formationPng } from "../src/formationImage";
 import { sample, type Point, type Routine } from "../src/model";
 import { pathPoint } from "../src/paths";
+import { loadBackground } from "../src/stageBackground";
 import { setWing } from "../src/wings";
+
+vi.mock("../src/stageBackground", () => ({ loadBackground: vi.fn() }));
 
 type Text = { value: string; x: number; y: number; w: number; size: number; color: string };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -17,6 +20,7 @@ function recorder() {
     lines: Shape[] = [],
     clips: Rect[] = [],
     fills: (Rect & { before: number })[] = [],
+    images: (Rect & { image: unknown; alpha: unknown; clip: Rect; before: number })[] = [],
     stack: object[] = [];
   let state: Record<string, unknown> = { font: "10px serif", globalAlpha: 0.5 },
     path: Point[] = [],
@@ -38,6 +42,13 @@ function recorder() {
     ellipse: (x: number, y: number, rx: number, ry: number) =>
       (ellipse = { x: x - rx, y: y - ry, w: 2 * rx, h: 2 * ry }),
     setLineDash() {},
+    drawImage: (image: unknown, x: number, y: number, w: number, h: number) =>
+      images.push({
+        image, x, y, w, h,
+        alpha: state.globalAlpha,
+        clip: clips.at(-1)!,
+        before: lines.length + fills.length + discs.length + texts.length,
+      }),
     fillRect() {},
     strokeText() {},
     scale: (x: number) => (state.scaled = x),
@@ -68,7 +79,7 @@ function recorder() {
     get: (_, key) => methods[String(key)] ?? state[String(key)],
     set: (_, key, value) => ((state[String(key)] = value), true),
   });
-  return { ctx, texts, rects, discs, lines, clips, fills, stack, state: () => state };
+  return { ctx, texts, rects, discs, lines, clips, fills, images, stack, state: () => state };
 }
 
 const box = { x: 30, y: 50, width: 1200, height: 800 };
@@ -77,9 +88,10 @@ function draw(
   options: Partial<Parameters<typeof drawFormation>[4]> = {},
   index = 0,
   area = box,
+  image?: HTMLImageElement,
 ) {
   const log = recorder();
-  drawFormation(log.ctx, data, index, area, { focus: null, paths: false, ...options });
+  drawFormation(log.ctx, data, index, area, { focus: null, paths: false, ...options }, image);
   return log;
 }
 // The floor is the first rectangle, before any wings.
@@ -111,7 +123,10 @@ function winged() {
   return data;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
 test("the floor keeps its proportions and orientation", () => {
   for (const [width, depth] of [[10, 7], [4, 12], [30, 5]]) {
@@ -417,4 +432,53 @@ test("a long object name is shortened, even in a tiny diagram", () => {
     const area = { x: 30, y: 50, width, height };
     expect(contained(draw(data, { paths: true }, 0, area), area)).toBe(true);
   }
+});
+
+const picture = (naturalWidth: number, naturalHeight: number) =>
+  ({ naturalWidth, naturalHeight }) as HTMLImageElement;
+const backed = (fit: "contain" | "cover" | "fill") => ({
+  ...furnished(),
+  background: { src: "data:", opacity: 0.35, fit },
+});
+
+test("the background is centered, fitted and clipped to the floor, below everything", () => {
+  const plain = draw(furnished(), { paths: true });
+  for (const [iw, ih] of [[400, 100], [100, 400]])
+    for (const fit of ["contain", "cover", "fill"] as const) {
+      const image = picture(iw, ih),
+        log = draw(backed(fit), { paths: true }, 0, box, image),
+        [floor] = log.rects,
+        [drawn] = log.images;
+      expect(log.images).toHaveLength(1);
+      expect(drawn).toMatchObject({ image, alpha: 0.35, clip: floor, before: 0 });
+      expect(drawn.x + drawn.w / 2).toBeCloseTo(floor.x + floor.w / 2);
+      expect(drawn.y + drawn.h / 2).toBeCloseTo(floor.y + floor.h / 2);
+      const ratios = [drawn.w / floor.w, drawn.h / floor.h];
+      if (fit === "fill") expect(ratios).toEqual([1, 1]);
+      else {
+        expect(drawn.w / drawn.h).toBeCloseTo(iw / ih);
+        expect(Math[fit === "cover" ? "min" : "max"](...ratios)).toBeCloseTo(1);
+      }
+      // Nothing else moves, and the opacity doesn't carry over.
+      expect(log.texts).toEqual(plain.texts);
+      expect(log.discs).toEqual(plain.discs);
+      expect(log.stack).toEqual([]);
+      expect(log.state()).toEqual({ font: "10px serif", globalAlpha: 0.5 });
+    }
+});
+
+test("the PNG includes the background, or fails when it can't be read", async () => {
+  const { log } = stubCanvas(new Blob()),
+    options = { focus: null, paths: false },
+    image = picture(400, 100);
+  await formationPng(furnished(), 0, options);
+  expect(loadBackground).not.toHaveBeenCalled();
+  expect(log.images).toEqual([]);
+  vi.mocked(loadBackground).mockResolvedValueOnce(image);
+  const data = backed("cover");
+  await formationPng(data, 0, options);
+  expect(vi.mocked(loadBackground).mock.calls).toEqual([[data.background]]);
+  expect(log.images.map((i) => i.image)).toEqual([image]);
+  vi.mocked(loadBackground).mockRejectedValueOnce(Error("Invalid"));
+  await expect(formationPng(data, 0, options)).rejects.toThrow("Invalid");
 });
