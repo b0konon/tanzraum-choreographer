@@ -116,10 +116,12 @@ export function CastPreview({
   original,
   variation,
   initialIndex,
+  notes,
 }: {
   original: Routine;
   variation: Routine;
   initialIndex: number;
+  notes?: string[]; // What changed in each formation.
 }) {
   const [chosen, choose] = useState(initialIndex);
   const last = Math.max(original.forms.length, variation.forms.length, 1) - 1,
@@ -146,6 +148,7 @@ export function CastPreview({
         <Lineup label="Original" data={original} index={index} />
         <Lineup label="Alternate" data={variation} index={index} />
       </div>
+      {notes?.[index] && <p className="castPreviewNote">{notes[index]}</p>}
     </div>
   );
 }

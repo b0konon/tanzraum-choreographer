@@ -95,6 +95,11 @@
   padding: 24px 4px;
   text-align: center;
 }
+.castPreviewNote {
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
 /* Leave narrow floors as much width as possible. */
 @media (max-width: 540px) {
   .castPreview {

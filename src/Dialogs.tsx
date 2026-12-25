@@ -26,48 +26,38 @@ import { CrewManager } from "./CrewManager";
 import { CrewPicker } from "./CrewPicker";
 import { PresetLibrary } from "./PresetLibrary";
 import { newRoutine, numberedDancers } from "./newRoutine";
+import { draftOf, StageFields, stageOf } from "./StageFields";
+import { StageLibrary } from "./StageLibrary";
+import { StagePicker } from "./StagePicker";
+import { stageFields } from "./stages";
 
 type Report = ReturnType<typeof inspectMove>["issues"][];
-function Dimensions({
-  stage,
-  limits = false,
-}: {
-  stage: Stage;
-  limits?: boolean;
-}) {
+function Dimensions({ stage }: { stage: Stage }) {
   return (
     <div className="limits">
-      {(
-        [
-          ["width", "Stage width (m)"],
-          ["depth", "Stage depth (m)"],
-          ["speed", "Max speed (m/s)"],
-          ["spacing", "Min gap (m)"],
-        ] as const
-      )
-        .slice(0, limits ? 4 : 2)
-        .map(([key, title]) => (
-          <label key={key}>
-            {title}
-            <input
-              type="number"
-              step=".01"
-              min=".1"
-              max="1000"
-              required
-              name={key}
-              id={limits ? "stage-" + key : key + "Meters"}
-              defaultValue={stage[key]}
-            />
-          </label>
-        ))}
+      {stageFields.map(([key, title]) => (
+        <label key={key}>
+          {title}
+          <input
+            type="number"
+            step=".01"
+            min=".1"
+            max="1000"
+            required
+            name={key}
+            id={"stage-" + key}
+            defaultValue={stage[key]}
+          />
+        </label>
+      ))}
     </div>
   );
 }
-const size = (fields: FormData, stage: Stage) => ({
-  ...stage,
+const stageFrom = (fields: FormData): Stage => ({
   width: num(fields, "width"),
   depth: num(fields, "depth"),
+  speed: num(fields, "speed"),
+  spacing: num(fields, "spacing"),
 });
 const needed = (distance: number, stage: Stage) =>
   Math.ceil((distance / stage.speed) * 10) / 10;
@@ -83,11 +73,7 @@ function Quality({ findings }: { findings: Report }) {
       submit={(fields) => {
         if (!expanded) return close();
         edit((d) => {
-          d.stage = {
-            ...size(fields, stage),
-            speed: num(fields, "speed"),
-            spacing: num(fields, "spacing"),
-          };
+          d.stage = stageFrom(fields);
         });
         expand(false);
         open("quality");
@@ -102,7 +88,7 @@ function Quality({ findings }: { findings: Report }) {
           {stage.width} × {stage.depth} m · {stage.speed} m/s · {stage.spacing}{" "}
           m gap <Icon name="settings-2" />
         </summary>
-        <Dimensions stage={stage} limits />
+        <Dimensions stage={stage} />
       </details>
       <div className="hint">
         Estimates follow straight or curved paths. Speed is averaged over each
@@ -510,7 +496,7 @@ function NewProject() {
           library.create({
             data: newRoutine({
               title: nameOf(fields),
-              stage: size(fields, defaultStage),
+              stage: stageFrom(fields),
               dancers: crew?.dancers ?? numberedDancers(num(fields, "size")),
             }),
           }),
@@ -519,14 +505,38 @@ function NewProject() {
     >
       <Name label="Project title" value="Untitled" />
       <CrewPicker crew={crew} choose={choose} />
-      <Dimensions stage={defaultStage} />
+      <StagePicker initial={defaultStage} />
+    </Modal>
+  );
+}
+function StageDimensions() {
+  const data = useEditor((s) => s.data);
+  const [draft, write] = useState(() => draftOf(stageSettings(data)));
+  return (
+    <Modal
+      title="Stage dimensions"
+      wide
+      label="Save stage"
+      submit={(fields) =>
+        edit((d) => {
+          d.stage = stageFrom(fields);
+        })
+      }
+    >
+      <StageFields draft={draft} write={write} />
+      <div className="hint">
+        Width runs along the audience edge. Depth runs from the audience to
+        backstage. Changing the size scales all formations proportionally and
+        recalculates warnings. Max speed and min gap set the limits for warnings
+        and suggestions.
+      </div>
+      <StageLibrary settings={stageOf(draft)} />
     </Modal>
   );
 }
 export function Dialogs({ findings }: { findings: Report }) {
   const panel = useEditor((s) => s.panel);
-  const data = useEditor((s) => s.data),
-    stage = stageSettings(data);
+  const data = useEditor((s) => s.data);
   if (panel === null) return null;
   switch (panel) {
     case "project":
@@ -557,24 +567,7 @@ export function Dialogs({ findings }: { findings: Report }) {
         </Modal>
       );
     case "dimensions":
-      return (
-        <Modal
-          title="Stage dimensions"
-          label="Save stage"
-          submit={(fields) =>
-            edit((d) => {
-              d.stage = size(fields, stage);
-            })
-          }
-        >
-          <Dimensions stage={stage} />
-          <div className="hint">
-            Width runs along the audience edge. Depth runs from the audience to
-            backstage. Changing the size scales all formations proportionally
-            and recalculates warnings.
-          </div>
-        </Modal>
-      );
+      return <StageDimensions />;
     case "music":
       return (
         <Modal title="Music">

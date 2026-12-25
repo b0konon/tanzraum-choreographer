@@ -132,3 +132,11 @@ test("handles lineups of different lengths and an index out of range", () => {
   state.value = undefined;
   expect(status(render({ initialIndex: -1 }))).toBe("Formation 1 of 6");
 });
+
+test("a note follows its formation", () => {
+  expect(render()).not.toContain("castPreviewNote");
+  const notes = ["Gap closed.", "Gap stays."];
+  expect(render({ notes })).toContain('castPreviewNote">Gap closed.<');
+  press("Next formation");
+  expect(render({ notes })).toContain('castPreviewNote">Gap stays.<');
+});

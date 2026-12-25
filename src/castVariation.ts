@@ -1,5 +1,7 @@
 import { get, switchProject } from "./editor";
 import { removeDancer, type Routine } from "./model";
+import { redistributeGaps } from "./redistributeGaps";
+import { stageSettings } from "./formations";
 import { library } from "./storage";
 
 export type CastChange = {
@@ -14,7 +16,8 @@ export function planCast(
   source: Routine,
   title: string,
   changes: CastChange[],
-): { data: Routine | null; error: string | null } {
+  redistribute?: readonly number[],
+): { data: Routine | null; error: string | null; adjusted?: number[] } {
   if (typeof title !== "string" || !title.trim() || title.trim().length > 45)
     return invalid("Enter a project title between 1 and 45 characters.");
   if (!changes.length) return invalid("Choose at least one absent dancer.");
@@ -62,17 +65,32 @@ export function planCast(
   data.title = title.trim();
   // Apply original roster indices before closing gaps from right to left.
   for (const [index, dancer] of replacements) data.dancers[index] = dancer;
+  const adjusted: number[] = [];
+  if (redistribute?.length && gaps.length) {
+    const stage = stageSettings(source);
+    const missing = new Set(gaps);
+    const selected = new Set(redistribute);
+    source.forms.forEach((form, i) => {
+      if (!selected.has(i)) return;
+      const points = redistributeGaps(form, stage, missing, absent);
+      if (points) {
+        data.forms[i].points = points;
+        adjusted.push(i);
+      }
+    });
+  }
   for (const index of gaps.sort((a, b) => b - a)) removeDancer(data, index);
-  return { data, error: null };
+  return { data, error: null, ...(redistribute?.length && { adjusted }) };
 }
 
 export async function createCastProject(
   title: string,
   changes: CastChange[],
+  redistribute?: readonly number[],
 ): Promise<string | null> {
   const { data: source, track, busy } = get();
   if (busy) return "Wait for the current project to finish opening.";
-  const { data, error } = planCast(source, title, changes);
+  const { data, error } = planCast(source, title, changes, redistribute);
   if (!data) return error;
   await switchProject(() => library.create({ data, track }));
   return get().data === data ? null : "Could not open the new cast project.";

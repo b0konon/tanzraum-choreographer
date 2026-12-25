@@ -1,5 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CastPreview } from "./CastPreview";
+import {
+  CastSpacing,
+  keepGaps,
+  openGaps,
+  outcomeNote,
+  outcomes,
+  toRedistribute,
+  type Outcome,
+  type Spacing,
+} from "./CastSpacing";
 import { createCastProject, planCast, type CastChange } from "./castVariation";
 import { dancerCount } from "./CrewManager";
 import type { Crews } from "./CrewPicker";
@@ -227,7 +237,7 @@ export function CastChanges({
                             <em>
                               {substitute
                                 ? "Takes over every position, path and timing."
-                                : "The spot stays empty. Nobody else moves."}
+                                : "The spot stays empty. You can close it up in the review."}
                             </em>
                           </span>
                         </label>
@@ -268,6 +278,11 @@ export function CastReview({
   variation,
   changes,
   index,
+  open,
+  asked,
+  results,
+  spacing,
+  respace,
   title,
   rename,
   back,
@@ -276,10 +291,17 @@ export function CastReview({
   variation: Routine | null;
   changes: CastChange[];
   index: number;
+  open: number[]; // Formations with a gap onstage.
+  asked: number[]; // The ones to redistribute.
+  results: Outcome[];
+  spacing: Spacing;
+  respace: (spacing: Spacing) => void;
   title: string;
   rename: (title: string) => void;
   back: () => void;
 }) {
+  // Ticking a formation shows it, even again after browsing elsewhere.
+  const [shown, show] = useState({ index, turn: 0 });
   return (
     <>
       <div className="castReviewHead">
@@ -311,8 +333,21 @@ export function CastReview({
           </li>
         ))}
       </ul>
+      {open.length > 0 && (
+        <CastSpacing
+          {...{ data, open, asked, results, spacing }}
+          change={respace}
+          show={(index) => show({ index, turn: shown.turn + 1 })}
+        />
+      )}
       {variation && (
-        <CastPreview original={data} variation={variation} initialIndex={index} />
+        <CastPreview
+          key={shown.turn}
+          original={data}
+          variation={variation}
+          initialIndex={shown.index}
+          notes={asked.length ? results.map(outcomeNote) : undefined}
+        />
       )}
       <label>
         New project title
@@ -331,10 +366,20 @@ export function CastReview({
           <b>This is a one-time copy.</b> It includes the formations, notes and
           music. Later changes to either project don't carry over to the other.
         </p>
-        <p>
-          <b>Nobody is moved automatically.</b> Everyone keeps their current
-          positions, so close any gaps yourself in the new project.
-        </p>
+        {asked.length > 0 ? (
+          <p>
+            <b>Check the movement warnings.</b> New positions change how far
+            and how close together people move. Paths and timing stay as they
+            were. Tap the warning count below the stage in the new project.
+          </p>
+        ) : (
+          <p>
+            <b>Nobody is moved.</b> Everyone keeps their current positions
+            {open.length > 0 &&
+              ", so close any gaps yourself in the new project"}
+            .
+          </p>
+        )}
       </div>
     </>
   );
@@ -345,6 +390,7 @@ export function CastDialog() {
     index = useEditor((s) => s.index);
   const [drafts, draft] = useState<Drafts>({}),
     [reviewing, review] = useState(false),
+    [spacing, respace] = useState(keepGaps),
     [title, rename] = useState(() => suggestTitle(data.title)),
     [error, fail] = useState<string | null>(null),
     [crews, load] = useState<Crews>("loading"),
@@ -355,10 +401,21 @@ export function CastDialog() {
     creating = useRef(false);
   const changes = useMemo(() => toChanges(drafts), [drafts]);
   // Typing a title must not rebuild the preview or make it disappear.
-  const plan = useMemo(
-    () => (reviewing ? planCast(data, "Preview", changes) : null),
-    [data, changes, reviewing],
-  );
+  const plan = useMemo(() => {
+    if (!reviewing) return null;
+    const open = openGaps(data, changes),
+      asked = toRedistribute(spacing, open),
+      { data: variation, error, adjusted } = planCast(
+        data,
+        "Preview",
+        changes,
+        asked,
+      ),
+      results = variation
+        ? outcomes(data, variation, changes, asked, adjusted)
+        : [];
+    return { open, asked, variation, error, results };
+  }, [data, changes, reviewing, spacing]);
   useEffect(() => {
     let current = true;
     library.listCrews().then(
@@ -415,7 +472,11 @@ export function CastDialog() {
     fail(null);
     let problem: string | null;
     try {
-      problem = await createCastProject(title.trim(), changes);
+      problem = await createCastProject(
+        title.trim(),
+        changes,
+        plan?.asked,
+      );
     } catch {
       problem = "Could not create the project. Try again.";
     }
@@ -431,11 +492,15 @@ export function CastDialog() {
       submit={reviewing ? () => void finish() : next}
     >
       <div className="castVariation" ref={content}>
-        {reviewing ? (
+        {plan ? (
           <CastReview
-            data={data}
-            variation={plan?.data ?? null}
-            {...{ changes, index, title, rename, back }}
+            {...{ data, changes, index, spacing, title, rename, back }}
+            {...plan}
+            respace={(spacing) => {
+              if (creating.current) return;
+              fail(null);
+              respace(spacing);
+            }}
           />
         ) : (
           <CastChanges
@@ -456,9 +521,9 @@ export function CastDialog() {
             }}
           />
         )}
-        {error && (
+        {(error ?? plan?.error) && (
           <p className="castProblem" role="alert">
-            {error}
+            {error ?? plan?.error}
           </p>
         )}
       </div>

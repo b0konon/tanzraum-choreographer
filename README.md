@@ -285,16 +285,36 @@ When someone can't make a rehearsal or show, make a second version of the routin
 
 1. Check everyone who is absent. It applies to the whole routine, not just the current formation.
 2. For each of them, choose what happens to their place:
-   - **Leave a gap** takes the dancer out of every formation. The spot stays empty.
+   - **Leave a gap** takes the dancer out of every formation. The spot stays empty unless you [redistribute the others](#redistributing-gaps) in the review.
    - **Substitute** gives a new dancer all their positions, paths, timing, facing, locks, wings and group memberships. Type a name and pick a color, or choose someone **From a saved crew**. A substitute can't share a name with anyone else in the new cast.
 3. Tap **Review changes** to compare both lineups, one formation at a time. **Edit changes** goes back with everything you entered.
 4. Name the new project and tap **Create project**. It opens right away. The original stays in **My projects**, unchanged.
 
 The new project is a one-time copy with the same formations, notes, sections and music. You can edit it like any other. Later changes to either project don't carry over to the other, so make the alternative once the routine has settled.
 
-Tanzraum doesn't spread the remaining dancers out to fill a gap. Everyone keeps their positions, so adjust the spacing yourself in the new project. At least one dancer has to remain.
+Everyone keeps their positions by default, so adjust the spacing yourself in the new project or let the review do it. At least one dancer has to remain.
 
 With a keyboard, Tab moves between dancers and Space marks one absent. Escape goes back from the review, then closes the dialog without creating anything.
+
+### Redistributing gaps
+
+If an absent dancer leaves an empty spot onstage, the review asks what should happen to the gaps:
+
+- **Keep gaps** is the default. Nobody moves.
+- **Redistribute the whole routine** closes up every formation with a gap where it can.
+- **Redistribute selected formations** closes up only the ones you check. Checking one shows it in the comparison.
+
+The original and the new spacing appear side by side. Below them you see who moved in that formation, and above them which formations changed and which were skipped. Lines, rows and rings are spaced out again. In other shapes only the dancers next to the gap move in a little.
+
+These dancers never move:
+
+- **Locked** dancers, in the formations where they are locked.
+- Dancers waiting **offstage** in a wing.
+- **Substitutes**, who keep the position they took over.
+
+A formation is skipped, and its gap stays, if nobody onstage is free to move or no suitable spacing is found, for example because dancers would end up too close together.
+
+Only positions change. Paths, timing, facing and the original project stay as they were, so people may travel further, faster or closer together than before. Check the routine warnings in the new project, along with any curved paths.
 
 ## Projects and transfers
 
@@ -336,9 +356,24 @@ Before pushing the migration to main, select Settings → Pages → Build and de
 
 ## Stage dimensions
 
-Set the stage width and depth in metres when creating a project, or tap the dimensions below the stage to change them. Width runs along the audience edge. Changing the dimensions keeps each dancer at the same percentage of the floor and changes physical distances. Resizing the browser only changes the display scale.
+Set the stage width and depth in metres when creating a project, or tap the dimensions below the stage to change them. The same fields set the maximum speed and minimum gap used by the [routine checks](#smart-formations-and-rehearsal-checks). Width runs along the audience edge. Changing the dimensions keeps each dancer at the same percentage of the floor and changes physical distances. Resizing the browser only changes the display scale.
 
 Grid squares represent 1 m by default, with a different scale for unusually small or large stages. Drag a marker to see its center measured from the left edge as viewed on screen and from the front edge nearest the audience.
+
+### Saved stages
+
+Save a studio or theatre once and use it in any project on this device. A saved stage keeps the width, depth, maximum speed and minimum gap, nothing else. Tap the dimensions below the stage, then find **Saved stages**:
+
+- **Save:** set the fields at the top, type a name and tap **Save for reuse** or press Enter. This doesn't change the project. Names can have up to 80 characters, and two stages can't share a name, even with different capitals.
+- **Preview:** tap a saved stage to see the current formation on it, with its settings.
+- **Apply to this project:** copies all four settings and closes the dialog. Dancers keep the same percentage of the floor, so check the warnings afterward. It takes one undo step.
+- **Rename** changes only the name.
+- **Update from fields** replaces the saved settings with the ones in the fields at the top. You see both and confirm first.
+- **Delete** removes the saved stage after you confirm.
+
+To start with a saved stage, open **My projects → New project** and choose it under **Stage**. You can still adjust the fields before creating the project. **Set by hand** goes back to your own values.
+
+A project gets a copy. Updating or deleting a saved stage never changes a project, and editing a project never changes a saved stage. Undo doesn't cover saved stages. They are saved in this browser on this device and aren't included in exported files, so clearing site data removes them.
 
 ## Formation presets
 
