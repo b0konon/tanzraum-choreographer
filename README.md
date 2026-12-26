@@ -18,7 +18,7 @@ Tippe oben links auf den Projekttitel und wähle unter **Sprache** die gewünsch
 
 ## First steps
 
-The very first time Tanzraum opens, it offers three ways to begin: start a new choreography, look at the example, or open a `.tanzraum` file someone sent. The welcome doesn't come back once you choose or close it. If you already have projects, you never see it.
+The very first time Tanzraum opens, it offers three ways to begin: start a new choreography, look at the example, or open a file, either a `.tanzraum` project or a [PDF from ArrangeUs](#from-arrangeus). The welcome doesn't come back once you choose or close it. If you already have projects, you never see it.
 
 The first project you create gets a short checklist, above the stage or in the column beside it: music, names, opening positions, next formation and rehearsal. Tap a step to go to the right place. Steps tick themselves off as you work, in any order, and Undo unticks them. The arrow shows or hides the list of steps, and the X closes the checklist. Reopen it for any project with **Projects → Show getting started**. Progress is kept in this browser, not in the project file. With a phone held sideways or in full screen, the checklist waits until there is room again.
 
@@ -412,8 +412,18 @@ Edits and original music files autosave in IndexedDB. A previous single-project 
 - **Export → Download** saves a choreography-only `.tanzraum` file by default. The file is then a backup without your music, so keep the original audio or video file as well. Switch on **Include original file** below **Tanzraum project** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
 - **Export** also makes [PDFs, images](#pdfs-and-images) and [videos](#video) for people who don't use Tanzraum.
 - **Share file** appears if the device supports sharing the generated file. Otherwise download it and share from Files.
-- On the receiving device, tap the title → **Import file**. Choose the download or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
+- On the receiving device, tap the title → **Import file**. Choose the download, a [PDF from ArrangeUs](#from-arrangeus) or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
 - There is no automatic cloud sync. Export backups before clearing site data, changing devices or moving between URLs. Browser storage can be evicted. Large archives need enough working memory for the media and ZIP file.
+
+### From ArrangeUs
+
+Export the project from ArrangeUs as a PDF, then choose that PDF under **Import file** or in the welcome. It becomes a new project named after the file and works offline. `.arrus` files are encrypted, so Tanzraum can't read them.
+
+- **Imported:** the stage size with 1 square as 1 m, every formation with its name and comments, and all dancers with their names and positions. Someone missing from a formation keeps their nearest known position there.
+- **Colours:** a dancer has one colour in Tanzraum, so everyone gets the one they had most often. Dancers who shared a colour in a formation become a [named group](#named-groups), such as “Chorus: Blue”.
+- **Not in the PDF:** times, music and the paths between formations. Every formation lasts 8 seconds with 3 seconds of travel until you change it.
+
+This was checked with an export from ArrangeUs on iOS. Other versions may draw their PDF differently.
 
 ### Versions
 

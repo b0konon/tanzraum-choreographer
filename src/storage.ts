@@ -1,5 +1,5 @@
 import { tr } from "./i18n";
-import { unzipVerified } from "./archiveIntegrity";
+import { ImportError, unzipVerified } from "./archiveIntegrity";
 import { countError, normalizeCount } from "./counts";
 import { cueError } from "./cues";
 import { loadBackground, validateBackground } from "./stageBackground";
@@ -509,8 +509,24 @@ export const projectFiles = (() => {
         type: "application/zip",
       });
     },
-    async open(file: Blob) {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+    /** `untimed` marks an import whose formation times are only made up. */
+    async open(
+      file: Blob,
+    ): Promise<{ data: Routine; track: File | null; untimed?: boolean }> {
+      const bytes = new Uint8Array(await file.arrayBuffer()),
+        name = file instanceof File ? file.name : "";
+      if (zip.strFromU8(bytes.subarray(0, 4), true) === "%PDF") {
+        const { readArrangeUs } = await import("./arrangeUs");
+        const data = validateRoutine(readArrangeUs(bytes, name));
+        return { data, track: null, untimed: true };
+      }
+      // These are encrypted from the first byte on, so only the name tells.
+      if (/\.arrus$/i.test(name))
+        throw new ImportError(
+          tr(
+            "ArrangeUs encrypts its .arrus files, so Tanzraum can’t read them. Export the project from ArrangeUs as a PDF and import that instead.",
+          ),
+        );
       if (bytes[0] !== 80 || bytes[1] !== 75)
         return { data: await readRoutine(bytes), track: null };
       const allowed = new Set([

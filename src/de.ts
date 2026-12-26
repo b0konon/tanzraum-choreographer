@@ -747,8 +747,36 @@ export const de = {
   "Cannot read the library.": "Projektbibliothek nicht lesbar.",
   "My projects": "Meine Projekte",
   "Import file": "Datei importieren",
-  "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.":
-    "Wähle ein gültiges .tanzraum-Projekt oder einen früheren JSON-Export aus Tanzraum.",
+  "or ArrangeUs PDF": "auch ArrangeUs-PDF",
+  "Choose a .tanzraum project, a PDF from ArrangeUs or an earlier Tanzraum JSON export.":
+    "Wähle ein .tanzraum-Projekt, ein PDF aus ArrangeUs oder einen früheren JSON-Export aus Tanzraum.",
+  "Imported from ArrangeUs. The PDF contains no times, so every formation lasts 8 seconds for now.":
+    "Aus ArrangeUs importiert. Im PDF stehen keine Zeiten, deshalb dauert jede Formation erst mal 8 Sekunden.",
+  "ArrangeUs encrypts its .arrus files, so Tanzraum can’t read them. Export the project from ArrangeUs as a PDF and import that instead.":
+    "ArrangeUs verschlüsselt seine .arrus-Dateien, deshalb kann Tanzraum sie nicht lesen. Exportiere das Projekt in ArrangeUs als PDF und importiere das PDF.",
+  "No ArrangeUs formations were found in this PDF. Choose a PDF you exported from ArrangeUs.":
+    "In diesem PDF sind keine Formationen aus ArrangeUs zu finden. Wähle ein PDF, das du aus ArrangeUs exportiert hast.",
+  "This PDF is damaged or incomplete. Export it from ArrangeUs again.":
+    "Dieses PDF ist beschädigt oder unvollständig. Exportiere es in ArrangeUs noch einmal.",
+  "This PDF is protected with a password. Export it from ArrangeUs again without one.":
+    "Dieses PDF ist mit einem Passwort geschützt. Exportiere es in ArrangeUs noch einmal ohne Passwort.",
+  "ArrangeUs import": "ArrangeUs-Import",
+  "Formation {0}": "Formation {0}",
+  Black: "Schwarz",
+  White: "Weiß",
+  Grey: "Grau",
+  Red: "Rot",
+  Pink: "Pink",
+  Orange: "Orange",
+  Apricot: "Apricot",
+  Yellow: "Gelb",
+  Green: "Grün",
+  Mint: "Mint",
+  Turquoise: "Türkis",
+  "Light blue": "Hellblau",
+  Blue: "Blau",
+  Purple: "Lila",
+  Brown: "Braun",
   "dancers ·": "Tänzer ·",
   formations: "Formationen",
   "· Music": "· Musik",
@@ -1532,9 +1560,9 @@ export const de = {
   "Look at the example": "Beispiel ansehen",
   "A short routine to play and try things out":
     "Ein kurzer Ablauf zum Abspielen und Ausprobieren",
-  "Open a file from someone": "Zugeschickte Datei öffnen",
-  "A .tanzraum file you were sent":
-    "Eine .tanzraum-Datei, die du bekommen hast",
+  "Open a file": "Datei öffnen",
+  "A .tanzraum file or a PDF from ArrangeUs":
+    "Eine .tanzraum-Datei oder ein PDF aus ArrangeUs",
   "This browser can’t save projects right now. Use Export before you close the page to keep your work.":
     "Dieser Browser kann gerade keine Projekte speichern. Sichere deine Arbeit mit „Export“, bevor du die Seite schließt.",
   "Your projects are saved only on this device. Export makes a backup you can keep somewhere else or send.":

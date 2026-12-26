@@ -1,5 +1,5 @@
 import { language, tr, setLanguage } from "./i18n";
-import { DamagedArchiveError } from "./archiveIntegrity";
+import { ImportError } from "./archiveIntegrity";
 import { useState, useEffect } from "react";
 import {
   open,
@@ -49,17 +49,30 @@ export function AppVersion() {
   );
 }
 /** Opens a file as a new project. Resolves to whether that worked. */
-export const importProject = (file: File) =>
-  addProject(() =>
-    projectFiles.open(file).catch((error) => {
-      if (error instanceof DamagedArchiveError) throw error;
+export async function importProject(file: File) {
+  let untimed = false;
+  const opened = await addProject(async () => {
+    try {
+      const project = await projectFiles.open(file);
+      untimed = !!project.untimed;
+      return project;
+    } catch (error) {
+      if (error instanceof ImportError) throw error;
       throw Error(
         tr(
-          "Choose a valid .tanzraum project or an earlier Tanzraum JSON export.",
+          "Choose a .tanzraum project, a PDF from ArrangeUs or an earlier Tanzraum JSON export.",
         ),
       );
-    }),
-  );
+    }
+  });
+  if (opened && untimed)
+    alert(
+      tr(
+        "Imported from ArrangeUs. The PDF contains no times, so every formation lasts 8 seconds for now.",
+      ),
+    );
+  return opened;
+}
 export function Projects() {
   const title = useEditor((s) => s.data.title);
   const [rows, load] = useState<ListedProject[]>([]),
@@ -150,7 +163,10 @@ export function Projects() {
               symbol="upload"
               onClick={() => document.getElementById("projectFile")?.click()}
             >
-              {tr("Import file")}
+              <span>
+                {tr("Import file")}
+                <em>{tr("or ArrangeUs PDF")}</em>
+              </span>
             </Button>
             <input
               hidden

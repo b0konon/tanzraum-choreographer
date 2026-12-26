@@ -64,8 +64,8 @@ export function Welcome() {
         <Choice
           id="welcomeImport"
           symbol="upload"
-          title={tr("Open a file from someone")}
-          text={tr("A .tanzraum file you were sent")}
+          title={tr("Open a file")}
+          text={tr("A .tanzraum file or a PDF from ArrangeUs")}
           onClick={() => file.current?.click()}
         />
       </div>

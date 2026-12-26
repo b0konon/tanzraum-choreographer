@@ -1,7 +1,11 @@
 import { tr } from "./i18n";
 import { FlateErrorCode, unzipSync, type UnzipFileFilter } from "fflate";
 
-export class DamagedArchiveError extends Error {
+/** Its message says what is wrong with the file, so it is shown as it is. */
+export class ImportError extends Error {
+  name = "ImportError";
+}
+export class DamagedArchiveError extends ImportError {
   name = "DamagedArchiveError";
 }
 
