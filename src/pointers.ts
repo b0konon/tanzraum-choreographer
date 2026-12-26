@@ -43,6 +43,31 @@ export function replaces(
 }
 
 /**
+ * The dancer a press on a marker is meant for. Markers can be touched beyond
+ * their edge, so in a crowd the one on top isn't always the nearest one.
+ */
+export function nearestDancer(
+  { clientX, clientY }: Pick<PointerEvent, "clientX" | "clientY">,
+  target: HTMLElement,
+) {
+  const markers =
+    target.parentElement?.querySelectorAll<HTMLElement>(
+      ":scope > button[data-index]",
+    ) ?? [];
+  let nearest = target,
+    least = Infinity;
+  for (const marker of markers) {
+    const r = marker.getBoundingClientRect(),
+      away = Math.hypot(
+        clientX - r.x - r.width / 2,
+        clientY - r.y - r.height / 2,
+      );
+    if (away < least) [nearest, least] = [marker, away];
+  }
+  return Number(nearest.dataset.index);
+}
+
+/**
  * Follows a pointer beyond the element. Browsers throw if they already let go
  * of it. Without capture the gesture still works while over the element.
  */

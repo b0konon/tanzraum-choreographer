@@ -1,7 +1,6 @@
 import { tr } from "./i18n";
 import { routineRevision } from "./routineRevision";
 import {
-  graphemes,
   mix,
   setDirection,
   setFont,
@@ -22,6 +21,7 @@ import type {
 } from "./model";
 import { pathPoint } from "./paths";
 import { staysOff } from "./selection";
+import { crowdedName, fitMarkers, markerInitials } from "./markerFit";
 import { loadBackground } from "./stageBackground";
 import { moveProgress } from "./timing";
 import { wingPoint } from "./wings";
@@ -330,7 +330,8 @@ type Sprite = { canvas: HTMLCanvasElement; width: number; height: number };
 const detail = 2;
 
 function discSprite(
-  { name, color }: Routine["dancers"][number],
+  color: string,
+  initial: string,
   size: number,
 ): Sprite {
   const width = size + 16,
@@ -351,7 +352,6 @@ function discSprite(
   ctx.fillStyle = color;
   ctx.fill();
   setFont(ctx, size * 0.46, 700);
-  const initial = graphemes(name.trim())[0] ?? "";
   text(ctx, initial, middle, middle + size * 0.025, textOn(color));
   return { canvas, width, height: width };
 }
@@ -361,17 +361,18 @@ function nameSprite(
   name: string,
   size: number,
   room: number,
+  { line: lines, pad } = { line: 1.25, pad: 8 },
 ): Sprite {
   const line = fitLine(
       measure,
       name,
       size,
       650,
-      room - 8,
-      Math.max(13, size * 0.7),
+      room - pad,
+      Math.max(Math.min(13, size), size * 0.7),
     ),
-    width = line.width + 8,
-    height = size * 1.25,
+    width = line.width + pad,
+    height = size * lines,
     { canvas, ctx } = layer(width, height, detail);
   roundRect(ctx, { x: 0, y: 0, width, height }, 5);
   ctx.fillStyle = floorColor + "e6";
@@ -538,23 +539,44 @@ export async function prepareVideoFrame(
       height: depth * scale,
     };
   const crowd = Math.min(1, Math.sqrt(10 / dancers.length)),
-    size = clamp(
+    usual = clamp(
       Math.min(floor.width * 0.095, floor.height * 0.14) * crowd,
       28,
       96,
     ),
-    fontSize = clamp(size * 0.34, 15, 26);
-
-  const rooms = nameRoom(forms, dancers.length, floor, size),
-    sprites = dancers.map((dancer, i) => {
-      // An arrow towards the audience would end up below the name.
-      const lowered = forms.some((form) => form.facing?.[i] === 180);
-      return {
-        disc: discSprite(dancer, size),
-        name: nameSprite(pen, dancer.name, fontSize, rooms[i]),
-        below: size / 2 + (lowered ? size * 0.23 : 3),
-      };
-    });
+    fontSize = clamp(usual * 0.34, 15, 26);
+  setFont(pen, 100, 650);
+  const { size, crowded, fonts: types, cuts } = fitMarkers(
+      data,
+      floor.width,
+      { size: usual, font: fontSize, line: 1.25, gap: 3, pad: 8, widest: 170 },
+      dancers.map(({ name }) => pen.measureText(name).width / 100),
+    ),
+    rooms = nameRoom(forms, dancers.length, floor, size),
+    initials = markerInitials(
+      dancers.map(({ name }) => name),
+      !types,
+    );
+  const sprites = dancers.map(({ name, color }, i) => {
+    // An arrow towards the audience would end up below the name.
+    const lowered = forms.some((form) => form.facing?.[i] === 180),
+      whole = crowded
+        ? nameSprite(pen, name, types?.[i] ?? fontSize, 170, crowdedName)
+        : nameSprite(pen, name, fontSize, rooms[i]);
+    return {
+      disc: discSprite(color, initials[i], size),
+      name: whole,
+      // In a crowd, names end where a neighbor is too close.
+      names: forms.map((_, index) => {
+        const room = crowded && cuts[index]?.[i];
+        return room
+          ? nameSprite(pen, name, types?.[i] ?? fontSize, room, crowdedName)
+          : whole;
+      }),
+      below:
+        size / 2 + (lowered ? size * 0.23 : crowded ? crowdedName.gap : 3),
+    };
+  });
 
   const tall = Math.max(floor.height, 330),
     wingBox = (x: number): Box => ({
@@ -744,8 +766,11 @@ export async function prepareVideoFrame(
       });
       // Names go last, so no other marker hides them.
       places.forEach((at, i) => {
-        const { name, below } = sprites[i],
+        const { names, below } = sprites[i],
+          name = names[index],
           w = name.width * at.scale;
+        // They would be unreadable on the floor, but not in the wings.
+        if (!types && Math.abs(at.x - middle) < floor.width / 2) return;
         ctx.drawImage(
           name.canvas,
           at.x - w / 2,

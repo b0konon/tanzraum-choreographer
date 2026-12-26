@@ -151,12 +151,20 @@ test("tapping chooses a dancer, and tapping again shows everyone", () => {
     if (Array.isArray(node)) return node.forEach((child) => press(child, i));
     const props = (node as ReactElement<Record<string, unknown>> | null)?.props;
     if (!props) return;
-    if (props["data-index"] === i) (props.onClick as () => void)();
+    if (props["data-index"] === i)
+      (props.onClick as (e: object) => void)({ detail: 0 });
     else press(props.children as ReactNode, i);
   };
-  press(RehearsalView(view({ onFocus })), 3);
-  press(RehearsalView(view({ onFocus, focus: 3 })), 3);
-  press(RehearsalView(view({ onFocus, focus: 3 })), 0); // Waiting in a wing.
+  const pressIn = (props: Partial<Props>, i: number) =>
+    renderToStaticMarkup(
+      createElement(function Probe() {
+        press(RehearsalView(view(props)), i);
+        return null;
+      }),
+    );
+  pressIn({ onFocus }, 3);
+  pressIn({ onFocus, focus: 3 }, 3);
+  pressIn({ onFocus, focus: 3 }, 0); // Waiting in a wing.
   expect(onFocus.mock.calls).toEqual([[3], [null], [0]]);
 });
 

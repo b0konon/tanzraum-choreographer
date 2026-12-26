@@ -13,6 +13,7 @@ const layer = (index: number, mode: GhostMode) =>
     createElement(GhostLayer, {
       frames: ghostFrames(forms, index, mode),
       dancers,
+      initials: dancers.map(({ name }) => name[0]),
     }),
   );
 const legend = (index: number, mode: GhostMode) =>

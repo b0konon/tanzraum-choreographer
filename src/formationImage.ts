@@ -12,6 +12,7 @@ import {
 } from "./canvasText";
 import { clock, fineClock, start } from "./editor";
 import { stageSettings } from "./formations";
+import { fitMarkers } from "./markerFit";
 import type {
   Facing,
   Obstacle,
@@ -74,6 +75,7 @@ function placeLabels(
   obstacles: [number, number, number][],
   routes: Point[],
   bounds: Bounds,
+  spacing = 0.2, // Around a name, relative to its font size.
 ) {
   const room = bounds.right - bounds.left;
   let best: { cost: number; size: number; labels: Label[] } | undefined;
@@ -85,7 +87,7 @@ function placeLabels(
     [0.6, 0.1],
   ]) {
     const size = fontSize * scale,
-      gap = size * 0.2;
+      gap = size * spacing;
     const choices = names.map((name, i): Label[] => {
       setFont(ctx, size, weight(i));
       const widest = widestWord(ctx, name);
@@ -511,7 +513,36 @@ function drawStage(
         Math.hypot(home[i][0] - home[j][0], home[i][1] - home[j][1]),
       );
   });
-  const r = clamp(nearest * 0.46, largest * 0.36, largest);
+  // Names can go beside a circle here. Only a real crowd leaves no room there,
+  // and gets smaller circles with names between the rows. It is fitted at one
+  // scale, because its limits for a screen don't apply to small drawings.
+  setFont(ctx, 100, 600);
+  const zoom = 1600 / floorW,
+    { size: fitted, fonts } = fitMarkers(
+      { forms, stage },
+      1600,
+      {
+        size: 2 * largest * zoom,
+        font: nameSize * zoom,
+        line: 1.15,
+        gap: nameSize * zoom * 0.05,
+        pad: 0,
+        widest: Infinity,
+      },
+      dancers.map(({ name }) => ctx.measureText(name).width / 100),
+    );
+  const crowded = fitted < 1.6 * largest * zoom,
+    r = Math.min(
+      clamp(nearest * 0.46, largest * 0.36, largest),
+      crowded ? fitted / zoom / 2 : Infinity,
+    ),
+    labelSize = Math.min(
+      nameSize,
+      // A little less, to part the names of a row.
+      ...((crowded && fonts) || []).map((font) =>
+        font ? (font / zoom) * 0.96 : nameSize,
+      ),
+    );
   const captions = nameObjects(
     ctx,
     fixtures,
@@ -909,7 +940,7 @@ function drawStage(
     onstage.map((i) => dancers[i].name),
     onstage.map((i) => home[i]),
     r,
-    nameSize,
+    labelSize,
     (n) => (onstage[n] === chosen ? 800 : 600),
     obstacles,
     routes,
@@ -919,6 +950,7 @@ function drawStage(
       top: backY + edgeSize * 0.7,
       bottom: frontY - edgeSize * 0.7,
     },
+    crowded ? 0.1 : undefined,
   );
   labels.forEach(({ x, y, h: height, lines }, n) => {
     const i = onstage[n];

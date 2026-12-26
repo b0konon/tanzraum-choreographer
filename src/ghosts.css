@@ -17,7 +17,7 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--dancer) 14%, transparent);
   color: var(--name);
-  font-size: calc(var(--size) * 0.4);
+  font-size: max(var(--size) * 0.4, 9px);
   font-weight: 600;
 }
 .ghost.previous {
@@ -42,6 +42,9 @@
   position: absolute;
   top: -0.6em;
   font-size: clamp(8px, 2.8cqw, 12px);
+}
+.crowded .ghost::after {
+  font-size: 8px;
 }
 .ghost.previous::after,
 .ghostLegend.previous i::after {

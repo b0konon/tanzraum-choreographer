@@ -10,6 +10,7 @@ import {
   capture,
   guardTouches,
   lostOwnCapture,
+  nearestDancer,
   pressOf,
   replaces,
   type Press,
@@ -660,7 +661,7 @@ export function useSelection(
       gesture(null);
     }
     const target = (e.target as Element).closest<HTMLElement>(".person");
-    const marker = target ? Number(target.dataset.index) : null;
+    const marker = target ? nearestDancer(e, target) : null;
     const add = e.shiftKey || e.metaKey || e.ctrlKey;
     if (marker === null && !active && !add && e.pointerType !== "mouse") return;
     if ((active || add) && !duringTravel) select(index);
@@ -883,6 +884,7 @@ export function useSelection(
     visible,
     preview,
     box,
+    held: drag?.marker ?? undefined,
     point:
       drag?.current && drag.marker !== null && !fixed(drag.marker)
         ? preview[drag.marker]

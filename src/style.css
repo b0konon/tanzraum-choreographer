@@ -237,9 +237,8 @@ small {
   top: calc(100% + 6px);
 }
 #floor {
-  /* The space a dancer takes up, for ghosts as well. Small stages get larger
-     ones for their size, to leave enough to grab. */
-  --size: clamp(26px, 18px + min(4.3cqw, 6.1cqh), 54px);
+  /* The space a dancer takes up, for ghosts as well. See markerFit.ts. */
+  --size: var(--marker, 44px);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -262,11 +261,21 @@ small {
   min-width: 0;
   min-height: 0;
   font-family: var(--rounded);
-  font-size: calc(var(--size) * 0.48);
+  font-size: max(var(--size) * 0.48, 10.5px);
   font-weight: 700;
   /* Keeps dancers apart who stand close together. */
   box-shadow: 0 0 0 1.5px var(--floor);
   cursor: grab;
+}
+/* A finger needs more than a small circle. nearestDancer decides where these
+   areas meet. */
+@media (any-pointer: coarse) {
+  .person::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, (var(--size) - 44px) / 2);
+    border-radius: 50%;
+  }
 }
 .person:active {
   /* Keep the marker centered. The shared button press effect replaces it. */
@@ -279,10 +288,10 @@ small {
   --rim: var(--floor);
   position: absolute;
   top: calc(100% + 4px);
-  max-width: 17cqw;
+  max-width: var(--room, 17cqw);
   padding: 0 2px;
   color: var(--name);
-  font: 600 clamp(12px, 3.3cqh, 14px) / 1.35 var(--font);
+  font: 600 var(--type, clamp(12px, 3.3cqh, 14px)) / 1.35 var(--font);
   /* Keeps the grid and paths from running through the letters. */
   text-shadow:
     1.5px 0 var(--rim),
@@ -295,7 +304,7 @@ small {
     -1px -1px var(--rim);
 }
 /* A picture needs more than an outline. */
-.backdropImage ~ #floor .person span {
+.backdropImage ~ #floor:not(.crowded) .person span {
   padding: 0 5px;
   border-radius: 6px;
   background: var(--floor);
@@ -484,6 +493,66 @@ input[type="color"] {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Dancers close together on a large stage. Circles and names are smaller, so
+   everything around them is too. */
+.crowded .person span {
+  top: calc(100% + 1px);
+  padding: 0 1px;
+  border-radius: 3px;
+  line-height: 1.2;
+}
+.backdropImage ~ .crowded .person span {
+  background: var(--floor);
+  text-shadow: none;
+}
+.nameless .person span {
+  display: none;
+}
+/* Whole names lie above the neighbors, so they get a ground of their own. */
+.crowded .person:is(.whole, :focus-visible) {
+  z-index: 3;
+}
+.crowded .person:is(.whole, :focus-visible) span {
+  display: block;
+  top: calc(100% + 5px);
+  max-width: 45cqw;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--floor);
+  box-shadow: 0 0 0 1px var(--outline);
+  font-size: 13px;
+}
+/* What a finger drags is larger, and its name above the finger. */
+.crowded .person.held {
+  --size: max(var(--marker) * 1.25, 34px);
+  z-index: 4;
+}
+.crowded .person.above span {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+/* Only the dancer a press is meant for shows it. */
+.crowded .person:active:not(.whole) {
+  outline: none;
+  z-index: auto;
+}
+.crowded .person[aria-pressed="true"] {
+  outline-width: 2.5px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.crowded .positionLock {
+  top: -4px;
+  right: -4px;
+  width: clamp(12px, var(--size) * 0.42, 18px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.crowded .facing::before {
+  top: max(var(--size) * -0.2, -8px);
+  width: min(var(--size) * 0.36, 14px);
+  height: min(var(--size) * 0.28, 11px);
 }
 
 #people .person:focus-visible {

@@ -17,9 +17,11 @@ import { isCubic, pathMoves, pathPoint } from "./paths";
 import { route } from "./PathTools";
 import { facingLabels } from "./SelectionTools";
 import { staysOff } from "./selection";
+import { nearestDancer } from "./pointers";
 import { Button } from "./shared";
 import { GridLines } from "./StageBackdrop";
 import { moveProgress } from "./timing";
+import { useMarkers } from "./useMarkers";
 import { wingPoint } from "./wings";
 import "./rehearsal-stage.css";
 
@@ -235,6 +237,7 @@ export function RehearsalView({
   // floor keeps its size from one formation to the next.
   const docks = forms.some((form) => form.wings?.some(Boolean));
 
+  const markers = useMarkers(data, "rehearsal");
   const marker = (i: number, className: string) => {
     const { name, color } = dancers[i],
       place = places[i],
@@ -266,7 +269,13 @@ export function RehearsalView({
             }),
           } as CSSProperties
         }
-        onClick={() => onFocus(chosen === i ? null : i)}
+        onClick={(e) => {
+          const who =
+            e.detail && place.state !== "waiting"
+              ? nearestDancer(e, e.currentTarget)
+              : i;
+          onFocus(chosen === who ? null : who);
+        }}
       >
         <span className="rehearsalDisc">
           {place.facing !== null && (
@@ -275,9 +284,18 @@ export function RehearsalView({
               style={{ transform: `rotate(${place.facing}deg)` }}
             />
           )}
-          {name[0]}
+          {place.state === "waiting" ? name[0] : markers.initials[i]}
         </span>
-        <span className="rehearsalName">{name}</span>
+        <span
+          className="rehearsalName"
+          style={
+            place.state === "waiting" || chosen === i
+              ? undefined
+              : markers.name(index, i)
+          }
+        >
+          {name}
+        </span>
       </Button>
     );
   };
@@ -309,13 +327,7 @@ export function RehearsalView({
         <div className="rehearsalArea">
           <div
             className="rehearsalFrame"
-            style={
-              {
-                "--ratio": width / depth,
-                // Large casts get smaller markers.
-                "--crowd": Math.min(1, Math.sqrt(10 / dancers.length)),
-              } as CSSProperties
-            }
+            style={{ "--ratio": width / depth } as CSSProperties}
           >
             {!note && <div className="rehearsalEdge">{tr("Backstage")}</div>}
             <div className="rehearsalNote" role="status">
@@ -330,7 +342,18 @@ export function RehearsalView({
               )}
             </div>
             <div
-              className={"rehearsalFloor" + (mirrored ? " mirrored" : "")}
+              ref={markers.ref}
+              className={
+                "rehearsalFloor" +
+                (mirrored ? " mirrored" : "") +
+                markers.className
+              }
+              style={
+                {
+                  "--crowd": Math.min(1, Math.sqrt(10 / dancers.length)),
+                  ...markers.style,
+                } as CSSProperties
+              }
             >
               {data.background && (
                 <div className="rehearsalBackdrop" aria-hidden>

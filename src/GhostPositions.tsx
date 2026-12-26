@@ -16,9 +16,11 @@ const labels: Record<GhostSide, string> = {
 export const GhostLayer = memo(function GhostLayer({
   frames,
   dancers,
+  initials,
 }: {
   frames: GhostFrame[];
   dancers: Routine["dancers"];
+  initials: string[];
 }) {
   return (
     <div className="ghostLayer" aria-hidden>
@@ -36,7 +38,7 @@ export const GhostLayer = memo(function GhostLayer({
                 } as CSSProperties
               }
             >
-              {dancers[i].name[0]}
+              {initials[i]}
             </div>
           ),
         ),

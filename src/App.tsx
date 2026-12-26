@@ -30,6 +30,8 @@ import { facingLabels, useSelection } from "./SelectionTools";
 import { staysOff } from "./selection";
 import { MarkerBadges, WingDock } from "./WingDock";
 import { stagePoints } from "./wings";
+import { nearestDancer } from "./pointers";
+import { useMarkers } from "./useMarkers";
 import { GhostLayer, GhostLegend } from "./GhostPositions";
 import { ViewMenu } from "./ViewMenu";
 import { ToolMenu } from "./ToolMenu";
@@ -588,6 +590,23 @@ function Stage({
     progress,
     blocked: selection.active,
   });
+  const markers = useMarkers(data, "editor");
+  // In a crowd, chosen dancers show their whole names over their neighbors.
+  // Several need it only if the name is cut, and those of a large selection
+  // would cover each other. The upper one of two neighbors has it above.
+  const chosen = pathing.active
+      ? [pathing.who]
+      : selection.active
+        ? selection.visible
+        : [],
+    whole = chosen
+      .filter(
+        (i) =>
+          chosen.length === 1 || (chosen.length < 5 && markers.cut(index, i)),
+      )
+      .sort(
+        (a, b) => points[a][1] - points[b][1] || points[a][0] - points[b][0],
+      );
   const traveled = (i: number) => moveProgress(progress, pathing.timings?.[i]);
   const dock = (side: "left" | "right") => (
     <WingDock
@@ -710,7 +729,7 @@ function Stage({
         {docks && dock("left")}
         <div id="stageArea">
           <GhostLegend frames={ghosts} />
-          <div id="stage">
+          <div id="stage" ref={markers.ref}>
             <BackdropImage background={data.background} />
             {!plain && <StageGrid stage={stage} />}
             <div className="label back">{tr("Backstage")}</div>
@@ -723,8 +742,13 @@ function Stage({
               id="floor"
               inert={selection.transforming}
               className={
-                selection.active ? "selecting" : pathing.active ? "pathing" : ""
+                (selection.active
+                  ? "selecting"
+                  : pathing.active
+                    ? "pathing"
+                    : "") + markers.className
               }
+              style={markers.style}
               {...(pathing.active ? {} : selection.events)}
             >
               <ObstacleLayer obstacles={data.obstacles} />
@@ -740,7 +764,11 @@ function Stage({
                   />
                 )}
               </svg>
-              <GhostLayer frames={ghosts} dancers={data.dancers} />
+              <GhostLayer
+                frames={ghosts}
+                dancers={data.dancers}
+                initials={markers.initials}
+              />
               {selection.box}
               <div id="people">
                 {data.dancers.map((d, i) => {
@@ -756,12 +784,20 @@ function Stage({
                       pathing.controls?.[i],
                       t,
                     ),
-                    facing = f.facing?.[i];
+                    facing = f.facing?.[i],
+                    held = selection.held === i,
+                    turn = whole.indexOf(i);
                   return (
                     <Button
                       key={i}
                       className={
-                        "person" + (highlight.includes(i) ? " flash" : "")
+                        "person" +
+                        (highlight.includes(i) ? " flash" : "") +
+                        (held ? " held" : "") +
+                        (held || turn >= 0 ? " whole" : "") +
+                        (held || (turn % 2 === 0 && whole.length > 1)
+                          ? " above"
+                          : "")
                       }
                       aria-pressed={
                         selection.active
@@ -791,13 +827,16 @@ function Stage({
                         if (!pathing.active) selection.nudge(e, i);
                       }}
                       onClick={(e) => {
-                        if (pathing.active) pathing.pick(i);
+                        if (pathing.active)
+                          pathing.pick(
+                            e.detail ? nearestDancer(e, e.currentTarget) : i,
+                          );
                         else if (e.detail === 0) selection.keyboard(i);
                       }}
                     >
                       <MarkerBadges form={f} i={i} />
-                      {d.name[0]}
-                      <span>{d.name}</span>
+                      {markers.initials[i]}
+                      <span style={markers.name(index, i)}>{d.name}</span>
                     </Button>
                   );
                 })}

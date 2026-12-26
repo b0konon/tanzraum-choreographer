@@ -49,7 +49,11 @@ test("thumbnails and ghosts leave waiting dancers out", () => {
   expect(count(thumb, /<circle/g)).toBe(6);
   expect(thumb).not.toContain('data-index="0"');
   const ghosts = renderToStaticMarkup(
-    createElement(GhostLayer, { frames: [{ side: "previous", form: from }], dancers }),
+    createElement(GhostLayer, {
+      frames: [{ side: "previous", form: from }],
+      dancers,
+      initials: dancers.map(({ name }) => name[0]),
+    }),
   );
   expect(count(ghosts, /class="ghost previous"/g)).toBe(6);
 });
