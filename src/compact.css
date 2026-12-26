@@ -631,3 +631,19 @@ footer {
     display: none;
   }
 }
+
+/* The formations and their moves matter most where the timeline is this low. */
+@media (max-height: 510px) {
+  :is(#markerLane, #cueLane, #countLane, #wave) {
+    display: none;
+  }
+  .trackSide #zoomFit {
+    display: none;
+  }
+}
+/* A tool in use needs the height even more. */
+@media (max-height: 380px) {
+  body:has(.toolMode) .tracks {
+    display: none;
+  }
+}

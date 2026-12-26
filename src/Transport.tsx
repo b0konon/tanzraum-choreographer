@@ -4,7 +4,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { decode, identify, toWav, withType } from "./audioFile";
 import {
@@ -19,7 +18,6 @@ import {
 } from "./editor";
 import { CountControls } from "./CountControls";
 import { CueControls } from "./CueControls";
-import { FormationStrip } from "./FormationBlocks";
 import { LoopControls } from "./LoopControls";
 import { ImportStatus } from "./ImportStatus";
 import { MarkerControls } from "./MarkerControls";
@@ -163,18 +161,6 @@ function Speed() {
   );
 }
 
-// Too low for the timeline, such as a phone held sideways.
-const low = "(max-height: 510px)";
-const useLow = () =>
-  useSyncExternalStore(
-    (changed) => {
-      const media = matchMedia(low);
-      media.addEventListener("change", changed);
-      return () => media.removeEventListener("change", changed);
-    },
-    () => matchMedia(low).matches,
-    () => false,
-  );
 // Below this many pixels, the menus share one button.
 const narrowest = 560;
 
@@ -187,8 +173,7 @@ export function Transport() {
   const total = useEditor(end),
     timeline = useViewport(total);
   const footer = useRef<HTMLElement>(null),
-    [narrow, setNarrow] = useState(false),
-    short = useLow();
+    [narrow, setNarrow] = useState(false);
   useLayoutEffect(() => {
     const el = footer.current!,
       measure = () => {
@@ -201,7 +186,6 @@ export function Transport() {
   }, []);
   return (
     <footer ref={footer} className={narrow ? "narrow" : ""}>
-      {short && <FormationStrip />}
       <div className="transport">
         <div className="songSide">
           <Button
@@ -269,7 +253,7 @@ export function Transport() {
                 more={(close) => (
                   <>
                     <SpeedChoice />
-                    {!short && <TimingChoices {...{ timeline, close }} />}
+                    <TimingChoices {...{ timeline, close }} />
                   </>
                 )}
               />
@@ -278,13 +262,13 @@ export function Transport() {
             <>
               <SongMarks />
               <LoopControls />
-              {!short && <TimingMenu timeline={timeline} />}
+              <TimingMenu timeline={timeline} />
               <Speed />
             </>
           )}
         </div>
       </div>
-      {!short && <TimelineView timeline={timeline} />}
+      <TimelineView timeline={timeline} />
       <MarkerControls />
       <CueControls />
       <CountControls />

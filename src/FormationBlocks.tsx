@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, type KeyboardEvent } from "react";
 import { deleteFormation } from "./DeleteTools";
-import { clock, get, open, select, start, useEditor } from "./editor";
+import { clock, get, open, select } from "./editor";
 import { stageSettings } from "./formations";
 import { tr } from "./i18n";
 import type { Formation, Routine } from "./model";
@@ -212,40 +212,6 @@ export function Blocks({
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/** The formations in a row, where the screen is too low for the timeline. */
-export function FormationStrip() {
-  const data = useEditor((s) => s.data),
-    index = useEditor((s) => s.index),
-    { forms } = data;
-  const { box, props } = useFormationButtons(index, forms.length);
-  useEffect(() => {
-    box.current
-      ?.querySelector("[aria-current]")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [index, data]);
-  return (
-    <div
-      id="formationStrip"
-      ref={box}
-      role="group"
-      aria-label={tr("Formations")}
-    >
-      {forms.map((f, i) => (
-        <button
-          key={i}
-          type="button"
-          onClick={() => select(i)}
-          {...props(f, i, start(i, data))}
-        >
-          <Picture data={data} form={f} width={50} height={35} />
-          <b>{f.name}</b>
-        </button>
-      ))}
-      <AddTile />
     </div>
   );
 }

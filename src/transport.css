@@ -248,8 +248,7 @@ footer :is(#abLoop.running, #speed.changed, #songMarks.changed) {
 
 /* Full screen has no timeline. */
 .expanded .tracks,
-.expanded #timingOptions,
-.expanded #formationStrip {
+.expanded #timingOptions {
   display: none;
 }
 
@@ -271,10 +270,11 @@ footer :is(#abLoop.running, #speed.changed, #songMarks.changed) {
     padding-inline: 8px;
   }
 }
-/* A phone held sideways: the formations in a row, with playback below. */
+/* A phone held sideways has little height left for the timeline. */
 @media (max-height: 510px) {
   footer.narrow {
-    padding: 10px 12px 6px;
+    --blocks: 56px;
+    padding: 4px 12px 8px;
     border-radius: 26px;
   }
 }
@@ -282,5 +282,10 @@ footer :is(#abLoop.running, #speed.changed, #songMarks.changed) {
   footer.narrow {
     margin-inline: 8px;
     padding-inline: 8px;
+  }
+}
+@media (max-height: 370px) {
+  footer.narrow {
+    --blocks: 46px;
   }
 }

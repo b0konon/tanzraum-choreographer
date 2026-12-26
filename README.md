@@ -106,7 +106,7 @@ The ruler, sections, cues, counts, waveform, formations and playhead always shar
 
 While playing, a zoomed view turns the page to follow the playhead. If you look elsewhere, it waits until the playhead comes into view or you press play again. Choosing a formation or a routine finding brings the playhead into view. Opening a project or changing its music fits the whole routine again. The zoom isn't saved.
 
-Full screen hides the timeline. On a phone held sideways, a row of formation cards takes its place beside the stage.
+Full screen hides the timeline. On a phone held sideways, the timeline sits beside the stage. It shows only the formations and their moves there. Turn the phone upright to see the waveform, sections, cues and counts.
 
 ### Looping
 
@@ -122,7 +122,7 @@ Tap **Loop** to open a panel above the button. It stays open while you play, see
 - **Stop loop** and **Start loop** turn repeating off and on without losing the marks. **Clear A and B** removes them.
 - You can still move the playhead anywhere while paused. Press play inside the section to continue from there, or outside it to start at A.
 
-Only one of the two loops runs at a time. The A and B marks belong to this session: they aren't saved or exported (save them as a [section](#sections-and-bookmarks) to keep them), and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The panel also works in full screen and on a phone held sideways, where the timeline is hidden.
+Only one of the two loops runs at a time. The A and B marks belong to this session: they aren't saved or exported (save them as a [section](#sections-and-bookmarks) to keep them), and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The panel also works in full screen, where the timeline is hidden.
 
 ### Sections and bookmarks
 
