@@ -155,11 +155,13 @@ test("options show what is chosen and switched on", () => {
         onMirror: nothing,
       }),
     );
-  const plain = render({}, null);
+  // One of the choices in a menu is always chosen.
+  const bar = (html: string) => html.replace(/<div class="choices".*?<\/div>/g, "");
+  const plain = bar(render({}, null));
   expect(plain).not.toMatch(/rehearsePick on|aria-pressed="true"/);
-  for (const word of ["Everyone", "Mirror", "Countdown", "Stay awake"])
+  for (const word of ["Everyone", "View", "Mirror", "Countdown", "Stay awake"])
     expect(plain).toContain(`>${word}</span>`);
-  const html = render({ delay: 5, keepAwake: true, wakeStatus: "active" }, 1, true);
+  const html = bar(render({ delay: 5, keepAwake: true, wakeStatus: "active" }, 1, true));
   expect(html.match(/rehearsePick on/g)).toHaveLength(2);
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
   expect(html).toContain(`>${sample().dancers[1].name}</span>`);

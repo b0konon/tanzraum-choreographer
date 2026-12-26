@@ -20,6 +20,9 @@
   font-size: max(var(--size) * 0.4, 9px);
   font-weight: 600;
 }
+.ghost.faded {
+  opacity: 0.3;
+}
 .ghost.previous {
   border-style: dashed;
   background: none;

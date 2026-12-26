@@ -64,20 +64,21 @@ Dialogs open as sheets with the way out at the top left and the main action at t
 
 Tap **Rehearse** in the header to run the routine without editing it. On the smallest phones it is in the **⋯** menu. Music that is already playing carries on. **Exit** pauses, keeps the playhead where it is and returns to the editor.
 
-The stage takes up most of the screen. Above it are the current formation, its note and a countdown to the next move. While dancers move, dotted lines lead to an open circle at each dancer's next position. Nothing in this view changes the routine, and editing shortcuts are off.
+The stage takes up most of the screen. Above it are the current formation, its note and a countdown to the next move. While dancers move, dotted lines lead to an open circle at each dancer's next position, unless you turn them off under **View**. Nothing in this view changes the routine, and editing shortcuts are off.
 
 - **Play, seek and speed:** use the buttons, or tap and drag along the bar of formations. Lighter parts are travel. Seeking pauses playback, as in the editor. The arrows beside Play step through formations.
 - **Last marked count:** if the routine has [marked counts](#marked-counts), the latest one at or before the playhead is shown large, with dots for its place in the eight and its note. Its time shows while paused, or when no new count has come for 3 seconds. It follows seeking and loops.
 - **Step cues:** the current cue is on the coloured card, the next one on the card below it. A ring marks the dancers a cue is meant for, unless it is for everyone.
 - **Repeat:** the repeat button loops the current formation. **Loops & sections** opens a row where you can set A and B at the playhead, jump to a section or bookmark, or loop a section. Add and rename sections in the editor.
 - **Follow a dancer:** tap **Everyone** at the top and choose a name, or tap a dancer on stage. Tap them again or choose **Everyone** to go back.
+- **View:** shows or hides the paths to the next formation, the grid, and ghosts of the previous and next formation. Paths can be off, show only while dancers move (the usual choice), or always show, so everyone sees where they go next during a hold. This device remembers the choice. It doesn't affect the editor's **View** menu.
 - **Mirror:** flips the stage left to right, including facings and wings. It only changes the view.
 - **Countdown:** waits 3, 5 or 10 seconds before playing. Tap the number to cancel. Seeking or leaving the app cancels it too.
 - **Stay awake:** asks the device not to dim or lock while you rehearse. The button turns red with a short explanation if the browser or device doesn't allow it. Turn it off and on to try again. The browser needs a secure page for this, so it isn't available over plain HTTP on your Wi-Fi.
 
 With a keyboard, Space activates the focused button or toggles playback when the page itself has focus. Left and right change formations. Escape cancels a countdown, closes the row, then exits. On the bar, the arrow keys move by 1 s, and Home and End jump to the ends.
 
-On phones, **Mirror**, **Countdown** and **Stay awake** are in the **⋯** menu, which shows an icon for each one that is on.
+On phones, **View**, **Mirror**, **Countdown** and **Stay awake** are in the **⋯** menu, which shows an icon for each one that is on or changed.
 
 A–B marks, repeat and speed are shared with the editor. The mirror, dancer, countdown and screen choices start fresh each time.
 

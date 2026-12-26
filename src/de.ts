@@ -876,8 +876,11 @@ export const de = {
   Mirror: "Spiegeln",
   "Stay awake": "Wach halten",
   Countdown: "Countdown",
-  "Mirror, countdown and stay awake":
-    "Spiegeln, Countdown und Wachhalten",
+  "View, mirror, countdown and stay awake":
+    "Ansicht, Spiegeln, Countdown und Wachhalten",
+  "While moving": "Unterwegs",
+  Always: "Immer",
+  "Paths: {0}": "Wege: {0}",
   mirrored: "gespiegelt",
   "countdown {0} s": "Countdown {0} s",
   "Countdown before playing": "Countdown vor dem Start",

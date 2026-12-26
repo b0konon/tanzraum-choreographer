@@ -17,10 +17,14 @@ export const GhostLayer = memo(function GhostLayer({
   frames,
   dancers,
   initials,
+  mirrored = false,
+  chosen = null,
 }: {
   frames: GhostFrame[];
   dancers: Routine["dancers"];
   initials: string[];
+  mirrored?: boolean;
+  chosen?: number | null; // Everyone else fades.
 }) {
   return (
     <div className="ghostLayer" aria-hidden>
@@ -29,11 +33,15 @@ export const GhostLayer = memo(function GhostLayer({
           form.wings?.[i] ? null : (
             <div
               key={side + i}
-              className={"ghost " + side}
+              className={
+                "ghost " +
+                side +
+                (chosen === null || chosen === i ? "" : " faded")
+              }
               style={
                 {
                   "--dancer": dancers[i].color,
-                  left: x + "%",
+                  left: (mirrored ? 100 - x : x) + "%",
                   top: y + "%",
                 } as CSSProperties
               }

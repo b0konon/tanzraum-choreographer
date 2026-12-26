@@ -26,6 +26,7 @@ import { loopHint } from "./LoopControls";
 import { jumpMarker, loopMarker } from "./markers";
 import type { Formation, Routine } from "./model";
 import { pathMoves } from "./paths";
+import { withGhosts, type GhostSide } from "./ghosts";
 import { staysOff } from "./selection";
 import {
   canMarkB,
@@ -45,6 +46,13 @@ import {
 } from "./pointers";
 import { RehearsalCount } from "./RehearsalCount";
 import { RehearsalCues } from "./RehearsalCues";
+import {
+  pathModes,
+  setLook,
+  useRehearsalLook,
+  usualLook,
+  type RehearsalLook,
+} from "./rehearsalLook";
 import { RehearsalStage } from "./RehearsalStage";
 import { Button, Icon, type SymbolName } from "./shared";
 import { brief } from "./timeline";
@@ -201,6 +209,81 @@ function Pick({
 
 const delays = [3, 5, 10] as const;
 
+const pathLabels = {
+  get off() {
+    return tr("Off");
+  },
+  get moving() {
+    return tr("While moving");
+  },
+  get always() {
+    return tr("Always");
+  },
+};
+const ghostLabels = {
+  get previous() {
+    return tr("Ghosts of previous formation");
+  },
+  get next() {
+    return tr("Ghosts of next formation");
+  },
+};
+const shows = ({ ghosts }: RehearsalLook, side: GhostSide) =>
+  ghosts === "both" || ghosts === side;
+/** What differs from how the stage usually looks. */
+export const lookChanges = (look: RehearsalLook) =>
+  [
+    look.paths !== usualLook.paths &&
+      tr("Paths: {0}", pathLabels[look.paths].toLowerCase()),
+    !look.grid && tr("Grid hidden"),
+    shows(look, "previous") && ghostLabels.previous,
+    shows(look, "next") && ghostLabels.next,
+  ].filter((change) => change !== false);
+
+/** Only changes what the stage shows, as the editor's View menu does. */
+function LookOptions() {
+  const look = useRehearsalLook();
+  return (
+    <>
+      <div id="rehearsePaths">
+        <p>{tr("Paths to next formation")}</p>
+        <Segments label={tr("Paths to next formation")}>
+          {pathModes.map((mode) => (
+            <Button
+              key={mode}
+              aria-pressed={mode === look.paths}
+              onClick={() => setLook({ paths: mode })}
+            >
+              {pathLabels[mode]}
+            </Button>
+          ))}
+        </Segments>
+      </div>
+      <ToolToggle
+        id="rehearseGrid"
+        symbol="grid-3x3"
+        on={look.grid}
+        onClick={() => setLook({ grid: !look.grid })}
+      >
+        {tr("Grid")}
+      </ToolToggle>
+      {(["previous", "next"] as const).map((side) => (
+        <ToolToggle
+          key={side}
+          id={side === "previous" ? "rehearsePrevious" : "rehearseNextGhosts"}
+          symbol="ghost"
+          on={shows(look, side)}
+          onClick={() =>
+            setLook({ ghosts: withGhosts(look.ghosts, side, !shows(look, side)) })
+          }
+        >
+          {ghostLabels[side]}
+        </ToolToggle>
+      ))}
+    </>
+  );
+}
+
 /** What has no room of its own on a phone. */
 function MoreOptions({
   session,
@@ -211,18 +294,20 @@ function MoreOptions({
   mirrored: boolean;
   onMirror: () => void;
 }) {
-  const note = useEditor((s) => s.data.forms[s.index].note);
+  const note = useEditor((s) => s.data.forms[s.index].note),
+    changes = lookChanges(useRehearsalLook());
   const { delay, setDelay, keepAwake, setKeepAwake, wakeStatus } = session;
   return (
     <ToolMenu
       id="rehearseMore"
       symbol="ellipsis"
       label=""
-      title={tr("Mirror, countdown and stay awake")}
+      title={tr("View, mirror, countdown and stay awake")}
       // What is on shows without opening the menu.
       badge={
-        mirrored || delay > 0 || keepAwake ? (
+        changes.length > 0 || mirrored || delay > 0 || keepAwake ? (
           <>
+            {changes.length > 0 && <Icon name="eye" />}
             {mirrored && <Icon name="flip-vertical-2" />}
             {delay > 0 && <Icon name="timer" />}
             {keepAwake && <Icon name="monitor" />}
@@ -230,6 +315,7 @@ function MoreOptions({
         ) : null
       }
       status={[
+        ...changes,
         mirrored && tr("mirrored"),
         delay > 0 && tr("countdown {0} s", delay),
         keepAwake && wakeLabels[wakeStatus],
@@ -271,6 +357,7 @@ function MoreOptions({
           ))}
         </Segments>
       </div>
+      <LookOptions />
     </ToolMenu>
   );
 }
@@ -289,7 +376,8 @@ export function RehearsalOptions({
   onMirror: () => void;
 }) {
   const dancers = useEditor((s) => s.data.dancers),
-    small = useCompact();
+    small = useCompact(),
+    changes = lookChanges(useRehearsalLook());
   const { delay, setDelay, keepAwake, setKeepAwake, wakeStatus } = session;
   return (
     <div
@@ -317,6 +405,15 @@ export function RehearsalOptions({
         <MoreOptions {...{ session, mirrored, onMirror }} />
       ) : (
         <>
+          <ToolMenu
+            id="rehearseLook"
+            symbol="eye"
+            label={tr("View")}
+            status={changes.join(", ") || undefined}
+            active={changes.length > 0}
+          >
+            <LookOptions />
+          </ToolMenu>
           <Button
             id="rehearseMirror"
             title={tr("Mirror the stage left to right")}

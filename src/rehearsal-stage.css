@@ -77,6 +77,14 @@
   border-left: none;
   border-top: 1px dashed var(--axis);
 }
+/* The center lines belong to the grid. */
+.rehearsalFloor.plain::before,
+.rehearsalFloor.plain::after {
+  content: none;
+}
+.rehearsalFloor > .ghostLayer {
+  --size: var(--marker, 44px);
+}
 .rehearsalFloor > .obstacleLayer {
   border-radius: inherit;
 }

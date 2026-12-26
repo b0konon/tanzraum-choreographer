@@ -1,5 +1,5 @@
 import { language, tr } from "./i18n";
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { inkOn } from "./contrast";
 import { rehearsalCues } from "./cues";
 import { clamp, start, useEditor } from "./editor";
@@ -23,6 +23,13 @@ import { GridLines } from "./StageBackdrop";
 import { moveProgress } from "./timing";
 import { useMarkers } from "./useMarkers";
 import { wingPoint } from "./wings";
+import { GhostLayer } from "./GhostPositions";
+import { ghostFrames } from "./ghosts";
+import {
+  useRehearsalLook,
+  usualLook,
+  type RehearsalLook,
+} from "./rehearsalLook";
 import "./rehearsal-stage.css";
 
 // Left and right are the viewer's, after any mirroring.
@@ -89,27 +96,29 @@ export function pathAhead(
   return route(to, here, [last, between(between(a, b), last)]);
 }
 
-/** The way to everyone's next position, while they are on it. */
+/** The way to everyone's next position. `always` shows it before they leave. */
 function Routes({
   data,
   index,
   progress,
   mirrored,
   chosen,
+  always,
 }: {
   data: Routine;
   index: number;
   progress: number;
   mirrored: boolean;
   chosen: number | null;
+  always: boolean;
 }) {
   const form = data.forms[index],
     next = data.forms[index + 1];
-  if (!next || !progress) return null;
+  if (!next || (!progress && !always)) return null;
   const flip = ([x, y]: Point): Point => [mirrored ? 100 - x : x, y];
   const moves = data.dancers.flatMap(({ color }, i) => {
     const t = moveProgress(progress, form.timings?.[i]);
-    if (!t || t === 1 || staysOff(form, next, i)) return [];
+    if ((!t && !always) || t === 1 || staysOff(form, next, i)) return [];
     const from = flip(wingPoint(form.points[i], form.wings?.[i])),
       to = flip(wingPoint(next.points[i], next.wings?.[i])),
       bend = form.controls?.[i],
@@ -215,6 +224,7 @@ export function RehearsalView({
   focus,
   onFocus,
   cued = [],
+  look = usualLook,
 }: {
   data: Routine;
   index: number;
@@ -223,6 +233,7 @@ export function RehearsalView({
   focus: number | null;
   onFocus: (id: number | null) => void;
   cued?: number[]; // These get a ring.
+  look?: RehearsalLook;
 }) {
   const { dancers, forms } = data,
     stage = stageSettings(data),
@@ -238,6 +249,10 @@ export function RehearsalView({
   const docks = forms.some((form) => form.wings?.some(Boolean));
 
   const markers = useMarkers(data, "rehearsal");
+  const ghosts = useMemo(
+    () => ghostFrames(forms, index, look.ghosts),
+    [forms, index, look.ghosts],
+  );
   const marker = (i: number, className: string) => {
     const { name, color } = dancers[i],
       place = places[i],
@@ -346,6 +361,7 @@ export function RehearsalView({
               className={
                 "rehearsalFloor" +
                 (mirrored ? " mirrored" : "") +
+                (look.grid ? "" : " plain") +
                 markers.className
               }
               style={
@@ -368,9 +384,19 @@ export function RehearsalView({
                   />
                 </div>
               )}
-              <GridLines stage={stage} />
+              {look.grid && <GridLines stage={stage} />}
               <ObstacleLayer obstacles={data.obstacles} mirrored={mirrored} />
-              <Routes {...{ data, index, progress, mirrored, chosen }} />
+              {look.paths !== "off" && (
+                <Routes
+                  {...{ data, index, progress, mirrored, chosen }}
+                  always={look.paths === "always"}
+                />
+              )}
+              <GhostLayer
+                frames={ghosts}
+                initials={markers.initials}
+                {...{ dancers, mirrored, chosen }}
+              />
               {places.map(
                 ({ state }, i) =>
                   state !== "waiting" && marker(i, "rehearsalDancer"),
@@ -400,6 +426,7 @@ export function RehearsalStage(props: {
       ? clamp((s.time - start(index, data) - duration + travel) / travel, 0, 1)
       : 0;
   });
+  const look = useRehearsalLook();
   const { focus } = props,
     dancer = focus !== null && data.dancers[focus] ? focus : undefined,
     // A text, because a new list would render every frame.
@@ -410,6 +437,7 @@ export function RehearsalStage(props: {
       data={data}
       index={index}
       progress={progress}
+      look={look}
       cued={cued ? cued.split(",").map(Number) : []}
     />
   );

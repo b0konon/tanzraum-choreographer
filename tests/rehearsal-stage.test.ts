@@ -12,6 +12,7 @@ import {
   RehearsalStage,
   RehearsalView,
 } from "../src/RehearsalStage";
+import { readLook } from "../src/rehearsalLook";
 import { setWing } from "../src/wings";
 
 function routine() {
@@ -44,6 +45,39 @@ const wing = (html: string, side: string) =>
       .split(/class="rehearsal(?:Area|Wing) ?/)[0]
       .matchAll(/rehearsalName">(\w+)/g),
   ].map((m) => m[1]);
+
+test("the view decides on paths, grid and ghosts", () => {
+  const look = { paths: "moving", grid: true, ghosts: "off" } as const,
+    lines = (html: string) => count(html, /<path /g);
+  expect(lines(render({ look }))).toBe(0);
+  const moving = lines(render({ look, progress: 0.5 }));
+  expect(moving).toBeGreaterThan(0);
+  expect(lines(render({ look: { ...look, paths: "off" }, progress: 0.5 }))).toBe(0);
+  const always = { ...look, paths: "always" } as const;
+  expect(lines(render({ look: always }))).toBe(moving);
+  expect(lines(render({ look: always, index: sample().forms.length - 1 }))).toBe(0);
+
+  expect(render({ look })).toContain("gridLines");
+  expect(render({ look: { ...look, grid: false } })).not.toContain("gridLines");
+
+  const ghosts = { ...look, ghosts: "both" } as const,
+    { data } = routine();
+  expect(count(render({ look }), /class="ghost /g)).toBe(0);
+  const html = render({ data, look: ghosts, index: 1, mirrored: true, focus: 0 });
+  expect(count(html, /class="ghost previous/g)).toBe(data.dancers.length - 2);
+  expect(count(html, /class="ghost next/g)).toBe(data.dancers.length);
+  expect(html).toContain(`class="ghost next" style="--dancer:${data.dancers[0].color};left:${100 - data.forms[2].points[0][0]}%`);
+  expect(count(html, /class="ghost next faded"/g)).toBe(data.dancers.length - 1);
+});
+
+test("the view is remembered, whatever was saved", () => {
+  const usual = readLook(null);
+  expect(usual).toEqual({ paths: "moving", grid: true, ghosts: "off" });
+  for (const broken of ["", "{", "3", '{"paths":"up","grid":1,"ghosts":"all"}'])
+    expect(readLook(broken)).toEqual(usual);
+  const own = { paths: "off", grid: false, ghosts: "next" } as const;
+  expect(readLook(JSON.stringify(own))).toEqual(own);
+});
 
 test("dancers follow their curve on their own clock", () => {
   const { from, to } = routine();
