@@ -1,144 +1,32 @@
-/* Leaves room for the project's name. */
-@media (max-width: 480px) {
-  header .brand {
-    display: none;
-  }
+.planDetail > h3 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
 }
-@media (max-width: 360px) {
-  header button:not(#project) {
-    min-width: 36px;
-    padding: 0;
-  }
-  #project svg {
-    display: none;
-  }
-}
-
-/* The middle scrolls. The heading and buttons stay in reach. */
-#planDialog {
-  width: min(560px, 94vw);
-  max-height: 92dvh;
-  overflow: hidden;
-}
-#planDialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-#planDialog > * {
-  flex: none;
-}
-#planDialog > #planForm,
-#planDialog > .planBody {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-.planBody {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* Keeps focus rings from being cut off. */
-  margin-inline: -4px;
-  padding: 12px 4px 4px;
-}
-#planDialog button {
-  min-width: 44px;
-  min-height: 44px;
-}
-#planDialog .heading {
-  gap: 4px;
-}
-#planHeading {
-  flex: 1;
-  min-width: 0;
-  max-height: 3.9em;
-  margin: 0;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  font: inherit;
-  line-height: 1.3;
-  outline: none;
-}
-#planDialog .hint {
-  margin: 4px;
-}
-#planDialog [aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: default;
-}
-#newPlan,
-#addPlanItem,
-.planActions button {
-  border: 1px solid var(--edge);
-}
-#newPlan {
-  margin-top: 12px;
-}
-:is(#newPlan, #addPlanItem) svg {
-  color: var(--accent);
-}
-
-.planBody h3 {
-  margin: 0 8px 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.planBody div + div > h3 {
-  margin-top: 18px;
-}
-:is(.planList, .planChecklist, .planItems ol) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-:is(.planList, .planChecklist) li {
-  border-top: 1px solid var(--edge);
-}
-.planList button {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 10px 8px;
-  text-align: left;
-  white-space: normal;
-}
-.planList span {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.planList b {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.planList em {
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 450;
-  color: var(--muted);
-}
-
 .planDate {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  margin: 0 4px;
-  font-size: 13px;
+  padding: 0 16px 9px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-.planDetail progress {
+.planDetail > progress {
   display: block;
-  width: 100%;
+  width: calc(100% - 32px);
   height: 6px;
-  margin: 8px 0 0;
+  margin-inline: 16px;
   border: none;
   border-radius: 3px;
   overflow: hidden;
   appearance: none;
-  background: var(--badge);
+  background: var(--fill);
 }
 .planDetail progress::-webkit-progress-bar {
-  background: var(--badge);
+  background: var(--fill);
 }
 .planDetail progress::-webkit-progress-value {
   background: var(--accent);
@@ -147,36 +35,14 @@
   background: var(--accent);
 }
 .planNotes {
-  margin: 14px 4px 0;
-  line-height: 1.5;
+  padding: 14px 16px;
+  font-size: 17px;
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.planDetail .planChecklist {
-  margin-top: 14px;
-}
 .planChecklist li {
-  padding: 4px 4px 8px;
-}
-.planChecklist label {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 0;
-  font-size: 15px;
-  line-height: 1.45;
-  cursor: pointer;
-}
-.planChecklist input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-.planChecklist label span {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  --indent: 53px;
 }
 .planChecklist .done label span {
   color: var(--muted);
@@ -185,158 +51,57 @@
 .planRange {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   /* Lines up with the text beside the checkbox. */
-  margin-left: 34px;
+  padding: 0 16px 12px 53px;
 }
 .planRange button {
-  border: 1px solid var(--edge);
-  font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+.planRange .active {
+  color: white;
+  background: var(--primary);
 }
 .planRange svg {
   width: 16px;
-  color: var(--accent);
 }
 .planOutside {
-  margin: 6px 0 0 34px;
-  font-size: 12px;
+  margin: 0;
+  padding: 0 16px 12px 53px;
+  font-size: 13px;
   line-height: 1.4;
 }
-.planActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 12px;
-}
-.planActions #planPdf {
-  margin-left: auto;
-}
-.planPdfStatus {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.planPdfStatus:empty {
-  display: none;
-}
-.planPdfStatus:not(.danger) {
-  color: var(--muted);
-}
-
-#planForm {
-  display: flex;
-  flex-direction: column;
-  outline: none;
-}
-#planForm > .planBody {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 14px;
-  min-height: 0;
-}
-#planForm > :not(.planBody) {
-  flex: none;
-}
-#savePlan {
-  margin-top: 12px;
-}
-.planBasics {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px;
-  gap: 12px;
-}
-#planNotes {
-  max-height: 30dvh;
-  resize: vertical;
-}
-#planDate {
-  min-height: 44px;
-}
-#planForm :is(input, textarea)[aria-invalid],
-#planForm .stepper:has([aria-invalid]) {
-  border-color: var(--danger);
-}
-.planItems {
-  min-width: 0;
-  margin: 0;
+.planItems ol {
+  margin: 8px 0 0;
   padding: 0;
-  border: none;
-}
-.planItems legend {
-  padding: 0;
-  font-size: 13px;
-  font-weight: 550;
+  list-style: none;
 }
 .planItems li {
-  margin-top: 8px;
-  padding: 8px;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
+  margin-bottom: 10px;
 }
-.planItems li > input {
-  margin: 0;
+.planItems .field.text {
+  padding: 5px 16px 0;
+}
+.planItems .field.text input {
+  margin-top: 0;
 }
 .planItemTools {
   display: flex;
-  margin-top: 4px;
+  padding: 4px 6px;
 }
 .planItemTools button {
-  font-size: 13px;
-  color: var(--control);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 15px;
+  color: var(--accent);
 }
 .planItemTools [aria-pressed="true"] {
-  color: var(--accent);
   background: var(--soft);
 }
-.planItems .markerTimes {
-  margin-top: 8px;
-}
-.planItems .markerTimes > div {
-  min-width: 0;
-}
-.planItems .stepper input {
-  font-variant-numeric: tabular-nums;
-}
-.planItems .stepper button {
-  min-width: 40px;
-}
-.planItems .usePlayhead {
-  width: 100%;
-  font-size: 12px;
-  color: var(--accent);
-}
-#addPlanItem {
-  width: 100%;
-  margin-top: 8px;
-}
-@media (max-width: 540px) {
-  #planDialog {
-    padding: 14px;
-  }
-}
-@media (max-width: 420px) {
-  /* Side by side, the times would be cut off. */
-  .planBasics,
-  .planItems .markerTimes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* The file button gets its own row. */
-  .planActions button {
-    flex: 1;
-  }
-  .planActions #planPdf {
-    flex-basis: 100%;
-  }
-}
-/* A phone held sideways. */
-@media (max-height: 510px) {
-  #planDialog {
-    padding: 8px 14px;
-  }
-  #planHeading {
-    max-height: 1.3em;
+@media (max-width: 400px) {
+  .planItemTools button {
+    padding: 0 6px;
   }
 }

@@ -94,9 +94,9 @@ export function DeleteButton({
         deleteFormation();
       }}
     >
-      <span>
+      <span className="brief">{tr("Delete")}</span>
+      <span className="whole">
         {tr("Delete formation")}
-        {/* Only in menus, which cover or replace the list. */}
         <em>{name}</em>
       </span>
     </ExplainedButton>
@@ -121,8 +121,8 @@ export function DeletedNotice() {
   useEffect(() => {
     if (!leaving.current) return;
     leaving.current = false;
-    // The buttons are gone. The list may be hidden, and then the menu isn't.
-    [".card.selected", "#stageMenuOpen"]
+    // The buttons are gone, and neither the list nor the title always shows.
+    [".card.selected", "#edit", "#more"]
       .map((selector) => document.querySelector<HTMLElement>(selector))
       .find((element) => element?.getClientRects().length)
       ?.focus({ preventScroll: true });

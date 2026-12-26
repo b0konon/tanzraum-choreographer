@@ -204,7 +204,7 @@ export async function rehearsalPdf(
         );
         let y = 603;
         if (focus !== null) {
-          ctx.fillStyle = "#f0edff";
+          ctx.fillStyle = "#f6e3ec";
           ctx.fillRect(margin, y, body, 34);
           text(
             cue(form, next, focus, end),

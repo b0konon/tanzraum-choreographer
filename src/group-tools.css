@@ -5,8 +5,7 @@
 }
 .segments button {
   padding-inline: 8px;
-  background: var(--soft);
-  color: var(--accent);
+  background: var(--fill);
 }
 .segments [aria-pressed="true"] {
   background: var(--primary);
@@ -63,12 +62,6 @@
   pointer-events: none;
 }
 @media (max-width: 620px) {
-  .transformBar > .segments {
-    margin-right: auto;
-  }
-  .transformBar button {
-    min-height: 44px;
-  }
   .segments button {
     min-width: 44px;
     padding-inline: 5px;
@@ -77,29 +70,5 @@
   .transformControls:has(.cycleStatus) > button {
     gap: 4px;
     padding-inline: 6px;
-  }
-}
-/* Tablets lose room to the formation list, so the controls move below. */
-@media (min-width: 761px) and (max-width: 880px) and (min-height: 511px) {
-  .transformBar:has(> .segments) {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 3px;
-  }
-  .transformBar > .segments {
-    margin-right: auto;
-  }
-  .segments + .transformControls {
-    order: 3;
-    flex: 0 0 100%;
-  }
-}
-/* Slightly narrower icons keep Cycle from adding a row on small phones. */
-@media (max-width: 411px) {
-  .selectionBar:has(#cycle) {
-    column-gap: 2px;
-  }
-  .selectionBar:has(#cycle) .groupActions > button:has(> svg) {
-    min-width: 40px;
   }
 }

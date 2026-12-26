@@ -1,7 +1,15 @@
-/* The buttons above it are in transport.css. */
+/* The row above it is in transport.css, the formations in blocks.css. */
+.tracks {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
 #timeline {
-  --blocks: 44px;
   position: relative;
+  flex: 1;
+  min-width: 0;
+  isolation: isolate;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -9,61 +17,24 @@
 }
 #ticks {
   position: relative;
-  height: 28px;
-  overflow: hidden;
-}
-#ticks svg {
-  position: absolute;
+  height: 22px;
 }
 #ticks span {
   position: absolute;
-  top: 0;
-  padding-left: 8px;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+/* A quiet row of its own, right above the counts it is compared with. */
 #wave {
   display: block;
   width: 100%;
-  height: 36px;
-}
-#blocks {
-  position: relative;
-  height: var(--blocks);
-  background: var(--track);
-  border-radius: 9px;
-  overflow: hidden;
-}
-#blocks div {
-  position: absolute;
-  isolation: isolate;
-  height: 100%;
-  background: var(--block-bg);
-  color: var(--block-text);
-  border-right: 3px solid var(--surface);
-  border-radius: 8px;
-  line-height: var(--blocks);
-  text-indent: 9px;
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#blocks .current {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-/* A square edge means the formation continues out of view. */
-#blocks .cutLeft {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-#blocks .cutRight {
-  border-right: none;
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+  height: 24px;
+  margin-top: 4px;
+  opacity: 0.8;
 }
 #viewRange {
   position: absolute;
@@ -77,12 +48,14 @@
   height: 100%;
   min-width: 6px;
   border-radius: 2px;
-  background: var(--rule);
+  background: var(--muted);
 }
-/* Covers the timeline so the focus ring and every pointer land here. */
+/* Covers everything above the formations, which take their own pointers. The
+   focus ring and the playhead's own drag land here. */
 #scrubber {
   position: absolute;
-  inset: 0;
+  z-index: 2;
+  inset: 0 0 var(--blocks);
   border-radius: 6px;
   cursor: pointer;
 }
@@ -97,32 +70,47 @@
 }
 #scrubber:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 #needle {
   position: absolute;
-  top: -3px;
-  bottom: -6px;
-  background: var(--needle);
+  top: 24px;
+  bottom: calc(-2px - var(--blocks));
   width: 2px;
   margin-left: -1px;
+  border-radius: 1px;
+  background: var(--needle);
   pointer-events: none;
 }
-#needle:before {
+#needle::before {
   content: "";
   position: absolute;
-  left: -5px;
-  width: 12px;
-  height: 13px;
+  top: -10px;
+  left: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
   background: inherit;
-  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
 }
-@media (max-width: 760px) {
-  #timeline {
-    --blocks: 34px;
-  }
-  #blocks div {
-    text-indent: 4px;
-    font-size: 10px;
-  }
+/* The tools at the end: the whole song, and one more formation. */
+.trackSide {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.trackSide #zoomFit {
+  min-width: 48px;
+  min-height: 44px;
+  color: var(--muted);
+}
+#zoomFit[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.trackSide #addTile {
+  width: 48px;
+  height: var(--blocks);
+}
+.narrow #addTile {
+  width: 46px;
 }

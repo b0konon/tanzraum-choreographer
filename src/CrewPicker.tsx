@@ -1,9 +1,8 @@
 import { tr } from "./i18n";
 import { useEffect, useState } from "react";
 import { library, type Crew } from "./storage";
-import { dancerCount } from "./CrewManager";
+import { CastList, dancerCount } from "./CrewManager";
 import { Button } from "./shared";
-import "./crew-picker.css";
 
 export type Crews = Crew[] | "loading" | "failed";
 
@@ -56,60 +55,56 @@ export function CrewFields({
   const saved = Array.isArray(crews) ? crews : [];
   return (
     <>
-      {saved.length > 0 && (
-        <label>
-          {tr("Start with")}
-          <select
-            id="crew"
-            // The retry button that had focus is gone by now.
-            autoFocus={retried}
-            value={crew?.id ?? ""}
-            onChange={(e) =>
-              choose(
-                saved.find(({ id }) => id === Number(e.target.value)) ?? null,
-              )
-            }
-          >
-            <option value="">{tr("Numbered dancers")}</option>
-            <optgroup label={tr("Saved crews")}>
-              {saved.map(({ id, name, dancers }) => (
-                <option key={id} value={id}>
-                  {name} · {dancerCount(dancers.length)}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+      <div className="rows">
+        {saved.length > 0 && (
+          <label className="field">
+            {tr("Start with")}
+            <select
+              id="crew"
+              // The retry button that had focus is gone by now.
+              autoFocus={retried}
+              value={crew?.id ?? ""}
+              onChange={(e) =>
+                choose(
+                  saved.find(({ id }) => id === Number(e.target.value)) ?? null,
+                )
+              }
+            >
+              <option value="">{tr("Numbered dancers")}</option>
+              <optgroup label={tr("Saved crews")}>
+                {saved.map(({ id, name, dancers }) => (
+                  <option key={id} value={id}>
+                    {name} · {dancerCount(dancers.length)}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </label>
+        )}
+        {/* Stays mounted to keep the typed count. Disabled fields don't validate. */}
+        <label className="field" hidden={!!crew}>
+          {tr("Dancers")}
+          <input
+            id="size"
+            name="size"
+            type="number"
+            required
+            min="1"
+            max="60"
+            defaultValue="8"
+            disabled={!!crew}
+          />
         </label>
-      )}
-      {/* Stays mounted to keep the typed count. Disabled fields don't validate. */}
-      <label hidden={!!crew}>
-        {tr("Dancers")}
-        <input
-          id="size"
-          name="size"
-          type="number"
-          required
-          min="1"
-          max="60"
-          defaultValue="8"
-          disabled={!!crew}
-        />
-      </label>
+      </div>
       {crew && (
-        <div className="crewPreview">
-          {/* Focusable so a long roster can be scrolled from a keyboard. */}
-          <ol
-            tabIndex={0}
-            aria-label={`${crew.name}, ${dancerCount(crew.dancers.length)}`}
-          >
-            {crew.dancers.map(({ name, color }, i) => (
-              <li key={i}>
-                <i style={{ background: color }} aria-hidden />
-                <span>{name}</span>
-              </li>
-            ))}
-          </ol>
-          <p>
+        <div className="part">
+          <div className="rows">
+            <CastList
+              dancers={crew.dancers}
+              label={`${crew.name}, ${dancerCount(crew.dancers.length)}`}
+            />
+          </div>
+          <p className="hint">
             {tr(
               "The project gets its own copy. Later changes to the crew or the project don't affect each other.",
             )}
@@ -117,7 +112,7 @@ export function CrewFields({
         </div>
       )}
       {!saved.length && (
-        <div className="crewStatus" role="status">
+        <div className="hint offer" role="status">
           {crews === "failed" ? (
             <>
               <span>
@@ -125,7 +120,12 @@ export function CrewFields({
                   "Couldn't load your saved crews. You can still start with numbered dancers.",
                 )}
               </span>
-              <Button id="retryCrews" symbol="rotate-cw" onClick={retry}>
+              <Button
+                id="retryCrews"
+                className="soft"
+                symbol="rotate-cw"
+                onClick={retry}
+              >
                 {tr("Try again")}
               </Button>
             </>

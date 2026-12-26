@@ -34,7 +34,7 @@ test("a project without markers in reach gets no lane", () => {
 
 test("sections are bars and bookmarks are flags", () => {
   const html = render([mark("Chorus", 20, 60), mark("Drop", 70)]);
-  expect(html).toContain('class="songSection" style="left:200px;width:400px"');
+  expect(html).toContain('class="songSection" style="left:200px;width:397px"');
   expect(html).toMatch(/class="songPoint" style="left:700px[^>]*><i[^>]*><\/i><span>Drop/);
   // A list elsewhere reads them out, and nothing here takes a pointer.
   expect(html).toContain('aria-hidden="true"');

@@ -2,9 +2,8 @@ import { language, tr, quantity } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor } from "./editor";
 import type { Routine } from "./model";
-import { Button } from "./shared";
+import { Avatar, Button, Icon } from "./shared";
 import { library, type Crew } from "./storage";
-import "./crews.css";
 
 type Cast = Routine["dancers"];
 type Mode = "preview" | "rename" | "update" | "delete";
@@ -63,7 +62,7 @@ function day(updated: number) {
 
 function Problem({ id, text }: { id?: string; text?: string | null }) {
   return text ? (
-    <p className="crewProblem" id={id} role="alert">
+    <p className="problem" id={id} role="alert">
       {text}
     </p>
   ) : null;
@@ -87,12 +86,13 @@ function NameField({
   onEnter: () => void;
 }) {
   return (
-    <div className="crewName">
+    <div className="field text">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
         autoComplete="off"
         enterKeyHint="done"
+        placeholder={tr("Name")}
         value={value}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? id + "Problem" : undefined}
@@ -107,14 +107,23 @@ function NameField({
     </div>
   );
 }
-function CastList({ dancers, label }: { dancers: Cast; label: string }) {
+export function CastList({
+  dancers,
+  label,
+  numbered,
+}: {
+  dancers: Cast;
+  label: string;
+  numbered?: boolean;
+}) {
   return (
-    <ol className="crewCast" aria-label={label}>
-      {dancers.map(({ name, color }, i) => (
+    <ol className="names" aria-label={label}>
+      {dancers.map((dancer, i) => (
         <li key={i}>
-          <i style={{ background: color }} aria-hidden />
+          <Avatar {...dancer} />
           <span>
-            {i + 1}. {name}
+            {numbered && `${i + 1}. `}
+            {dancer.name}
           </span>
         </li>
       ))}
@@ -190,11 +199,9 @@ export function CrewEntry({
     </>
   );
   return (
-    <li>
+    <li className="entry">
       <Button
         id={key}
-        className="crewToggle"
-        symbol={mode ? "chevron-down" : "chevron-right"}
         aria-expanded={!!mode}
         aria-controls={mode ? key + "-details" : undefined}
         onClick={() => onMode(mode ? null : "preview")}
@@ -207,16 +214,17 @@ export function CrewEntry({
             {day(crew.updated)}
           </em>
           {!mode && (
-            <em className="crewPeek" aria-hidden>
+            <em className="peek" aria-hidden>
               {crew.dancers.map((d) => d.name).join(", ")}
             </em>
           )}
         </span>
+        <Icon name={mode ? "chevron-down" : "chevron-right"} />
       </Button>
       {mode && (
         <div
           id={key + "-details"}
-          className="crewDetails"
+          className="details"
           onKeyDown={(e) => {
             // Step back first. The next Escape closes the dialog.
             if (e.key !== "Escape" || mode === "preview") return;
@@ -239,7 +247,7 @@ export function CrewEntry({
                 }}
                 onEnter={rename}
               />
-              <div className="crewActions">
+              <div className="actions">
                 <Button onClick={cancel}>{tr("Cancel")}</Button>
                 <Button className="primary" onClick={rename}>
                   {tr("Save name")}
@@ -250,7 +258,7 @@ export function CrewEntry({
           {(mode === "update" || mode === "delete") && (
             <div
               role="group"
-              className="crewConfirm"
+              className="confirm"
               aria-labelledby={key + "-question"}
               aria-describedby={key + "-effect"}
             >
@@ -272,7 +280,7 @@ export function CrewEntry({
                 {tr("Your routines keep their dancers.")}
               </p>
               <Problem text={failure} />
-              <div className="crewActions">
+              <div className="actions">
                 <Button id={key + "-cancel"} onClick={cancel}>
                   {tr("Cancel")}
                 </Button>
@@ -293,9 +301,10 @@ export function CrewEntry({
             </div>
           )}
           {mode === "update" ? (
-            <CastList dancers={cast} label={tr("Current cast")} />
+            <CastList numbered dancers={cast} label={tr("Current cast")} />
           ) : (
             <CastList
+              numbered
               dancers={crew.dancers}
               label={tr("Dancers in {0}", crew.name)}
             />
@@ -313,7 +322,7 @@ export function CrewEntry({
                       )}
                 </p>
               )}
-              <div className="crewActions">{actions}</div>
+              <div className="actions">{actions}</div>
             </>
           )}
         </div>
@@ -396,11 +405,11 @@ export function CrewManager() {
   }
   const failedCrew = crews?.find((crew) => crew.id === failure?.at);
   return (
-    <div className="crews" role="group" aria-labelledby="crewsHeading">
+    <div className="part" role="group" aria-labelledby="crewsHeading">
       <h3 id="crewsHeading" tabIndex={-1}>
         {tr("Saved crews")}
       </h3>
-      <div className="crewSave">
+      <div className="rows saveAs">
         <NameField
           id="crewName"
           label={tr("Save the current cast as")}
@@ -414,7 +423,7 @@ export function CrewManager() {
         />
         <Button
           id="saveCrew"
-          symbol="plus"
+          className="soft"
           disabled={cast.length > maxDancers}
           onClick={save}
         >
@@ -438,7 +447,7 @@ export function CrewManager() {
                   ),
             )}
       </p>
-      <p className="crewNotice" role="status">
+      <p className="notice" role="status">
         {notice}
       </p>
       {/* The crew this was about is gone, so its own place is too. */}
@@ -446,11 +455,15 @@ export function CrewManager() {
         <Problem text={failure.text} />
       )}
       {unread && (
-        <div className="crewUnread">
+        <div className="offer">
           <Problem
             text={tr("Could not read the saved crews on this device.")}
           />
-          <Button symbol="rotate-ccw" onClick={() => void refresh()}>
+          <Button
+            className="soft"
+            symbol="rotate-ccw"
+            onClick={() => void refresh()}
+          >
             {tr("Try again")}
           </Button>
         </div>
@@ -458,7 +471,7 @@ export function CrewManager() {
       {!crews ? (
         !unread && <p className="hint">{tr("Loading saved crews…")}</p>
       ) : crews.length ? (
-        <ul className="crewList" aria-label={tr("Saved crews")}>
+        <ul className="rows" aria-label={tr("Saved crews")}>
           {crews.map((crew) => (
             <CrewEntry
               key={crew.id}
@@ -509,7 +522,7 @@ export function CrewManager() {
         </ul>
       ) : (
         !unread && (
-          <p className="crewEmpty">
+          <p className="nothing rows">
             {tr(
               "No crews saved yet. Name the current cast above to keep it for later.",
             )}

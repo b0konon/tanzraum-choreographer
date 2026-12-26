@@ -125,9 +125,11 @@ function Guide({
   useEffect(() => {
     const strip = list.current,
       item = strip?.querySelector<HTMLElement>("[aria-current]");
-    if (strip && item)
-      strip.scrollLeft =
-        item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2;
+    if (!strip || !item) return;
+    strip.scrollLeft =
+      item.offsetLeft - (strip.clientWidth - item.offsetWidth) / 2;
+    strip.scrollTop =
+      item.offsetTop - (strip.clientHeight - item.offsetHeight) / 2;
   }, [current, small]);
 
   const [title, text] = data.example

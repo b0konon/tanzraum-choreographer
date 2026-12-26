@@ -1,8 +1,10 @@
 import { tr } from "./i18n";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { edit, get, open, seek, useEditor } from "./editor";
 import type { Formation, Routine } from "./model";
 import { planRipple, type RippleOrder } from "./ripple";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button } from "./shared";
 import { setTiming } from "./timing";
 import { seconds } from "./timingEditing";
@@ -90,150 +92,149 @@ export function RippleForm({
   }
   return (
     <form
-      className="ripple"
+      className="sheetForm"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) apply();
       }}
     >
-      <div className="rippleSetup">
-        <strong>
-          {tr("Ripple ·") + " "}
-          {ids.length}
-          {" " + tr("selected")}
-        </strong>
-        <p className="hint">
-          {tr(
-            "Dancers leave one after another and each move for the same time.",
+      <SheetBar
+        id="rippleHeading"
+        title={`${tr("Ripple ·")} ${ids.length} ${tr("selected")}`}
+        out={<Leave onClick={onClose}>{tr("Cancel")}</Leave>}
+      >
+        <MainAction disabled={!valid}>{tr("Apply")}</MainAction>
+      </SheetBar>
+      <div className="sheetBody rippleBody">
+        <div className="part">
+          <p className="hint">
+            {tr(
+              "Dancers leave one after another and each move for the same time.",
+            )}
+          </p>
+          {range && (
+            <>
+              <div
+                className="rippleOrders"
+                role="group"
+                aria-label={tr("Who leaves first")}
+              >
+                {orders().map(([value, label]) => (
+                  <Button
+                    key={value}
+                    data-order={value}
+                    aria-pressed={order === value}
+                    onClick={() => sort(value)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <div className="rows field">
+                <label htmlFor="rippleDelay">
+                  {tr("Seconds between departures")}
+                </label>
+                <input
+                  id="rippleSlider"
+                  type="range"
+                  aria-label={tr("Seconds between departures")}
+                  min={range.step}
+                  max={range.max}
+                  step={range.step}
+                  value={Number.isFinite(delay) ? delay : range.step}
+                  onChange={(e) => type(e.target.value)}
+                />
+                <input
+                  id="rippleDelay"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={range.max}
+                  step="any"
+                  value={text}
+                  aria-invalid={!valid}
+                  aria-describedby="rippleStatus"
+                  onChange={(e) => type(e.target.value)}
+                />
+              </div>
+            </>
           )}
-        </p>
-        {range && (
-          <>
-            <div
-              className="rippleOrders"
-              role="group"
-              aria-label={tr("Who leaves first")}
+          <div id="rippleStatus" aria-live="polite">
+            {plan.error ? (
+              <p className="problem rippleError">{plan.error}</p>
+            ) : (
+              <p className="hint">
+                {movers.length}
+                {" " + tr("dancers move for")}{" "}
+                {precise(travel - (movers.length - 1) * delay, delay)}
+                {" " + tr("each, within") + " "}
+                {seconds(travel)}
+                {" " + tr("of travel. This replaces any timing they have.")}
+              </p>
+            )}
+            {skipped > 0 && (
+              <p className="hint" id="rippleSkipped">
+                {skipped}
+                {" " + tr("skipped. No move onstage to time.")}
+              </p>
+            )}
+          </div>
+          {next && !travel && (
+            <Button
+              className="rows"
+              onClick={() => {
+                onClose();
+                open("edit");
+              }}
             >
-              {orders().map(([value, label]) => (
-                <Button
-                  key={value}
-                  data-order={value}
-                  aria-pressed={order === value}
-                  onClick={() => sort(value)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            <label htmlFor="rippleDelay">
-              {tr("Seconds between departures")}
-            </label>
-            <div className="rippleDelay">
-              <input
-                id="rippleSlider"
-                type="range"
-                aria-label={tr("Seconds between departures")}
-                min={range.step}
-                max={range.max}
-                step={range.step}
-                value={Number.isFinite(delay) ? delay : range.step}
-                onChange={(e) => type(e.target.value)}
-              />
-              <input
-                id="rippleDelay"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={range.max}
-                step="any"
-                value={text}
-                aria-invalid={!valid}
-                aria-describedby="rippleStatus"
-                onChange={(e) => type(e.target.value)}
-              />
-            </div>
-          </>
-        )}
-        <div id="rippleStatus" aria-live="polite">
-          {plan.error ? (
-            <p className="rippleError">{plan.error}</p>
-          ) : (
-            <p className="hint">
-              {movers.length}
-              {" " + tr("dancers move for")}{" "}
-              {precise(travel - (movers.length - 1) * delay, delay)}
-              {" " + tr("each, within") + " "}
-              {seconds(travel)}
-              {" " + tr("of travel. This replaces any timing they have.")}
-            </p>
-          )}
-          {skipped > 0 && (
-            <p className="hint" id="rippleSkipped">
-              {skipped}
-              {" " + tr("skipped. No move onstage to time.")}
-            </p>
+              {tr("Set travel time")}
+            </Button>
           )}
         </div>
-        {next && !travel && (
-          <Button
-            onClick={() => {
-              onClose();
-              open("edit");
-            }}
+        {valid && (
+          // Focusable, so a long list scrolls from the keyboard.
+          <div
+            className="ripplePreview rows"
+            role="region"
+            aria-label={tr("Ripple preview")}
+            tabIndex={0}
           >
-            {tr("Set travel time")}
-          </Button>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{tr("Dancer")}</th>
+                  <td />
+                  <th scope="col">{tr("Leaves")}</th>
+                  <th scope="col">{tr("Arrives")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plan.ids.map((i, k) => {
+                  const [start, end] = plan.timings[k];
+                  return (
+                    <tr key={i}>
+                      <th scope="row">{dancers[i].name}</th>
+                      <td className="rippleTrack" aria-hidden="true">
+                        <i>
+                          <b
+                            style={{
+                              left: start * 100 + "%",
+                              width: (end - start) * 100 + "%",
+                              background: dancers[i].color,
+                            }}
+                          />
+                        </i>
+                      </td>
+                      <td>{precise(start * travel, delay)}</td>
+                      <td>{precise(end * travel, delay)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
-      {valid && (
-        // Focusable, so a long list scrolls from the keyboard.
-        <div
-          className="ripplePreview"
-          role="region"
-          aria-label={tr("Ripple preview")}
-          tabIndex={0}
-        >
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{tr("Dancer")}</th>
-                <td />
-                <th scope="col">{tr("Leaves")}</th>
-                <th scope="col">{tr("Arrives")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plan.ids.map((i, k) => {
-                const [start, end] = plan.timings[k];
-                return (
-                  <tr key={i}>
-                    <th scope="row">{dancers[i].name}</th>
-                    <td className="rippleTrack" aria-hidden="true">
-                      <i>
-                        <b
-                          style={{
-                            left: start * 100 + "%",
-                            width: (end - start) * 100 + "%",
-                            background: dancers[i].color,
-                          }}
-                        />
-                      </i>
-                    </td>
-                    <td>{precise(start * travel, delay)}</td>
-                    <td>{precise(end * travel, delay)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <div className="rippleActions">
-        <Button onClick={onClose}>{tr("Cancel")}</Button>
-        <button type="submit" className="primary" disabled={!valid}>
-          {tr("Apply")}
-        </button>
       </div>
     </form>
   );
@@ -251,7 +252,7 @@ export function RipplePicker({
   const dialog = useRef<HTMLDialogElement>(null);
   const [shown, show] = useState(false);
   const data = useEditor((s) => s.data);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown) dialog.current?.showModal();
   }, [shown]);
   return (
@@ -264,23 +265,26 @@ export function RipplePicker({
       >
         {tr("Ripple")}
       </Button>
-      <dialog
-        ref={dialog}
-        className="ripplePicker"
-        aria-label={tr("Ripple the selected dancers")}
-        onKeyDown={(e) => e.stopPropagation()}
-        onClose={() => show(false)}
-      >
-        {shown && (
-          <RippleForm
-            form={form}
-            next={data.forms[data.forms.indexOf(form) + 1]}
-            ids={ids}
-            dancers={data.dancers}
-            onClose={() => dialog.current?.close()}
-          />
+      {/* Outside the toolbar, whose styles would reach its buttons. */}
+      {shown &&
+        createPortal(
+          <dialog
+            ref={dialog}
+            id="rippleDialog"
+            aria-labelledby="rippleHeading"
+            onKeyDown={(e) => e.stopPropagation()}
+            onClose={() => show(false)}
+          >
+            <RippleForm
+              form={form}
+              next={data.forms[data.forms.indexOf(form) + 1]}
+              ids={ids}
+              dancers={data.dancers}
+              onClose={() => dialog.current?.close()}
+            />
+          </dialog>,
+          document.body,
         )}
-      </dialog>
     </>
   );
 }

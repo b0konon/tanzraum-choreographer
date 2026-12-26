@@ -1,4 +1,5 @@
 import { tr } from "./i18n";
+import { inkOn } from "./contrast";
 import { Button, Icon } from "./shared";
 import { facingLabels } from "./SelectionTools";
 import { staysOff } from "./selection";
@@ -109,7 +110,10 @@ export function WingDock({
             >
               <span
                 className="wingMarker"
-                style={{ backgroundColor: dancers[i].color }}
+                style={{
+                  backgroundColor: dancers[i].color,
+                  color: inkOn(dancers[i].color),
+                }}
               >
                 <MarkerBadges form={form} i={i} />
                 {dancers[i].name[0]}

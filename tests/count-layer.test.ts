@@ -17,11 +17,11 @@ const render = (counts?: CountMarker[], view = fitView(100), width = 1000) =>
     createElement(CountLayer, { counts, view, width, total: 100 }),
   );
 const numbers = (html: string) =>
-  [...html.matchAll(/<text x="([-\d.]+)"[^>]*>(\d)/g)].map((m) => [
-    Number(m[1]),
-    Number(m[2]),
-  ]);
-const ticks = (html: string) => html.match(/M[-\d.]+ 16v-4/g)?.length ?? 0;
+  [...html.matchAll(/<text(?: class="one")? x="([-\d.]+)"[^>]*>(\d)/g)].map(
+    (m) => [Number(m[1]), Number(m[2])],
+  );
+const dots = (html: string) =>
+  [...html.matchAll(/<circle cx="([-\d.]+)"/g)].map((m) => Number(m[1]));
 
 test("a project without counts in reach gets no lane", () => {
   expect(render()).toBe("");
@@ -50,8 +50,22 @@ test("numbers sit at their exact times and take no pointers", () => {
 
 test("only the 1 stands out", () => {
   const html = render(beat(9, 5));
-  expect(html.match(/<rect/g)).toHaveLength(2);
-  expect(html.match(/<g class="one"/g)).toHaveLength(2);
+  expect(html.match(/<text class="one"/g)).toHaveLength(2);
+});
+
+test("close up every count has its number, otherwise the 1 and the 5", () => {
+  const close = render(beat(16, 1), { start: 0, span: 16 }, 16 * 20);
+  expect(numbers(close)).toHaveLength(16);
+  expect(dots(close)).toEqual([]);
+  const usual = render(beat(16, 1), { start: 0, span: 16 }, 16 * 14);
+  expect(numbers(usual).map(([, count]) => count)).toEqual([1, 5, 1, 5]);
+  // Dots stand for all the others.
+  expect(dots(usual)).toHaveLength(12);
+  // A count that is missing or late changes nothing for the rest.
+  const uneven = beat(16, 1).filter((_, i) => i !== 6);
+  expect(
+    numbers(render(uneven, { start: 0, span: 16 }, 16 * 20)),
+  ).toHaveLength(15);
 });
 
 test("without room, the ones stay longest and nothing collides", () => {
@@ -71,12 +85,20 @@ test("without room, the ones stay longest and nothing collides", () => {
   }
 });
 
-test("a crowded view keeps more ticks than numbers", () => {
-  const html = render(beat(96, 1), fitView(100), 330);
-  expect(ticks(html)).toBeGreaterThan(numbers(html).length);
-  expect(new Set(numbers(html).map(([, count]) => count))).toEqual(
-    new Set([1, 5]),
-  );
+test("nothing collides at any zoom", () => {
+  for (const width of [90, 200, 330, 500, 800, 1500, 2100, 3000]) {
+    const html = render(beat(96, 1), fitView(100), width),
+      text = numbers(html).map(([x]) => x),
+      all = [
+        ...text.map((x) => ({ x, half: 6 })),
+        ...dots(html).map((x) => ({ x, half: 1.3 })),
+      ].sort((a, b) => a.x - b.x);
+    expect(text.length).toBeGreaterThan(0);
+    for (let i = 1; i < all.length; i++) {
+      const { x, half } = all[i - 1];
+      expect(all[i].x - x).toBeGreaterThan(Math.max(half, all[i].half));
+    }
+  }
 });
 
 test("panning never changes which numbers show", () => {
@@ -87,7 +109,8 @@ test("panning never changes which numbers show", () => {
         count,
       ]);
   const early = shown(10).filter(([time]) => time >= 20),
-    late = shown(20).filter(([time]) => time <= 60);
-  expect(early.length).toBeGreaterThan(5);
+    // The very end of a view has no room for a number.
+    late = shown(20).filter(([time]) => time < 60);
+  expect(early.length).toBeGreaterThan(4);
   expect(late).toEqual(early);
 });

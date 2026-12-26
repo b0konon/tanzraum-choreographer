@@ -6,10 +6,10 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   activeId,
   clamp,
@@ -19,13 +19,14 @@ import {
   fineClock,
   get,
   seek,
+  select,
   set,
   start,
   useEditor,
 } from "./editor";
 import { planBoundary, type BoundaryKind } from "./boundaries";
 import { BoundaryHandles } from "./BoundaryHandles";
-import { LoopBar } from "./LoopControls";
+import { AddTile, Blocks } from "./FormationBlocks";
 import { CountLayer } from "./CountLayer";
 import { CueLayer } from "./CueLayer";
 import { MarkerLayer } from "./MarkerLayer";
@@ -40,33 +41,30 @@ import {
 } from "./pointers";
 import { Button, Icon } from "./shared";
 import {
+  brief,
   clampView,
   fitView,
+  openingView,
   panView,
   percent,
   place,
   ticks,
   timeAt,
   visiblePeaks,
+  whole,
   zoomView,
   type Viewport,
 } from "./timeline";
 import { ToolMenu, ToolToggle } from "./ToolMenu";
 import "./timeline.css";
 
-export const palette = [
-  ["#e3dbff", "#5530b3"],
-  ["#c9efeb", "#166c68"],
-  ["#ffe1c1", "#945015"],
-  ["#fcd7e7", "#a53d71"],
-  ["#dae6ff", "#365ca8"],
-  ["#ded9fa", "#61469f"],
-];
 // Pixels a finger or mouse may drift before a tap becomes a drag.
 const slop = 6;
 // A second finger landing this soon after the first undoes a started scrub.
 const pinchGrace = 300;
 const rulerHeight = 28;
+// How far beside a handle's bar a tap still means the handle.
+const barReach = 14;
 // Pixels per second a dragged boundary travels for every pixel it is held past
 // the edge. Widening a fitted view covers more time, so it goes slower.
 const slidePull = 10,
@@ -171,11 +169,18 @@ export type Modes = {
   snap: boolean;
 };
 
+/** What most formations last, in seconds. */
+const typicalLength = ({ forms }: Routine) =>
+  forms.map((f) => f.duration).sort((a, b) => a - b)[forms.length >> 1];
+
 export function useViewport(saved: number) {
   const project = useEditor(activeId),
-    track = useEditor((s) => s.track);
-  // null fits the routine, including when its length changes.
+    track = useEditor((s) => s.track),
+    typical = useEditor((s) => typicalLength(s.data));
+  // Null until the view first changes.
   const [zoomed, setZoomed] = useState<Viewport | null>(null);
+  const [width, setWidth] = useState(0),
+    size = useRef(width);
   const latest = useRef(zoomed),
     following = useRef(true),
     dragging = useRef(false);
@@ -188,23 +193,43 @@ export function useViewport(saved: number) {
     mode = useRef(modes);
   const total = draft?.total ?? saved;
   const view = useMemo(
-    () => draft?.view ?? (zoomed ? clampView(zoomed, total) : fitView(total)),
-    [draft, zoomed, total],
+    () =>
+      draft
+        ? (draft.view ?? fitView(total))
+        : zoomed
+          ? clampView(zoomed, total)
+          : openingView(total, typical, width),
+    [draft, zoomed, total, typical, width],
   );
 
   // Event handlers can run several times before React renders.
   const current = useCallback(
-    () => (latest.current ? clampView(latest.current, end()) : fitView(end())),
+    () =>
+      latest.current
+        ? clampView(latest.current, end())
+        : openingView(end(), typicalLength(get().data), size.current),
     [],
   );
+  const fitted = useCallback(() => current().span >= end() - 1e-6, [current]);
   const show = useCallback(
     (next: Viewport) => {
       const old = current();
       if (next.start === old.start && next.span === old.span) return;
-      latest.current = next.span < end() - 1e-6 ? next : null;
+      latest.current = next.span < end() - 1e-6 ? next : whole;
       setZoomed(latest.current);
     },
     [current],
+  );
+  /** Keeps the playhead in view when the timeline gets another width. */
+  const resize = useCallback(
+    (width: number) => {
+      if (!width) return; // It is hidden.
+      size.current = width;
+      setWidth(width);
+      const next = revealView(current(), end(), get().time, false);
+      if (next) show(next);
+    },
+    [current, show],
   );
   /** Shows a view the user asked for. Following waits for the playhead. */
   const move = useCallback(
@@ -261,15 +286,15 @@ export function useViewport(saved: number) {
         duration,
       );
       let view = frame ?? null;
-      if (!view && latest.current) {
-        view = clampView(drafting.current?.view ?? latest.current, total);
+      if (!view && !fitted()) {
+        view = clampView(drafting.current?.view ?? current(), total);
         view = revealView(view, total, plan.time, false) ?? view;
       }
       drafting.current = { data, index, kind, plan, forms, total, view };
       setDraft(drafting.current);
       return plan;
     },
-    [],
+    [current, fitted],
   );
   const commit = useCallback(() => {
     const draft = drafting.current;
@@ -278,7 +303,7 @@ export function useViewport(saved: number) {
     const { index, plan, view, data } = draft,
       { duration, travel } = data.forms[index];
     if (plan.duration === duration && plan.travel === travel) return;
-    const zoomed = latest.current;
+    const zoomed = !fitted();
     // Stay at the inspected moment without moving the view to it.
     const busy = dragging.current;
     dragging.current = true;
@@ -295,7 +320,7 @@ export function useViewport(saved: number) {
       show(clampView({ start, span: view.span }, end()));
     }
     hold({ data: get().data, index });
-  }, [cancel, show]);
+  }, [cancel, fitted, show]);
   /** Gives a formation the handles without moving the playhead to it. */
   const pick = useCallback(
     (index: number) => {
@@ -367,6 +392,8 @@ export function useViewport(saved: number) {
   return {
     total,
     view,
+    width,
+    resize,
     current,
     move,
     zoom,
@@ -385,38 +412,28 @@ export function useViewport(saved: number) {
 }
 export type Timeline = ReturnType<typeof useViewport>;
 
-export function ZoomControls({
-  view,
-  total,
-  zoom,
-  fit,
-}: Pick<Timeline, "view" | "total" | "zoom" | "fit">) {
-  const fitted = view.span >= total - 1e-6,
-    closest = view.span <= Math.min(1, total);
-  // aria-disabled keeps keyboard focus on a button that reaches its limit.
+type Zoom = Pick<Timeline, "view" | "total" | "zoom">;
+const isFitted = ({ view, total }: Pick<Timeline, "view" | "total">) =>
+  view.span >= total - 1e-6;
+
+/** Zooming without two fingers. aria-disabled keeps the focus at a limit. */
+export function ZoomControls({ view, total, zoom }: Zoom) {
   return (
-    <div id="zoom" role="group" aria-label={tr("Timeline zoom")}>
+    <div id="zoom" className="row" role="group" aria-label={tr("Timeline zoom")}>
+      <span>{tr("Timeline zoom")}</span>
       <Button
         id="zoomOut"
         title={tr("Zoom timeline out")}
         aria-label={tr("Zoom timeline out")}
-        aria-disabled={fitted}
+        aria-disabled={isFitted({ view, total })}
         symbol="zoom-out"
         onClick={() => zoom(0.5)}
-      />
-      <Button
-        id="zoomFit"
-        title={tr("Fit whole routine")}
-        aria-label={tr("Fit whole routine")}
-        aria-disabled={fitted}
-        symbol="move-horizontal"
-        onClick={fit}
       />
       <Button
         id="zoomIn"
         title={tr("Zoom timeline in")}
         aria-label={tr("Zoom timeline in")}
-        aria-disabled={closest}
+        aria-disabled={view.span <= Math.min(1, total)}
         symbol="zoom-in"
         onClick={() => zoom(2)}
       />
@@ -426,10 +443,8 @@ export function ZoomControls({
 
 const modeHints = () => ({
   ripple: [
-    tr(
-      "Later formations stay put. Dragging End trades time with the next one.",
-    ),
-    tr("Dragging End moves every later formation along."),
+    tr("The next formation gets longer or shorter instead."),
+    tr("When you drag the end of a formation"),
   ],
   snap: [
     tr("Handles move freely past the playhead."),
@@ -437,61 +452,117 @@ const modeHints = () => ({
   ],
 });
 
-/** Choices for the boundary handles. The button spells out what is on. */
-export function BoundaryModes({
-  modes,
-  toggle,
-}: Pick<Timeline, "modes" | "toggle">) {
-  const choices = [
-    {
-      id: "shiftLater",
-      name: "ripple",
-      symbol: "list-end",
-      label: tr("Move later formations along"),
-      state: modes.ripple
-        ? tr("Later formations move along")
-        : tr("Later formations stay"),
-      short: modes.ripple ? tr("Later ones move along") : tr("Later ones stay"),
-    },
-    {
-      id: "snapPlayhead",
-      name: "snap",
-      symbol: "snap-playhead",
-      label: tr("Snap to playhead"),
-      state: modes.snap ? tr("Snaps to playhead") : tr("No snapping"),
-      short: modes.snap ? tr("Snaps to playhead") : tr("No snapping"),
-    },
-  ] as const;
-  return (
-    <div id="boundaryModes">
-      <ToolMenu
-        id="timingOptions"
-        up
-        label={tr("Timing")}
-        title={tr("Timing options")}
-        status={choices.map(({ state }) => state).join(", ")}
-        badge={choices.map(({ name, symbol, short }) => (
-          <i key={name} className={modes[name] ? "" : "off"}>
-            <Icon name={symbol} />
-            <em>{short}</em>
-          </i>
-        ))}
+/** The formation that has the handles. */
+function useHandled({ draft, held }: Pick<Timeline, "draft" | "held">) {
+  const data = useEditor((s) => s.data),
+    playhead = useEditor((s) => s.index);
+  return draft?.index ?? (held?.data === data ? held.index : playhead);
+}
+
+/**
+ * Hands the handles to a neighbor. The playhead stays, so that the end of the
+ * formation before it can still snap to it.
+ */
+function HandleSteps({
+  timeline,
+  close,
+}: {
+  timeline: Timeline;
+  close: () => void;
+}) {
+  const forms = useEditor((s) => s.data.forms),
+    index = useHandled(timeline);
+  if (forms.length < 2) return null;
+  const step = (way: -1 | 1) => {
+    const f = forms[index + way],
+      name = f && tr("Show handles for {0}", f.name);
+    return (
+      <Button
+        id={way < 0 ? "handlesBefore" : "handlesAfter"}
+        disabled={!f}
+        title={name}
+        aria-label={name}
+        onClick={() => {
+          close();
+          flushSync(() => timeline.pick(index + way));
+          // Which also reads them out.
+          document.getElementById("formationEnd")?.focus();
+        }}
       >
-        <p>{tr("When you drag Travel or End")}</p>
-        {choices.map(({ id, name, symbol, label }) => (
-          <ToolToggle
-            key={id}
-            id={id}
-            symbol={symbol}
-            on={modes[name]}
-            onClick={() => toggle(name)}
-          >
-            {label}
-            <em>{modeHints()[name][Number(modes[name])]}</em>
-          </ToolToggle>
-        ))}
-      </ToolMenu>
+        {way < 0 && <Icon name="chevron-left" />}
+        <span>{f?.name ?? "–"}</span>
+        {way > 0 && <Icon name="chevron-right" />}
+      </Button>
+    );
+  };
+  return (
+    <div className="handleSteps">
+      <p>{tr("Change another formation, without moving the playhead")}</p>
+      {step(-1)}
+      {step(1)}
     </div>
+  );
+}
+
+const modeState = ({ ripple, snap }: Modes) =>
+  [
+    ripple ? tr("Later formations move along") : tr("Later formations stay"),
+    snap ? tr("Snaps to playhead") : tr("No snapping"),
+  ].join(", ");
+
+/** What the timeline's handles do, and what they can't do by dragging. */
+export function TimingChoices({
+  timeline,
+  close,
+}: {
+  timeline: Timeline;
+  close: () => void;
+}) {
+  const { modes, toggle } = timeline;
+  return (
+    <>
+      {(
+        [
+          [
+            "shiftLater",
+            "ripple",
+            "list-end",
+            tr("Later formations move along"),
+          ],
+          ["snapPlayhead", "snap", "snap-playhead", tr("Snap to playhead")],
+        ] as const
+      ).map(([id, name, symbol, label]) => (
+        <ToolToggle
+          key={id}
+          id={id}
+          symbol={symbol}
+          on={modes[name]}
+          onClick={() => toggle(name)}
+        >
+          {label}
+          <em>{modeHints()[name][Number(modes[name])]}</em>
+        </ToolToggle>
+      ))}
+      <HandleSteps {...{ timeline, close }} />
+      <ZoomControls {...timeline} />
+    </>
+  );
+}
+
+export function TimingMenu({ timeline }: { timeline: Timeline }) {
+  const { modes } = timeline;
+  return (
+    <ToolMenu
+      id="timingOptions"
+      up
+      symbol="timer"
+      label={tr("Timing")}
+      title={tr("Timing options")}
+      status={modeState(modes)}
+      active={!modes.ripple || !modes.snap}
+    >
+      {(close) => <TimingChoices {...{ timeline, close }} />}
+    </ToolMenu>
   );
 }
 
@@ -504,81 +575,17 @@ export function Ruler({ view, width }: { view: Viewport; width: number }) {
         return Math.abs(units - Math.round(units)) < 1e-6;
       }),
     ) ?? 2;
-  let path = "";
-  if (marks.length > 1) {
-    const step = marks[1] - marks[0],
-      minor = step / (step.toExponential()[0] === "2" ? 4 : 5),
-      last = Math.floor((view.start + view.span) / minor + 1e-6);
-    for (let i = Math.ceil(view.start / minor - 1e-6); i <= last; i++)
-      path += `M${(place(view, i * minor) * width).toFixed(2)} 22v6`;
-  }
-  for (const t of marks)
-    path += `M${(place(view, t) * width).toFixed(2)} 16v12`;
+  const labels = marks
+    .map((t) => ({ t, x: place(view, t), text: brief(fineClock(t, digits)) }))
+    // About as wide as it gets. None is cut off at the end.
+    .filter(({ x, text }) => (1 - x) * width >= text.length * 7.5);
   return (
     <div id="ticks">
-      <svg aria-hidden width={width} height={rulerHeight}>
-        <path d={path} stroke="var(--tick)" />
-      </svg>
-      {marks.map((t) => (
-        <span key={t} style={{ left: percent(place(view, t)) }}>
-          {fineClock(t, digits)}
+      {labels.map(({ t, x, text }) => (
+        <span key={t} style={{ left: percent(x) }}>
+          {text}
         </span>
       ))}
-    </div>
-  );
-}
-
-export function Blocks({
-  forms,
-  index,
-  view,
-}: {
-  forms: Formation[];
-  index: number;
-  view: Viewport;
-}) {
-  let next = 0;
-  return (
-    <div id="blocks">
-      {forms.map((f, i) => {
-        // Clip at the edges so the name of a long block stays readable.
-        const from = place(view, next),
-          to = place(view, (next += f.duration)),
-          left = Math.max(0, from),
-          right = Math.min(1, to);
-        if (right <= left) return null;
-        // The last formation has nowhere to travel.
-        const travel = i < forms.length - 1 ? f.travel : 0,
-          leaves = Math.max(left, place(view, next - travel));
-        return (
-          <div
-            key={i}
-            className={[
-              index === i && "current",
-              from < 0 && "cutLeft",
-              to > 1 + 1e-9 && "cutRight",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            style={
-              {
-                left: percent(left),
-                width: percent(right - left),
-                "--block-bg": palette[i % 6][0],
-                "--block-text": palette[i % 6][1],
-              } as CSSProperties
-            }
-          >
-            {travel > 0 && leaves < right && (
-              <i
-                className="travel"
-                style={{ left: percent((leaves - left) / (right - left)) }}
-              />
-            )}
-            {String(i + 1).padStart(2, "0")} &nbsp; {f.name}
-          </div>
-        );
-      })}
     </div>
   );
 }
@@ -621,6 +628,7 @@ export function LoopMarks({
   );
 }
 
+const waveHeight = 24;
 function Wave({
   view,
   width,
@@ -639,11 +647,12 @@ function Wave({
     if (!canvas || !ctx || !width) return;
     const scale = devicePixelRatio || 1;
     canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(36 * scale);
+    canvas.height = Math.round(waveHeight * scale);
     ctx.scale(canvas.width / width, scale);
-    ctx.fillStyle = "#9380ea";
+    ctx.fillStyle = "#a0a0aa"; // Quiet in both themes.
+    const middle = (waveHeight - 1) / 2;
     visiblePeaks(peaks, duration, view, width).forEach((v, x) => {
-      if (v) ctx.fillRect(x, 17.5 - v * 17.5, 1, 1 + v * 35);
+      if (v) ctx.fillRect(x, middle - v * middle, 1, 1 + 2 * v * middle);
     });
   }, [peaks, duration, view, width]);
   return <canvas id="wave" ref={ref} hidden={hidden} />;
@@ -672,8 +681,8 @@ export function Playhead({
       aria-valuenow={Number(time.toFixed(1))}
       aria-valuetext={tr(
         "{0} of {1}, {2}",
-        fineClock(time),
-        clock(total),
+        brief(fineClock(time)),
+        brief(clock(total)),
         name,
       )}
       onKeyDown={nudge}
@@ -711,7 +720,8 @@ function nudge(e: KeyboardEvent) {
 type Gesture = {
   kind: "wait" | "scrub" | "pan" | "pinch" | "adjust";
   boundary?: { index: number; kind: BoundaryKind; time: number };
-  pick?: number; // The formation whose handles a tap asks for.
+  grip?: Element;
+  block?: number; // The formation it started on, which a tap selects.
   scrubs: boolean; // What a one-finger drag does here.
   since: number;
   time: number;
@@ -724,7 +734,7 @@ type Gesture = {
 type Contact = Press & { x: number; y: number };
 
 export function usePointers(timeline: Timeline) {
-  const { current, move, dragging, drafting, pick, adjust, commit, cancel } =
+  const { current, move, dragging, drafting, adjust, commit, cancel } =
     timeline;
   const contacts = useRef(new Map<number, Contact>()),
     gesture = useRef<Gesture>(null),
@@ -757,6 +767,21 @@ export function usePointers(timeline: Timeline) {
       plan = adjust(index, kind, target, g.view, reach),
       limited = !plan || plan.snapped || Math.abs(plan.time - target) > 0.06;
     g.pull = limited ? 0 : past;
+  }
+  /**
+   * Tapping a handle changes nothing. But its area reaches over the formation
+   * next to it, and a tap further out means that one.
+   */
+  function selectBeside(g: Gesture, e: PointerEvent) {
+    const bar = g.grip!.querySelector("i")!.getBoundingClientRect(),
+      r = e.currentTarget.getBoundingClientRect();
+    if (Math.abs(e.clientX - bar.x - bar.width / 2) <= barReach) return;
+    const { forms } = get().data,
+      time = timeAt(current(), (e.clientX - r.left) / r.width);
+    let i = 0;
+    for (let ends = forms[0].duration; time >= ends && forms[i + 1]; )
+      ends += forms[++i].duration;
+    if (i !== g.boundary!.index) select(i);
   }
   function startDrag(g: Gesture, el: Element) {
     g.kind = "adjust";
@@ -814,34 +839,21 @@ export function usePointers(timeline: Timeline) {
     }
     const r = e.currentTarget.getBoundingClientRect(),
       { time, playing, data } = get();
-    const grip = (e.target as Element).closest<HTMLElement>("[data-boundary]");
+    const target = e.target as Element,
+      grip = target.closest<HTMLElement>("[data-boundary]"),
+      block = target.closest<HTMLElement>("[data-block]")?.dataset.block;
     if (grip) {
       const index = Number(grip.dataset.index),
         kind = grip.dataset.boundary as BoundaryKind,
         { duration, travel } = data.forms[index];
       gesture.current = {
         kind: "wait",
+        grip,
         boundary: {
           index,
           kind,
           time: start(index) + duration - (kind === "travel" ? travel : 0),
         },
-        scrubs: false,
-        since: e.timeStamp,
-        time,
-        playing,
-        offset: 0,
-        view,
-        from,
-      };
-      return;
-    }
-    const step = (e.target as Element).closest<HTMLElement>("[data-pick]");
-    if (step) {
-      // Handled on release, so it can still turn into a pan or a pinch.
-      gesture.current = {
-        kind: "wait",
-        pick: Number(step.dataset.pick),
         scrubs: false,
         since: e.timeStamp,
         time,
@@ -858,6 +870,7 @@ export function usePointers(timeline: Timeline) {
         grabbed || e.clientY - r.top < rulerHeight || view.span >= end() - 1e-6;
     gesture.current = {
       kind: "wait",
+      block: block === undefined ? undefined : Number(block),
       scrubs,
       since: e.timeStamp,
       time,
@@ -867,7 +880,7 @@ export function usePointers(timeline: Timeline) {
       from,
     };
     // A mouse can't be the start of a pinch, so it needn't wait.
-    if (scrubs && !grabbed && e.pointerType === "mouse") {
+    if (scrubs && !grabbed && !block && e.pointerType === "mouse") {
       gesture.current.kind = "scrub";
       scrub(e, 0);
     }
@@ -919,10 +932,10 @@ export function usePointers(timeline: Timeline) {
       if (canceled) cancel();
       else commit();
     }
-    // Tapping a handle changes nothing.
-    if (g.kind === "wait" && !g.boundary && !canceled) {
-      if (g.pick === undefined) scrub(e, 0);
-      else pick(g.pick);
+    if (g.kind === "wait" && !canceled) {
+      if (g.grip) selectBeside(g, e);
+      else if (g.block !== undefined) select(g.block);
+      else scrub(e, 0);
     }
     dragging.current = false;
   }
@@ -938,29 +951,34 @@ export function usePointers(timeline: Timeline) {
 }
 
 export function TimelineView({ timeline }: { timeline: Timeline }) {
-  const { total, view, current, move, zoom, fit, draft, held } = timeline;
+  const { total, view, width, resize, current, move, zoom, fit, draft } =
+    timeline;
   const snapped = !!draft?.plan.snapped;
   const data = useEditor((s) => s.data),
-    playhead = useEditor((s) => s.index),
+    index = useEditor((s) => s.index),
     silent = useEditor((s) => !s.peaks.length),
     loopA = useEditor((s) => s.loopA),
     loopB = useEditor((s) => s.loopB),
     looping = useEditor((s) => s.rangeLoop);
   const ref = useRef<HTMLDivElement>(null),
-    [width, setWidth] = useState(0);
-  // The formation that has the handles. Its block is outlined.
-  const index = draft?.index ?? (held?.data === data ? held.index : playhead);
+    [height, setHeight] = useState(0);
+  const held = useHandled(timeline);
   const pointers = usePointers(timeline);
-  const zoomed = view.span < total - 1e-6;
+  const fitted = isFitted(timeline);
 
   useLayoutEffect(() => {
     const el = ref.current!,
-      measure = () => setWidth(el.clientWidth),
-      observer = new ResizeObserver(measure);
+      blocks = el.querySelector("#blocks")!;
+    function measure() {
+      resize(el.clientWidth);
+      if (blocks.clientHeight) setHeight(blocks.clientHeight);
+    }
+    const observer = new ResizeObserver(measure);
     measure();
     observer.observe(el);
+    observer.observe(blocks);
     return () => observer.disconnect();
-  }, []);
+  }, [resize]);
   useEffect(() => {
     const el = ref.current!;
     // React listens passively, which can't stop the browser's own zoom.
@@ -990,12 +1008,11 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
   useEffect(() => guardDrag(ref.current), []);
 
   return (
-    <>
-      <LoopBar />
+    <div className="tracks">
       <div
         id="timeline"
         ref={ref}
-        className={[zoomed && "zoomed", snapped && "snapped"]
+        className={[!fitted && "zoomed", snapped && "snapped"]
           .filter(Boolean)
           .join(" ")}
         onKeyDown={(e) => {
@@ -1014,15 +1031,27 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
           total={total}
         />
         <CueLayer cues={data.cues} view={view} width={width} total={total} />
+        <Wave view={view} width={width} hidden={silent} />
         <CountLayer
           counts={data.counts}
           view={view}
           width={width}
           total={total}
         />
-        <Wave view={view} width={width} hidden={silent} />
-        <Blocks forms={draft?.forms ?? data.forms} index={index} view={view} />
-        {zoomed && (
+        <Blocks
+          data={data}
+          forms={draft?.forms ?? data.forms}
+          index={index}
+          held={held}
+          view={view}
+          width={width}
+          height={height}
+          onReveal={(time) => {
+            const next = revealView(current(), end(), time, false);
+            if (next) move(next);
+          }}
+        />
+        {!fitted && (
           <div id="viewRange">
             <i
               style={{
@@ -1043,8 +1072,19 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
         )}
         <LoopMarks a={loopA} b={loopB} active={looping} view={view} />
         <LivePlayhead view={view} total={total} />
-        <BoundaryHandles timeline={timeline} index={index} width={width} />
+        <BoundaryHandles timeline={timeline} index={held} width={width} />
       </div>
-    </>
+      <div className="trackSide">
+        <Button
+          id="zoomFit"
+          title={tr("Fit whole routine")}
+          aria-label={tr("Fit whole routine")}
+          aria-disabled={fitted}
+          symbol="move-horizontal"
+          onClick={fit}
+        />
+        <AddTile />
+      </div>
+    </div>
   );
 }

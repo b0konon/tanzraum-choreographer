@@ -5,6 +5,7 @@ import { nextCount } from "./counts";
 import { end, fineClock, get, seek, set, useEditor } from "./editor";
 import type { CountMarker, Routine } from "./model";
 import { togglePlay } from "./rehearsal";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button } from "./shared";
 import { showTime } from "./SongTime";
 
@@ -102,6 +103,7 @@ export function CountTapper({
   onTaps,
   onSaved,
   onDiscard,
+  onCancel,
 }: {
   taps: Tap[];
   unlooped: boolean;
@@ -109,6 +111,7 @@ export function CountTapper({
   onTaps: (taps: Tap[]) => void;
   onSaved: (count: number) => void;
   onDiscard: () => void;
+  onCancel: () => void;
 }) {
   const data = useEditor((s) => s.data),
     playing = useEditor((s) => s.playing);
@@ -139,118 +142,136 @@ export function CountTapper({
     else onSaved(taps.length);
   }
   return (
-    <div id="countTapper">
-      <p className="hint">
-        {tr("Press play, then tap on every count.")}
-        {unlooped && " " + tr("Looping is off, so nothing is counted twice.")}
-      </p>
-      <div className="tapTransport">
-        <Button
-          id="playCounts"
-          symbol={playing ? "pause" : "play"}
-          onClick={() => {
-            togglePlay();
-            // Space and Enter tap from here on.
-            if (get().playing) pad.current?.focus();
-          }}
-        >
-          {playing ? tr("Pause") : tr("Play")}
-        </Button>
-        <Now />
-        <Button
-          id="redoCounts"
-          symbol="rotate-ccw"
-          title={tr(
-            "Go back {0} seconds and drop the taps made there",
-            redoSpan,
-          )}
-          onClick={() => {
-            const { time } = get();
-            set({ playing: false });
-            seek(time - redoSpan);
-            change(redoTaps(taps, time));
-          }}
-        >
-          {tr("Redo last") + " "}
-          {redoSpan} s
-        </Button>
-      </div>
-      <button
-        type="button"
-        id="tapPad"
-        ref={pad}
-        aria-label={tr("Tap count {0}", next)}
-        // On the way down, since a click only comes once the finger lifts.
-        onPointerDown={(e) => {
-          pointed.current = e.timeStamp;
-          if (!e.button) tap();
-        }}
-        onPointerUp={(e) => (pointed.current = e.timeStamp)}
-        onKeyDown={(e) => {
-          if (e.key !== " " && e.key !== "Enter") return;
-          e.preventDefault();
-          if (!e.repeat) tap();
-        }}
-        onKeyUp={(e) => e.key === " " && e.preventDefault()}
-        // Screen readers and voice control click without a pointer.
-        onClick={(e) => {
-          if (e.timeStamp - pointed.current > 500) tap();
-        }}
+    <div id="countTapper" className="sheetForm">
+      <SheetBar
+        id="countHeading"
+        title={tr("Tap along")}
+        out={
+          <Leave id="countBack" onClick={onCancel}>
+            {tr("Cancel")}
+          </Leave>
+        }
       >
-        <b className={next === 1 ? "one" : undefined}>{next}</b>
-        <span>{tr("Tap")}</span>
-      </button>
-      <CountChoice
-        legend={tr("Next count")}
-        name="nextCount"
-        value={next}
-        onChange={choose}
-      />
-      <div className="tapSummary">
-        {/* Both share a place, so the pad stays under the finger. */}
-        <div>
-          <p role="status">
-            {slipped !== null &&
-              tr(
-                "Tap skipped. There is already a count at {0}.",
-                showTime(slipped),
-              )}
-          </p>
-          {slipped === null && <p>{tapSummary(taps)}</p>}
-        </div>
-        <Button
-          id="undoTap"
-          symbol="undo-2"
-          aria-disabled={!taps.length}
-          onClick={() => taps.length && change(taps.slice(0, -1))}
-        >
-          {tr("Undo tap")}
-        </Button>
-      </div>
-      {(refusal || warning) && (
-        <p className="markerError" role="alert">
-          {refusal || warning}
-        </p>
-      )}
-      <div className="markerActions">
-        <Button
-          id="discardTaps"
-          className={taps.length ? "danger" : undefined}
-          onClick={onDiscard}
-        >
-          {taps.length ? tr("Discard") : tr("Cancel")}
-        </Button>
-        <button
+        <MainAction
           type="button"
           id="saveTaps"
-          className="primary"
           disabled={!taps.length}
+          full={
+            taps.length
+              ? tr("Save {0}", plural(taps.length, "count"))
+              : tr("Save counts")
+          }
           onClick={save}
         >
-          {taps.length
-            ? tr("Save {0}", plural(taps.length, "count"))
-            : tr("Save counts")}
+          {tr("Save")}
+        </MainAction>
+      </SheetBar>
+      <div className="sheetBody">
+        <p className="hint">
+          {tr("Press play, then tap on every count.")}
+          {unlooped && " " + tr("Looping is off, so nothing is counted twice.")}
+        </p>
+        <div className="tapTransport">
+          <Button
+            id="playCounts"
+            className="soft"
+            symbol={playing ? "pause" : "play"}
+            onClick={() => {
+              togglePlay();
+              // Space and Enter tap from here on.
+              if (get().playing) pad.current?.focus();
+            }}
+          >
+            {playing ? tr("Pause") : tr("Play")}
+          </Button>
+          <Now />
+          <Button
+            id="redoCounts"
+            className="soft"
+            symbol="rotate-ccw"
+            title={tr(
+              "Go back {0} seconds and drop the taps made there",
+              redoSpan,
+            )}
+            onClick={() => {
+              const { time } = get();
+              set({ playing: false });
+              seek(time - redoSpan);
+              change(redoTaps(taps, time));
+            }}
+          >
+            {tr("Redo last") + " "}
+            {redoSpan} s
+          </Button>
+        </div>
+        <button
+          type="button"
+          id="tapPad"
+          ref={pad}
+          aria-label={tr("Tap count {0}", next)}
+          // On the way down, since a click only comes once the finger lifts.
+          onPointerDown={(e) => {
+            pointed.current = e.timeStamp;
+            if (!e.button) tap();
+          }}
+          onPointerUp={(e) => (pointed.current = e.timeStamp)}
+          onKeyDown={(e) => {
+            if (e.key !== " " && e.key !== "Enter") return;
+            e.preventDefault();
+            if (!e.repeat) tap();
+          }}
+          onKeyUp={(e) => e.key === " " && e.preventDefault()}
+          // Screen readers and voice control click without a pointer.
+          onClick={(e) => {
+            if (e.timeStamp - pointed.current > 500) tap();
+          }}
+        >
+          <b className={next === 1 ? "one" : undefined}>{next}</b>
+          <span>{tr("Tap")}</span>
         </button>
+        <CountChoice
+          legend={tr("Next count")}
+          name="nextCount"
+          value={next}
+          onChange={choose}
+        />
+        <div className="tapSummary">
+          {/* Both share a place, so the pad stays under the finger. */}
+          <div>
+            <p role="status">
+              {slipped !== null &&
+                tr(
+                  "Tap skipped. There is already a count at {0}.",
+                  showTime(slipped),
+                )}
+            </p>
+            {slipped === null && <p>{tapSummary(taps)}</p>}
+          </div>
+          <Button
+            id="undoTap"
+            className="soft"
+            symbol="undo-2"
+            aria-disabled={!taps.length}
+            onClick={() => taps.length && change(taps.slice(0, -1))}
+          >
+            {tr("Undo tap")}
+          </Button>
+        </div>
+        {(refusal || warning) && (
+          <p className="problem" role="alert">
+            {refusal || warning}
+          </p>
+        )}
+        {taps.length > 0 && (
+          <Button
+            id="discardTaps"
+            className="rows danger"
+            symbol="trash-2"
+            onClick={onDiscard}
+          >
+            {tr("Discard taps")}
+          </Button>
+        )}
       </div>
     </div>
   );

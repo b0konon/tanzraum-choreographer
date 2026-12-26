@@ -1,6 +1,6 @@
 import { language, tr, quantity } from "./i18n";
 import type { Routine } from "./model";
-import { Button } from "./shared";
+import { Avatar, Button } from "./shared";
 
 export type BatchPhase = "idle" | "running" | "cancelled" | "failed" | "done";
 
@@ -54,20 +54,21 @@ export function BatchRoster({
           {" " + tr("selected")}
         </span>
         {/* Both stay enabled so that neither loses focus when it is used. */}
-        <Button id="batchAll" onClick={() => onChange([])}>
+        <Button id="batchAll" className="soft" onClick={() => onChange([])}>
           {tr("Select all")}
         </Button>
         <Button
           id="batchNone"
+          className="soft"
           onClick={() => onChange(dancers.map((_, i) => i))}
         >
           {tr("Clear")}
         </Button>
       </div>
-      <ul>
+      <ul className="rows people">
         {dancers.map(({ name, color }, i) => (
           <li key={i}>
-            <label>
+            <label className="pick">
               <input
                 type="checkbox"
                 value={i}
@@ -80,7 +81,7 @@ export function BatchRoster({
                   )
                 }
               />
-              <i style={{ background: color }} aria-hidden />
+              <Avatar name={name} color={color} />
               <span>
                 {i + 1}. {name}
               </span>
@@ -115,7 +116,7 @@ export function BatchProgress({
         max={total}
       />
       <span aria-hidden>{text}</span>
-      <Button id="cancelExport" symbol="x" onClick={onCancel}>
+      <Button id="cancelExport" className="soft" onClick={onCancel}>
         {tr("Cancel")}
       </Button>
     </div>

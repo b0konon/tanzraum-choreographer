@@ -13,8 +13,11 @@ import {
 import { library, projectFiles, type ListedProject } from "./storage";
 import { example } from "./example";
 import { showGuide } from "./guide";
-import { Button, Mini } from "./shared";
-import { ThemeToggle } from "./ThemeToggle";
+import { Logo } from "./Logo";
+import { Button, Icon, Mini } from "./shared";
+import { ThemeChoice } from "./ThemeChoice";
+import { Segments } from "./ToolMenu";
+import "./dialogs.css";
 import { Modal } from "./Modal";
 import { Versions, VersionsButton } from "./Versions";
 import { buildLabel } from "./build";
@@ -36,7 +39,9 @@ export function AppVersion() {
       <span id="appVersion">{buildLabel()}</span>
       {offered && (
         <>
-          <span role="status">{updateMessage(outdated, updating, problem)}</span>
+          <span role="status">
+            {updateMessage(outdated, updating, problem)}
+          </span>
           <UpdateButton id="updateProjects" />
         </>
       )}
@@ -80,142 +85,178 @@ export function Projects() {
   if (view === "versions") return <Versions onBack={() => show("back")} />;
   return (
     <Modal title={tr("My projects")}>
-      <div className="appSettings">
-      <label className="languagePicker">
-        {tr("Language")}
-        <select
-          id="language"
-          value={language}
-          onChange={(event) =>
-            setLanguage(event.target.value === "de" ? "de" : "en")
-          }
-        >
-          <option value="de" lang="de">
-            Deutsch
-          </option>
-          <option value="en" lang="en">
-            English
-          </option>
-        </select>
-      </label>
-        <ThemeToggle />
-      </div>
-      <div className="row">
-        <Button
-          id="newProject"
-          className="primary"
-          symbol="plus"
-          onClick={() => open("newProject")}
-        >
-          {tr("New project")}
-        </Button>
-        <Button
-          id="load"
-          symbol="upload"
-          onClick={() => document.getElementById("projectFile")?.click()}
-        >
-          {tr("Import file")}
-        </Button>
-        <input
-          hidden
-          type="file"
-          id="projectFile"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void importProject(file);
-          }}
-        />
-      </div>
-      {/* Above the list, which can get long. */}
-      <VersionsButton title={title} onOpen={() => show("versions")} />
-      <div className="projects">
-        {rows.map((row) => {
-          const { id, data, music, updated } = row;
-          return (
-            <div
-              key={id}
-              className={"projectRow" + (id === activeId() ? " chosen" : "")}
+      <Logo />
+      <div className="part">
+        <h3>{tr("Language")}</h3>
+        <Segments label={tr("Language")}>
+          {(["de", "en"] as const).map((code) => (
+            <Button
+              key={code}
+              id={"language-" + code}
+              lang={code}
+              aria-pressed={language === code}
+              onClick={() => setLanguage(code)}
             >
-              <Button
-                className="openProject"
-                data-open={id}
-                onClick={() => switchProject(() => library.open(id))}
-              >
-                <Mini
-                  data={data}
-                  points={data.forms[0].points}
-                  wings={data.forms[0].wings}
-                />
-                <span>
-                  <b>{data.title}</b>
-                  <em>
-                    {data.dancers.length}
-                    {" " + tr("dancers ·") + " "}
-                    {data.forms.length}
-                    {" " + tr("formations")}
-                  </em>
-                  <em>
-                    {new Date(updated).toLocaleString(language, {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                    {music ? " " + tr("· Music") : ""}
-                    {row.versionIds.length > 0 &&
-                      ` · ${row.versionIds.length} ${row.versionIds.length === 1 ? tr("version") : tr("versions")}`}
-                  </em>
-                </span>
-              </Button>
-              <Button
-                symbol="copy"
-                data-copy={id}
-                title={tr("Duplicate") + " " + data.title}
-                onClick={() => switchProject(() => library.duplicate(id))}
-              />
-              <Button
-                symbol="trash-2"
-                data-delete={id}
-                title={tr("Delete") + " " + data.title}
-                disabled={rows.length === 1}
-                onClick={() => {
-                  if (confirm(deleteWarning(data.title)))
-                    deleteProject(row).catch((error) => {
-                      load([]);
-                      reload((value) => value + 1);
-                      alert(
-                        error instanceof Error
-                          ? error.message
-                          : tr("Cannot delete project."),
-                      );
-                    });
-                }}
-              />
-            </div>
-          );
-        })}
+              {code === "de" ? "Deutsch" : "English"}
+            </Button>
+          ))}
+        </Segments>
+        <h3>{tr("Appearance")}</h3>
+        <ThemeChoice />
       </div>
-      <Button id="rename" symbol="pencil" onClick={() => open("rename")}>
-        {tr("Rename current project")}
-      </Button>
-      <Button
-        id="reset"
-        symbol="rotate-ccw"
-        onClick={() => switchProject(() => library.create({ data: example() }))}
-      >
-        {tr("Add sample project")}
-      </Button>
-      <Button
-        id="showGuide"
-        symbol="list-ordered"
-        onClick={() => {
-          showGuide();
-          open(null);
-        }}
-      >
-        {tr("Show getting started")}
-      </Button>
+      <div className="part">
+        <h3>{tr("Current project")}</h3>
+        <div className="rows">
+          <Button
+            id="rename"
+            className="more"
+            symbol="pencil"
+            onClick={() => open("rename")}
+          >
+            <span>
+              {title}
+              <em>{tr("Rename current project")}</em>
+            </span>
+            <Icon name="chevron-right" />
+          </Button>
+          <VersionsButton title={title} onOpen={() => show("versions")} />
+          <Button
+            id="backup"
+            className="more"
+            symbol="download"
+            onClick={() => open("export")}
+          >
+            <span>
+              {tr("Back up this project")}
+              <em>{tr("Saves a file you can move to another device")}</em>
+            </span>
+            <Icon name="chevron-right" />
+          </Button>
+        </div>
+      </div>
+      <div className="part">
+        <h3>{tr("Projects on this device")}</h3>
+        <div className="rows projects">
+          <div className="row">
+            <Button
+              id="newProject"
+              symbol="plus"
+              onClick={() => open("newProject")}
+            >
+              {tr("New project")}
+            </Button>
+            <Button
+              id="load"
+              symbol="upload"
+              onClick={() => document.getElementById("projectFile")?.click()}
+            >
+              {tr("Import file")}
+            </Button>
+            <input
+              hidden
+              type="file"
+              id="projectFile"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void importProject(file);
+              }}
+            />
+          </div>
+          {rows.map((row) => {
+            const { id, data, music, updated } = row,
+              current = id === activeId();
+            return (
+              <div
+                key={id}
+                className={"projectRow" + (current ? " chosen" : "")}
+              >
+                <Button
+                  className="openProject"
+                  data-open={id}
+                  aria-current={current || undefined}
+                  onClick={() => switchProject(() => library.open(id))}
+                >
+                  <Mini
+                    data={data}
+                    points={data.forms[0].points}
+                    wings={data.forms[0].wings}
+                  />
+                  <span>
+                    {current && <small>{tr("Open now")}</small>}
+                    <b>{data.title}</b>
+                    <em>
+                      {data.dancers.length}
+                      {" " + tr("dancers ·") + " "}
+                      {data.forms.length}
+                      {" " + tr("formations")}
+                    </em>
+                    <em>
+                      {new Date(updated).toLocaleString(language, {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                      {music ? " " + tr("· Music") : ""}
+                      {row.versionIds.length > 0 &&
+                        ` · ${row.versionIds.length} ${row.versionIds.length === 1 ? tr("version") : tr("versions")}`}
+                    </em>
+                  </span>
+                </Button>
+                <Button
+                  symbol="copy"
+                  data-copy={id}
+                  title={tr("Duplicate") + " " + data.title}
+                  onClick={() => switchProject(() => library.duplicate(id))}
+                />
+                <Button
+                  symbol="trash-2"
+                  data-delete={id}
+                  title={tr("Delete") + " " + data.title}
+                  disabled={rows.length === 1}
+                  onClick={() => {
+                    if (confirm(deleteWarning(data.title)))
+                      deleteProject(row).catch((error) => {
+                        load([]);
+                        reload((value) => value + 1);
+                        alert(
+                          error instanceof Error
+                            ? error.message
+                            : tr("Cannot delete project."),
+                        );
+                      });
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="part">
+        <h3>{tr("Help")}</h3>
+        <div className="rows">
+          <Button
+            id="showGuide"
+            symbol="list-ordered"
+            onClick={() => {
+              showGuide();
+              open(null);
+            }}
+          >
+            {tr("Show getting started")}
+          </Button>
+          <Button
+            id="reset"
+            symbol="rotate-ccw"
+            onClick={() =>
+              switchProject(() => library.create({ data: example() }))
+            }
+          >
+            {tr("Add sample project")}
+          </Button>
+        </div>
+      </div>
       <AppVersion />
     </Modal>
   );

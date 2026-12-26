@@ -1,0 +1,307 @@
+/* Projects */
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 21px;
+  font-weight: 700;
+}
+.brand svg {
+  color: var(--accent);
+}
+.projectRow {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+}
+.projectRow > button {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--accent);
+}
+.projectRow > .openProject {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 13px;
+  width: auto;
+  min-width: 0;
+  min-height: 76px;
+  padding: 8px 6px 8px 12px;
+  color: inherit;
+  text-align: start;
+  white-space: normal;
+}
+.openProject svg {
+  flex: none;
+  width: 84px;
+  height: 58px;
+  border-radius: 10px;
+  background: var(--preview);
+}
+.openProject span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.openProject b {
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.25;
+}
+.openProject small {
+  display: block;
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--accent);
+}
+.projectRow.chosen {
+  background: var(--selected);
+}
+.projectRow.chosen b {
+  font-weight: 620;
+}
+.appVersion {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+}
+.version {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px 14px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+/* Check routine */
+#settings summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 54px;
+  padding: 8px 16px;
+  font-size: 17px;
+  list-style: none;
+  cursor: pointer;
+}
+#settings summary::-webkit-details-marker {
+  display: none;
+}
+#settings summary span {
+  flex: 1;
+}
+#settings summary svg {
+  color: var(--accent);
+}
+#settings summary svg:last-child {
+  width: 18px;
+  color: var(--muted);
+}
+#settings[open] summary svg:last-child {
+  rotate: 180deg;
+}
+#settings .rows {
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+}
+#settings > .hint {
+  padding-block: 10px 14px;
+  border-top: 1px solid var(--edge);
+}
+.finding em {
+  margin-top: 2px;
+}
+
+/* Suggest next */
+.suggestHead {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 14px;
+  align-items: center;
+}
+#preview svg {
+  display: block;
+  width: 100%;
+  height: 210px;
+  border-radius: 16px;
+  background-color: var(--floor);
+}
+#distance {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+#pickName {
+  display: block;
+  font-size: 17px;
+  font-weight: 620;
+  color: var(--ink);
+}
+#choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.shape {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 7px 10px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.25;
+  white-space: normal;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  background: var(--raised);
+}
+.shape svg {
+  width: 100%;
+  height: 78px;
+  border-radius: 10px;
+  background: var(--preview);
+}
+.shape[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+@media (max-width: 540px) {
+  .suggestHead {
+    gap: 10px;
+    grid-template-columns: 1fr;
+  }
+  #choices {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+  }
+}
+
+/* Welcome and names */
+dialog .intro {
+  outline: none;
+  font-size: 17px;
+  color: var(--ink);
+}
+.nameList li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-left: 16px;
+}
+dialog .nameList input {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  margin: 0;
+  padding: 8px 16px 8px 0;
+  border: none;
+  border-radius: 0;
+  font-size: 17px;
+  background-color: var(--raised);
+}
+.nameList li:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+dialog .nameList input:focus-visible {
+  outline: none;
+}
+.explained {
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.explained b::after {
+  content: ":";
+}
+.explained p {
+  margin: 0;
+}
+.explained ul {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+/* Saved stages and presets */
+.presetToggle > svg:first-child {
+  flex: none;
+  width: 72px;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--preview);
+}
+.entryPreview {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.entryPreview > * {
+  min-width: 0;
+}
+.entryPreview > svg {
+  width: 100%;
+  height: 190px;
+  border-radius: 12px;
+  background: var(--preview);
+}
+.entryPreview button {
+  margin-top: 10px;
+}
+.details > .primary {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+  white-space: normal;
+}
+.stageSettings span {
+  display: inline-block;
+  min-width: 42px;
+  color: var(--muted);
+}
+.stageChosen {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.stageChosen svg {
+  width: 100%;
+  height: 78px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+.stageChosen p {
+  margin: 0;
+}
+@media (max-width: 540px) {
+  .entryPreview {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+/* Music */
+.music p {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

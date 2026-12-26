@@ -16,7 +16,7 @@ vi.mock("../src/theme", () => ({
 }));
 
 /** Server rendering reads the store's initial state. */
-function render(component: () => unknown, change: object = {}, state = {}) {
+function render(component: unknown, change: object = {}, state = {}) {
   Object.assign(useEditor.getInitialState(), {
     data: { ...sample(), ...change },
     ...state,
@@ -87,7 +87,7 @@ test("the footer's layout matches the names it uses", () => {
     source = ["Transport", "TimelineView", "LoopControls", "SongMarks"]
       .map((name) => readFileSync(`src/${name}.tsx`, "utf8"))
       .join("\n");
-  for (const id of ["songMarks", "abLoop", "timingOptions", "zoom", "speed"]) {
+  for (const id of ["songMarks", "abLoop", "timingOptions", "music", "speed"]) {
     expect(css).toContain("#" + id);
     expect(source).toContain(`id="${id}"`);
   }

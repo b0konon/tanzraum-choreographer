@@ -20,14 +20,30 @@ export function BackdropImage({ background }: { background?: StageBackground }) 
   ) : null;
 }
 
-export function StageGrid({ stage }: { stage: Stage }) {
-  const step = gridStep(stage);
+/** Safari rounds a repeated background's size, so each line has its place. */
+export function GridLines({ stage }: { stage: Stage }) {
+  const step = gridStep(stage),
+    places = (length: number) =>
+      Array.from(
+        { length: Math.ceil(length / step - 1e-6) - 1 },
+        (_, i) => (100 * (i + 1) * step) / length + "%",
+      );
   return (
-    <div
-      className="stageGrid"
-      style={{
-        backgroundSize: `${(100 * step) / stage.width}% ${(100 * step) / stage.depth}%`,
-      }}
-    />
+    <svg className="gridLines" aria-hidden>
+      {places(stage.width).map((x) => (
+        <line key={x} x1={x} x2={x} y1="0" y2="100%" />
+      ))}
+      {places(stage.depth).map((y) => (
+        <line key={"y" + y} x1="0" x2="100%" y1={y} y2={y} />
+      ))}
+    </svg>
+  );
+}
+
+export function StageGrid({ stage }: { stage: Stage }) {
+  return (
+    <div className="stageGrid">
+      <GridLines stage={stage} />
+    </div>
   );
 }

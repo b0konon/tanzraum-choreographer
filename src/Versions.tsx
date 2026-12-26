@@ -1,11 +1,10 @@
 import { language, tr, quantity } from "./i18n";
 import { useLayoutEffect, useState } from "react";
 import { useEditor } from "./editor";
-import { Modal } from "./Modal";
-import { Button } from "./shared";
+import { Leave, Modal } from "./Modal";
+import { Button, Icon } from "./shared";
 import type { VersionInfo } from "./storage";
 import { useVersions, type VersionWork } from "./useVersions";
-import "./versions.css";
 
 const count = quantity;
 export function savedAt(created: number, now = new Date()) {
@@ -21,7 +20,7 @@ export function savedAt(created: number, now = new Date()) {
 
 function Problem({ id, text }: { id?: string; text?: string | null }) {
   return text ? (
-    <p className="versionProblem" id={id} role="alert">
+    <p className="problem" id={id} role="alert">
       {text}
     </p>
   ) : null;
@@ -36,14 +35,15 @@ export function VersionsButton({
   onOpen: () => void;
 }) {
   return (
-    <Button id="versions" symbol="history" onClick={onOpen}>
+    <Button id="versions" className="more" symbol="history" onClick={onOpen}>
       <span>
-        <b>{tr("Versions")}</b>
+        {tr("Versions")}
         <em>
           {tr("Save or restore “")}
           {title}”
         </em>
       </span>
+      <Icon name="chevron-right" />
     </Button>
   );
 }
@@ -70,21 +70,21 @@ export function VersionEntry({
     key = "version-" + id,
     own = working?.at === id ? working.kind : null;
   return (
-    <li aria-labelledby={key + "-name"} aria-busy={!!own}>
-      <div className="versionInfo">
-        <b id={key + "-name"}>{name}</b>
-        <span id={key + "-info"}>
+    <li className="version" aria-labelledby={key + "-name"} aria-busy={!!own}>
+      <div>
+        <span id={key + "-name"}>{name}</span>
+        <em id={key + "-info"}>
           <time dateTime={new Date(created).toISOString()}>
             {savedAt(created)}
           </time>
           {` · ${count(dancers, "dancer")} · ${count(formations, "formation")}`}
-        </span>
-        <span>{music ? tr("Music: {0}", music) : tr("No music")}</span>
+        </em>
+        <em>{music ? tr("Music: {0}", music) : tr("No music")}</em>
       </div>
       {confirming ? (
         <div
           role="group"
-          className="versionConfirm"
+          className="confirm"
           aria-labelledby={key + "-question"}
           aria-describedby={key + "-effect"}
           onKeyDown={(e) => {
@@ -105,7 +105,7 @@ export function VersionEntry({
             )}
           </p>
           <Problem text={failure} />
-          <div className="versionActions">
+          <div className="actions">
             <Button
               id={key + "-cancel"}
               aria-disabled={!!working}
@@ -127,7 +127,7 @@ export function VersionEntry({
       ) : (
         <>
           <Problem text={failure} />
-          <div className="versionActions">
+          <div className="actions">
             <Button
               id={key + "-restore"}
               symbol="history"
@@ -195,57 +195,61 @@ export function Versions({ onBack }: { onBack: () => void }) {
     focusOn({ id: `version-${id}-${open ? "cancel" : "delete"}` });
   }
   return (
-    <Modal title={tr("Versions")} wide>
-      <div className="versions">
-        <Button id="versionsBack" symbol="arrow-left" onClick={onBack}>
+    <Modal
+      title={tr("Versions")}
+      wide
+      out={
+        <Leave id="versionsBack" back onClick={onBack}>
           {tr("My projects")}
-        </Button>
-        <p>
-          {tr("Save a restore point of") + " "}
-          <b>“{title}”</b>
-          {" " +
-            tr(
-              "before a big change. It keeps the whole routine and its music track.",
-            )}
-        </p>
-        <div className="versionSave">
-          {/* This sits inside the dialog's form, so Enter must save here
+        </Leave>
+      }
+    >
+      <p className="hint">
+        {tr("Save a restore point of") + " "}
+        <b>“{title}”</b>
+        {" " +
+          tr(
+            "before a big change. It keeps the whole routine and its music track.",
+          )}
+      </p>
+      <div className="rows saveAs">
+        {/* This sits inside the dialog's form, so Enter must save here
               instead of submitting the dialog. */}
-          <div>
-            <label htmlFor="versionName">{tr("Version name")}</label>
-            <input
-              id="versionName"
-              autoComplete="off"
-              enterKeyHint="done"
-              value={name}
-              readOnly={saving}
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={problem ? "versionNameProblem" : undefined}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (problem) clear();
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-                e.preventDefault();
-                if (!e.repeat) void submit();
-              }}
-            />
-            <Problem id="versionNameProblem" text={problem} />
-          </div>
-          <Button
-            id="saveVersion"
-            className="primary"
-            symbol="plus"
-            aria-disabled={!!working}
-            onClick={() => void submit()}
-          >
-            {saving ? tr("Saving…") : tr("Save version")}
-          </Button>
+        <div className="field text">
+          <label htmlFor="versionName">{tr("Version name")}</label>
+          <input
+            id="versionName"
+            autoComplete="off"
+            enterKeyHint="done"
+            value={name}
+            readOnly={saving}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? "versionNameProblem" : undefined}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (problem) clear();
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (!e.repeat) void submit();
+            }}
+          />
+          <Problem id="versionNameProblem" text={problem} />
         </div>
-        <p className="versionNotice" role="status">
-          {notice}
-        </p>
+        <Button
+          id="saveVersion"
+          className="primary"
+          aria-disabled={!!working}
+          onClick={() => void submit()}
+        >
+          {saving ? tr("Saving…") : tr("Save version")}
+        </Button>
+      </div>
+      <p className="notice" role="status">
+        {notice}
+      </p>
+      <div className="part">
         <h3 id="versionsHeading" tabIndex={-1}>
           {tr("Saved versions")}
         </h3>
@@ -254,11 +258,15 @@ export function Versions({ onBack }: { onBack: () => void }) {
           <Problem text={failure.text} />
         )}
         {unread && (
-          <div className="versionUnread">
+          <div className="offer">
             <Problem
               text={tr("Could not read the saved versions on this device.")}
             />
-            <Button symbol="rotate-ccw" onClick={() => void refresh()}>
+            <Button
+              className="soft"
+              symbol="rotate-ccw"
+              onClick={() => void refresh()}
+            >
               {tr("Try again")}
             </Button>
           </div>
@@ -267,15 +275,8 @@ export function Versions({ onBack }: { onBack: () => void }) {
           !unread && <p className="hint">{tr("Loading versions…")}</p>
         ) : versions.length ? (
           <>
-            <p className="hint">
-              {tr(
-                "Restoring opens the version as a new project named “… restored”.",
-              )}{" "}
-              “{title}
-              {tr("” stays unchanged and keeps its versions.")}
-            </p>
             <ol
-              className="versionList"
+              className="rows"
               aria-label={tr("Saved versions, newest first")}
             >
               {versions.map((version) => (
@@ -305,27 +306,32 @@ export function Versions({ onBack }: { onBack: () => void }) {
                 />
               ))}
             </ol>
+            <p className="hint">
+              {tr(
+                "Restoring opens the version as a new project named “… restored”.",
+              )}{" "}
+              “{title}
+              {tr("” stays unchanged and keeps its versions.")}
+            </p>
           </>
         ) : (
           !unread && (
-            <p className="versionEmpty">
+            <p className="nothing rows">
               {tr(
                 "No versions saved yet. Name the routine as it is now to be able to come back to it.",
               )}
             </p>
           )
         )}
-        <p className="versionLocal" id="versionsLocal">
-          <b>
-            {tr(
-              "Versions stay in this browser on this device, music included.",
-            )}
-          </b>{" "}
-          {tr(
-            "Exported files don’t contain them. Deleting the project or clearing site data removes them for good, so export a file as a backup.",
-          )}
-        </p>
       </div>
+      <p className="hint" id="versionsLocal">
+        <b>
+          {tr("Versions stay in this browser on this device, music included.")}
+        </b>{" "}
+        {tr(
+          "Exported files don’t contain them. Deleting the project or clearing site data removes them for good, so export a file as a backup.",
+        )}
+      </p>
     </Modal>
   );
 }

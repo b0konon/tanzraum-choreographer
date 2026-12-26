@@ -140,7 +140,7 @@ test("an obstacle warning jumps to the contact, or to the formation's start", ()
     if (Array.isArray(node)) return node.forEach(collect);
     const props = (node as ReactElement<Record<string, unknown>> | null)?.props;
     if (!props) return;
-    if (props.className === "finding") buttons.push(props);
+    if (String(props.className).startsWith("finding")) buttons.push(props);
     else collect(props.children as ReactNode);
   };
   const Probe = () => {

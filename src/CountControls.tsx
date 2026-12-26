@@ -14,6 +14,7 @@ import {
   useEditor,
 } from "./editor";
 import type { CountMarker, Routine } from "./model";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button } from "./shared";
 import {
   entry,
@@ -117,19 +118,17 @@ export function CountList({
   const current = countAt(data, time);
   return (
     <>
-      <div className="markerAdd">
+      <div className="rows">
         <Button id="tapCounts" symbol="music-2" onClick={onTap}>
           <span>
-            <b>{tr("Tap along")}</b>
+            {tr("Tap along")}
             <em>{tr("While the song plays")}</em>
           </span>
         </Button>
         <Button id="addCount" symbol="plus" onClick={onNew}>
           <span>
-            <b>
-              {tr("Add count") + " "}
-              {nextCount(data, time)}
-            </b>
+            {tr("Add count") + " "}
+            {nextCount(data, time)}
             <em>
               {tr("At playhead,") + " "}
               {fineClock(time)}
@@ -138,7 +137,10 @@ export function CountList({
         </Button>
       </div>
       {data.counts?.length ? (
-        <ol className="markerList countList" aria-label={tr("Counts by time")}>
+        <ol
+          className="markerList countList rows"
+          aria-label={tr("Counts by time")}
+        >
           {data.counts.map((marker) => {
             const { id, time, count, note } = marker;
             const lost = time > total,
@@ -164,7 +166,10 @@ export function CountList({
                     onDone();
                   }}
                 >
-                  <i className={count === 1 ? "one" : undefined} aria-hidden>
+                  <i
+                    className={"markerSign" + (count === 1 ? " one" : "")}
+                    aria-hidden
+                  >
                     {count}
                   </i>
                   <span>
@@ -218,9 +223,11 @@ const inputs = { time: "countTime", note: "countNote" };
 export function CountForm({
   initial,
   onSaved,
+  onCancel,
 }: {
   initial: CountDraft;
   onSaved: (id: string) => void;
+  onCancel: () => void;
 }) {
   const data = useEditor((s) => s.data),
     total = useEditor(end);
@@ -264,6 +271,7 @@ export function CountForm({
   return (
     <form
       id="countForm"
+      className="sheetForm"
       ref={form}
       aria-labelledby="countHeading"
       noValidate
@@ -272,62 +280,77 @@ export function CountForm({
         save();
       }}
     >
-      <div>
-        <CountChoice
-          legend={tr("Count")}
-          name="count"
-          value={draft.count}
-          onChange={(count) => update({ ...draft, count, picked: true })}
-        />
-        {!draft.picked && (
+      <SheetBar
+        id="countHeading"
+        title={draft.id ? tr("Edit count") : tr("New count")}
+        out={
+          <Leave id="countBack" onClick={onCancel}>
+            {tr("Cancel")}
+          </Leave>
+        }
+      >
+        <MainAction
+          id="saveCount"
+          full={draft.id ? tr("Save changes") : tr("Add count")}
+        >
+          {draft.id ? tr("Save") : tr("Add")}
+        </MainAction>
+      </SheetBar>
+      <div className="sheetBody">
+        <div className="part">
+          <CountChoice
+            legend={tr("Count")}
+            name="count"
+            value={draft.count}
+            onChange={(count) => update({ ...draft, count, picked: true })}
+          />
+          {!draft.picked && (
+            <p className="hint">
+              {data.counts?.some(({ time }) => time < draft.time.value)
+                ? tr("Suggested to follow the count before it.")
+                : tr("Suggested, since no count comes before it.")}
+            </p>
+          )}
+        </div>
+        <div className="part">
+          <div className="rows">
+            <SongTimeField
+              id={inputs.time}
+              label={tr("Time")}
+              value={draft.time}
+              problem={problem?.field === "time" ? problem.text : undefined}
+              onChange={(time) => update(retime(draft, time, data))}
+            />
+          </div>
           <p className="hint">
-            {data.counts?.some(({ time }) => time < draft.time.value)
-              ? tr("Suggested to follow the count before it.")
-              : tr("Suggested, since no count comes before it.")}
+            {tr("Type seconds like 83.4, or minutes and seconds like 1:23.4.")}
+          </p>
+        </div>
+        <div className="rows field text">
+          <label htmlFor={inputs.note}>{tr("Note (optional)")}</label>
+          <input
+            id={inputs.note}
+            maxLength={120}
+            autoComplete="off"
+            enterKeyHint="done"
+            value={draft.note}
+            {...(noteProblem && {
+              "aria-invalid": true,
+              "aria-describedby": "countNoteProblem",
+            })}
+            onChange={(e) => update({ ...draft, note: e.target.value })}
+          />
+          {noteProblem && (
+            <p className="problem" id="countNoteProblem" role="alert">
+              {noteProblem}
+            </p>
+          )}
+        </div>
+        {refusal && (
+          <p className="problem" role="alert">
+            {refusal}
           </p>
         )}
-      </div>
-      <div>
-        <SongTimeField
-          id={inputs.time}
-          label={tr("Time")}
-          value={draft.time}
-          problem={problem?.field === "time" ? problem.text : undefined}
-          onChange={(time) => update(retime(draft, time, data))}
-        />
-        <p className="hint">
-          {tr("Type seconds like 83.4, or minutes and seconds like 1:23.4.")}
-        </p>
-      </div>
-      <div>
-        <label htmlFor={inputs.note}>{tr("Note (optional)")}</label>
-        <input
-          id={inputs.note}
-          maxLength={120}
-          autoComplete="off"
-          enterKeyHint="done"
-          value={draft.note}
-          {...(noteProblem && {
-            "aria-invalid": true,
-            "aria-describedby": "countNoteProblem",
-          })}
-          onChange={(e) => update({ ...draft, note: e.target.value })}
-        />
-        {noteProblem && (
-          <p className="markerError" id="countNoteProblem" role="alert">
-            {noteProblem}
-          </p>
-        )}
-      </div>
-      {refusal && (
-        <p className="markerError" role="alert">
-          {refusal}
-        </p>
-      )}
-      <div className="markerActions">
-        <button id="saveCount" className="primary">
-          {draft.id ? tr("Save changes") : tr("Add count")}
-        </button>
       </div>
     </form>
   );
@@ -418,34 +441,6 @@ function CountDialog() {
         document.getElementById("songMarks")?.focus();
       }}
     >
-      <div className="heading">
-        {(draft || taps) && (
-          <Button
-            id="countBack"
-            title={tr("Back to the list")}
-            aria-label={tr("Back to the list")}
-            symbol="chevron-left"
-            onClick={cancel}
-          />
-        )}
-        <span id="countHeading">
-          {taps
-            ? tr("Tap along")
-            : !draft
-              ? tr("Counts")
-              : draft.id
-                ? tr("Edit count")
-                : tr("New count")}
-        </span>
-        <div className="space" />
-        <Button
-          id="closeCounts"
-          title={tr("Close")}
-          aria-label={tr("Close")}
-          symbol="x"
-          onClick={close}
-        />
-      </div>
       {taps ? (
         <CountTapper
           taps={taps}
@@ -468,37 +463,48 @@ function CountDialog() {
               taps.length ? { text: tr("Taps discarded.") } : null,
             );
           }}
+          onCancel={cancel}
         />
       ) : draft ? (
         <CountForm
           initial={draft}
           onSaved={(id) => back("count-" + id, { text: tr("Saved.") })}
+          onCancel={cancel}
         />
       ) : (
-        <CountList
-          onNew={() => {
-            notify(null);
-            edit(newCountDraft());
-          }}
-          onTap={() => {
-            const { loop, rangeLoop } = get();
-            unloop(loop || rangeLoop);
-            set({ loop: false, rangeLoop: false });
-            notify(null);
-            collect([]);
-          }}
-          onEdit={(marker) => {
-            notify(null);
-            edit(editDraft(marker));
-          }}
-          onDelete={(marker) => {
-            deleteCount(marker.id);
-            back("undoCount", { text: tr("Count deleted."), undo: true });
-          }}
-          onDone={close}
-        />
+        <>
+          <SheetBar id="countHeading" title={tr("Counts")}>
+            <MainAction id="closeCounts" type="button" onClick={close}>
+              {tr("Done")}
+            </MainAction>
+          </SheetBar>
+          <div className="sheetBody">
+            <CountList
+              onNew={() => {
+                notify(null);
+                edit(newCountDraft());
+              }}
+              onTap={() => {
+                const { loop, rangeLoop } = get();
+                unloop(loop || rangeLoop);
+                set({ loop: false, rangeLoop: false });
+                notify(null);
+                collect([]);
+              }}
+              onEdit={(marker) => {
+                notify(null);
+                edit(editDraft(marker));
+              }}
+              onDelete={(marker) => {
+                deleteCount(marker.id);
+                back("undoCount", { text: tr("Count deleted."), undo: true });
+              }}
+              onDone={close}
+            />
+          </div>
+        </>
       )}
-      <div className="markerNotice">
+      <div className="sheetNote">
         <p role="status">{notice?.text}</p>
         {notice?.undo && (
           <Button

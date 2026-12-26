@@ -99,7 +99,7 @@ test("an open crew lists its dancers in order", () => {
   const closed = entry({ mode: null });
   expect(closed).toContain('aria-expanded="false"');
   expect(closed).toContain("8 dancers");
-  expect(closed).not.toContain("crewCast");
+  expect(closed).not.toContain("Dancers in Friday");
   const html = entry();
   expect(html).toContain('aria-expanded="true"');
   expect(html.match(/\d\. \w+/g)).toEqual(dancers.map((d, i) => `${i + 1}. ${d.name}`));

@@ -5,8 +5,10 @@ import { directions, sample, type Point } from "../src/model";
 import { useEditor } from "../src/editor";
 import { pathPoint } from "../src/paths";
 import {
+  cuedDancers,
   dancerPlace,
   mirrorFacing,
+  pathAhead,
   RehearsalStage,
   RehearsalView,
 } from "../src/RehearsalStage";
@@ -193,4 +195,68 @@ test("the background sits below the dancers and out of the way", () => {
   expect(render({ data, mirrored: true })).toMatch(
     /class="rehearsalFloor mirrored"[^>]*><div class="rehearsalBackdrop"/,
   );
+});
+
+const numbers = (d: string) => d.match(/-?[\d.]+/g)!.map(Number);
+test("the way ahead is the rest of the same curve, drawn from its end", () => {
+  const from: Point = [10, 20],
+    to: Point = [90, 60];
+  for (const control of [null, [30, 95], [[20, 90], [80, 0]]] as const)
+    for (const t of [0.2, 0.7]) {
+      const [x, y, ...rest] = numbers(pathAhead(from, to, control as never, t));
+      expect([x, y]).toEqual(to);
+      const end = rest.splice(-2) as Point,
+        bend = rest.length > 2 ? [rest.slice(0, 2), rest.slice(2)] : rest,
+        here = pathPoint(from, to, control as never, t);
+      expect(end[0]).toBeCloseTo(here[0]);
+      expect(end[1]).toBeCloseTo(here[1]);
+      // Halfway along the drawn part is halfway between t and the end.
+      const drawn = pathPoint(to, end, (rest.length ? bend : null) as never, 0.5),
+        real = pathPoint(from, to, control as never, (1 + t) / 2);
+      expect(drawn[0]).toBeCloseTo(real[0]);
+      expect(drawn[1]).toBeCloseTo(real[1]);
+    }
+});
+
+test("only dancers on their way get a line and a goal", () => {
+  const { data, from, to } = routine();
+  to.points[4] = [...from.points[4]];
+  from.timings = from.points.map((_, i) => (i === 5 ? [0.5, 1] : null));
+  const routes = (props: Partial<Props>) => {
+    const html = render({ data, ...props });
+    return [count(html, /<path/g), count(html, /<i class="[^"]*" style="[^"]*left/g) || count(html, /<i style="[^"]*left/g)];
+  };
+  expect(routes({ progress: 0 })).toEqual([0, 0]);
+  expect(routes({ progress: 1 })).toEqual([0, 0]);
+  // Of eight, 2 waits backstage, 4 stands still and 5 leaves later. 1 goes to
+  // the wing, which has no room for a goal.
+  expect(routes({ progress: 0.3 })).toEqual([5, 4]);
+  expect(routes({ progress: 0.7 })).toEqual([6, 5]);
+  const [x, y] = to.points[3];
+  expect(render({ data, progress: 0.3 })).toContain(`left:${x}%;top:${y}%"></i>`);
+  expect(render({ data, progress: 0.3, mirrored: true })).toContain(
+    `left:${100 - x}%;top:${y}%"></i>`,
+  );
+  // The last formation leads nowhere.
+  expect(routes({ index: data.forms.length - 1, progress: 0.5 })).toEqual([0, 0]);
+});
+
+test("a ring marks those a current cue is for, unless it is for all", () => {
+  const data = sample(),
+    cue = (id: string, target: "all" | { dancer: number } | { group: string }) => ({
+      id, text: id, start: 2, end: 6, target,
+    });
+  data.groups = [{ id: "g", name: "Row", members: [5, 1] }];
+  data.cues = [cue("a", "all"), cue("b", { dancer: 3 }), cue("c", { group: "g" })];
+  expect(cuedDancers(data, 1)).toEqual([]);
+  expect(cuedDancers(data, 2)).toEqual([1, 3, 5]);
+  expect(cuedDancers(data, 6)).toEqual([]);
+  // Someone followed only sees their own cues.
+  expect(cuedDancers(data, 2, 5)).toEqual([1, 5]);
+  expect(cuedDancers(data, 2, 0)).toEqual([]);
+  data.cues = [cue("a", "all")];
+  expect(cuedDancers(data, 2)).toEqual([]);
+  const html = render({ data, cued: [1, 3] });
+  expect(count(html, /<button[^>]* cued"/g)).toBe(2);
+  expect(tag(html, 3)).toContain("cued");
 });

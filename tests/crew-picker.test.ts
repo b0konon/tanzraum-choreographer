@@ -67,21 +67,22 @@ test("saved crews are offered beside numbered dancers", () => {
   expect(html).toContain('<option value="3">Juniors · 3 dancers</option>');
   expect(html).toContain('<option value="7">Solo · 1 dancer</option>');
   expect(count(html)).not.toContain("disabled");
-  expect(html).not.toContain("crewPreview");
+  expect(html).not.toContain("The project gets its own copy");
 });
 
 test("choosing a crew previews names and colors and turns the count off", () => {
   const html = render([juniors, solo], juniors);
   expect(html).toContain('<option value="3" selected="">');
   expect(html).toContain('aria-label="Juniors, 3 dancers"');
+  expect(html).toContain("The project gets its own copy");
   expect(
-    [...html.matchAll(/<li><i style="background:(#\w+)"[^>]*><\/i><span>(\w+)/g)].map(
+    [...html.matchAll(/<li><i class="avatar" style="background-color:(#\w+)[^>]*>\w+<\/i><span>(\w+)/g)].map(
       ([, color, name]) => ({ name, color }),
     ),
   ).toEqual(juniors.dancers);
   // An out of range count in a hidden field would block the form unseen.
   expect(count(html)).toContain("disabled");
-  expect(html).toContain('<label hidden="">');
+  expect(html).toContain('<label class="field" hidden="">');
 });
 
 test.each([

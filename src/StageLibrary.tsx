@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { edit, get, useEditor } from "./editor";
 import { stageSettings } from "./formations";
 import type { Routine, Stage } from "./model";
-import { Button, Mini } from "./shared";
+import { Button, Icon, Mini } from "./shared";
 import { stageLimits, stageSize } from "./StageFields";
 import {
   copyStage,
@@ -17,7 +17,6 @@ import {
   updateStage,
   type SavedStage,
 } from "./stages";
-import "./stages.css";
 
 type Mode = "preview" | "rename" | "update" | "delete";
 type Failure = { at: "new" | number; text: string };
@@ -40,7 +39,7 @@ export function applyStage(saved: SavedStage) {
 
 function Problem({ id, text }: { id?: string; text?: string | null }) {
   return text ? (
-    <p className="stageProblem" id={id} role="alert">
+    <p className="problem" id={id} role="alert">
       {text}
     </p>
   ) : null;
@@ -64,7 +63,7 @@ function NameField({
   onEnter: () => void;
 }) {
   return (
-    <div className="stageName">
+    <div className="field text">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -138,11 +137,10 @@ export function StageEntry({
   }
   const cancel = () => onMode("preview", `${key}-${mode}`);
   return (
-    <li>
+    <li className="entry">
       <Button
         id={key}
         className="stageToggle"
-        symbol={mode ? "chevron-down" : "chevron-right"}
         aria-expanded={!!mode}
         aria-controls={mode ? key + "-details" : undefined}
         onClick={() => onMode(mode ? null : "preview")}
@@ -153,11 +151,12 @@ export function StageEntry({
             {stageSize(saved.stage)} · {stageLimits(saved.stage)}
           </em>
         </span>
+        <Icon name={mode ? "chevron-down" : "chevron-right"} />
       </Button>
       {mode && (
         <div
           id={key + "-details"}
-          className="stageDetails"
+          className="details"
           onKeyDown={(e) => {
             // Step back first. The next Escape closes the dialog.
             if (e.key !== "Escape" || mode === "preview") return;
@@ -169,7 +168,7 @@ export function StageEntry({
         >
           {mode === "preview" && (
             <>
-              <div className="stagePreview">
+              <div className="entryPreview">
                 <Mini
                   data={{ ...data, stage: saved.stage }}
                   points={form.points}
@@ -195,7 +194,7 @@ export function StageEntry({
               >
                 {tr("Apply to this project")}
               </Button>
-              <div className="stageActions">
+              <div className="actions">
                 <Button
                   id={key + "-rename"}
                   symbol="pencil"
@@ -253,7 +252,7 @@ export function StageEntry({
                 }}
                 onEnter={rename}
               />
-              <div className="stageActions">
+              <div className="actions">
                 <Button onClick={cancel}>{tr("Cancel")}</Button>
                 <Button className="primary" onClick={rename}>
                   {tr("Save name")}
@@ -264,7 +263,7 @@ export function StageEntry({
           {(mode === "update" || mode === "delete") && (
             <div
               role="group"
-              className="stageConfirm"
+              className="confirm"
               aria-labelledby={key + "-question"}
               aria-describedby={key + "-effect"}
             >
@@ -289,7 +288,7 @@ export function StageEntry({
                 </p>
               </div>
               <Problem text={failure} />
-              <div className="stageActions">
+              <div className="actions">
                 <Button id={key + "-cancel"} onClick={cancel}>
                   {tr("Cancel")}
                 </Button>
@@ -393,11 +392,11 @@ export function StageLibrary({ settings }: { settings: Stage }) {
   }
   const failedStage = stages?.find(({ id }) => id === failure?.at);
   return (
-    <div className="stages" role="group" aria-labelledby="stagesHeading">
+    <div className="part" role="group" aria-labelledby="stagesHeading">
       <h3 id="stagesHeading" tabIndex={-1}>
         {tr("Saved stages")}
       </h3>
-      <div className="stageSave">
+      <div className="rows saveAs">
         <NameField
           id="stageName"
           label={tr("Save the settings above as")}
@@ -411,7 +410,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
         />
         <Button
           id="saveStage"
-          symbol="plus"
+          className="soft"
           disabled={!!invalid}
           aria-describedby="stageScope"
           onClick={save}
@@ -425,7 +424,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
             "Keeps the size, max speed and min gap on this device for any project. Saving here doesn't change this one.",
           )}
       </p>
-      <p className="stageNotice" role="status">
+      <p className="notice" role="status">
         {notice}
       </p>
       {/* The stage this was about is gone, so its own place is too. */}
@@ -433,11 +432,15 @@ export function StageLibrary({ settings }: { settings: Stage }) {
         <Problem text={failure.text} />
       )}
       {unread && (
-        <div className="stageUnread">
+        <div className="offer">
           <Problem
             text={tr("Could not read the saved stages on this device.")}
           />
-          <Button symbol="rotate-ccw" onClick={() => void refresh()}>
+          <Button
+            className="soft"
+            symbol="rotate-ccw"
+            onClick={() => void refresh()}
+          >
             {tr("Try again")}
           </Button>
         </div>
@@ -445,7 +448,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
       {!stages ? (
         !unread && <p className="hint">{tr("Loading saved stages…")}</p>
       ) : stages.length ? (
-        <ul className="stageList" aria-label={tr("Saved stages")}>
+        <ul className="rows" aria-label={tr("Saved stages")}>
           {stages.map((saved) => (
             <StageEntry
               key={saved.id}
@@ -493,7 +496,7 @@ export function StageLibrary({ settings }: { settings: Stage }) {
         </ul>
       ) : (
         !unread && (
-          <p className="stageEmpty">
+          <p className="nothing rows">
             {tr(
               "No stages saved yet. Name the settings above to reuse them in any project.",
             )}

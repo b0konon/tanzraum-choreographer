@@ -236,15 +236,16 @@ export interface Row {
   music: string;
 }
 export type Loaded = Row & { track: File | null };
+/** White initials stand out on each, and none looks like the berry controls. */
 export const colors = [
-  "#875beb",
-  "#f16b94",
-  "#159e99",
-  "#f19840",
-  "#5685ee",
-  "#db589f",
-  "#538d68",
-  "#ce6155",
+  "#2b5fd0",
+  "#b4530c",
+  "#0b7a75",
+  "#6f48d8",
+  "#2f7a45",
+  "#8a5a2b",
+  "#4d6178",
+  "#c03a2b",
 ];
 export const line = (n: number, y: number): Point[] =>
   Array.from({ length: n }, (_, i) => [

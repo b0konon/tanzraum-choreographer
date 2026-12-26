@@ -3,12 +3,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { fineClock } from "../src/editor";
 import { sample } from "../src/model";
-import { cueClock, gripPlaces, gripWidth, Handles } from "../src/BoundaryHandles";
-import { fitView, timeAt } from "../src/timeline";
+import {
+  barStep,
+  cueClock,
+  gripPlaces,
+  gripWidth,
+  Handles,
+} from "../src/BoundaryHandles";
+import { arrange, Blocks } from "../src/FormationBlocks";
+import { brief, fitView, openingView, timeAt } from "../src/timeline";
 import {
   besideView,
-  Blocks,
-  BoundaryModes,
   nudged,
   pinchView,
   Playhead,
@@ -16,11 +21,15 @@ import {
   revealView,
   Ruler,
   snapWithin,
+  TimingMenu,
+  type Timeline,
   ZoomControls,
 } from "../src/TimelineView";
 
-const { forms } = sample(); // Six formations of 8 seconds.
+const data = sample(),
+  { forms } = data; // Six formations of 8 seconds.
 const none = () => {};
+const blocksOf = { data, forms, width: 960, height: 86 };
 
 test("times keep their fraction without rounding up", () => {
   expect(fineClock(59.99)).toBe("00:59.9");
@@ -28,6 +37,10 @@ test("times keep their fraction without rounding up", () => {
   expect(fineClock(0.1 + 0.2)).toBe("00:00.3");
   expect(fineClock(61.25, 2)).toBe("01:01.25");
   expect(fineClock(12, 0)).toBe("00:12");
+  // Only the first minutes lose a digit.
+  expect(brief("00:12.3")).toBe("0:12.3");
+  expect(brief("10:12")).toBe("10:12");
+  expect(brief("60:00")).toBe("60:00");
 });
 
 test("a pinch keeps its time under the moving fingers", () => {
@@ -63,7 +76,7 @@ test("arrow keys land on tenths of a second", () => {
 test("formations, ruler and playhead share one time scale", () => {
   const view = { start: 4, span: 16 };
   const blocks = renderToStaticMarkup(
-    createElement(Blocks, { forms, index: 1, view }),
+    createElement(Blocks, { ...blocksOf, index: 1, view }),
   );
   // Only the visible part of three formations is drawn.
   expect(blocks.match(/left:[\d.]+%;width:[\d.]+%/g)).toEqual([
@@ -72,17 +85,17 @@ test("formations, ruler and playhead share one time scale", () => {
     "left:75%;width:25%",
   ]);
   expect(blocks).toContain('class="cutLeft"');
-  expect(blocks).toContain('class="current"');
+  expect(blocks).toContain('class="held"');
   expect(blocks).toContain('class="cutRight"');
   const ruler = renderToStaticMarkup(createElement(Ruler, { view, width: 640 }));
-  expect(ruler).toContain('style="left:25%">00:08<');
+  expect(ruler).toContain('style="left:25%">0:08<');
   const playhead = (time: number) =>
     renderToStaticMarkup(
       createElement(Playhead, { time, view, total: 48, name: "Two Rows" }),
     );
   expect(playhead(8)).toContain('id="needle" style="left:25%"');
   expect(playhead(8.25)).toContain(
-    'aria-valuetext="00:08.2 of 00:48, Two Rows"',
+    'aria-valuetext="0:08.2 of 0:48, Two Rows"',
   );
   expect(playhead(30)).not.toContain("needle");
 });
@@ -92,8 +105,8 @@ test("a close ruler labels fractions and a hidden one stays empty", () => {
     renderToStaticMarkup(
       createElement(Ruler, { view: { start: 12.3, span: 1 }, width }),
     );
-  expect(ruler(400)).toContain(">00:12.4<");
-  expect(ruler(400)).toContain(">00:13.0<");
+  expect(ruler(400)).toContain(">0:12.4<");
+  expect(ruler(400)).toContain(">0:13.0<");
   expect(ruler(0)).not.toContain("<span");
 });
 
@@ -105,67 +118,131 @@ test("zoom buttons mark their limits without losing focus", () => {
           view: { start: 0, span },
           total: 48,
           zoom: none,
-          fit: none,
         }),
       ).matchAll(/aria-disabled="(\w+)"/g),
     ].map((m) => m[1]);
-  expect(disabled(48)).toEqual(["true", "true", "false"]);
-  expect(disabled(12)).toEqual(["false", "false", "false"]);
-  expect(disabled(1)).toEqual(["false", "false", "true"]);
+  expect(disabled(48)).toEqual(["true", "false"]);
+  expect(disabled(12)).toEqual(["false", "false"]);
+  expect(disabled(1)).toEqual(["false", "true"]);
 });
 
-test("blocks hatch their travel, except where nobody travels", () => {
-  const hatches = (view: { start: number; span: number }, routine = forms) =>
+test("blocks lighten their travel, except where nobody travels", () => {
+  const moves = (view: { start: number; span: number }, routine = forms) =>
     [
       ...renderToStaticMarkup(
-        createElement(Blocks, { forms: routine, index: 0, view }),
-      ).matchAll(/class="travel" style="left:([\d.]+)%/g),
+        createElement(Blocks, {
+          ...blocksOf,
+          forms: routine,
+          index: 0,
+          view,
+        }),
+      ).matchAll(/class="travel(?: whole)?" style="left:([\d.]+)%/g),
     ].map((m) => Math.round(Number(m[1]) * 1000) / 1000);
   // Three of eight seconds. The last formation never leaves.
-  expect(hatches(fitView(48))).toEqual(Array(5).fill(62.5));
+  expect(moves(fitView(48))).toEqual(Array(5).fill(62.5));
   // A block cut off by the view keeps its travel in place.
-  expect(hatches({ start: 6, span: 2 })).toEqual([0]);
-  expect(hatches({ start: 0, span: 4 })).toEqual([]);
+  expect(moves({ start: 6, span: 2 })).toEqual([0]);
+  expect(moves({ start: 0, span: 4 })).toEqual([]);
   const still = forms.map((f) => ({ ...f, travel: 0 }));
-  expect(hatches(fitView(48), still)).toEqual([]);
+  expect(moves(fitView(48), still)).toEqual([]);
 });
 
-test("the two handles never overlap or leave the timeline", () => {
-  const width = 360;
-  for (const ends of [0, 5, 60, 180, 355, 360])
-    for (const travel of [0, 5, 60, 180, 355, 360].filter((x) => x <= ends)) {
-      const at = gripPlaces(width, ends, travel);
-      expect(at.travel).toBeGreaterThanOrEqual(0);
-      expect(at.end - at.travel!).toBeGreaterThanOrEqual(gripWidth);
-      expect(at.end).toBeLessThanOrEqual(width - gripWidth);
-    }
-  // With room, both sit against their own line.
-  expect(gripPlaces(width, 200, 200)).toEqual({ travel: 144, end: 200 });
-  // A boundary out of view doesn't push the other handle away.
-  expect(gripPlaces(width, 900, 350).travel).toBe(294);
-  expect(gripPlaces(width, 360)).toEqual({ end: 304 });
-});
-
-test("handles leave room for the buttons that move them", () => {
+test("the two handles never cover each other or leave the panel", () => {
   // Down to the narrowest phones, wherever the two lines are.
-  for (const width of [292, 360, 960])
-    for (let ends = -40; ends <= width + 40; ends += 20)
-      for (let travel = ends - 200; travel <= ends; travel += 20) {
-        const at = gripPlaces(width, ends, travel, 44, 44);
-        for (const left of [at.travel!, at.end]) {
-          expect(left).toBeGreaterThanOrEqual(44);
-          expect(left + gripWidth).toBeLessThanOrEqual(width - 44);
+  for (const width of [220, 360, 960])
+    for (let ends = 0; ends <= width; ends += 10)
+      for (const apart of [0, 3, 15, 16, 30, 44, 60, 150]) {
+        const travel = Math.max(0, ends - apart);
+        const { end, travel: start } = gripPlaces(width, ends, travel);
+        // Each keeps its full size, with its own bar on it.
+        expect(end.left - start!.left).toBeGreaterThanOrEqual(gripWidth);
+        for (const { bar, left } of [start!, end]) {
+          expect(bar - left).toBeGreaterThanOrEqual(barStep / 2 - 1e-9);
+          expect(left + gripWidth - bar).toBeGreaterThanOrEqual(
+            barStep / 2 - 1e-9,
+          );
         }
+        expect(end.bar - start!.bar).toBeGreaterThanOrEqual(barStep);
+        expect(end.left + gripWidth).toBeLessThanOrEqual(width + 38);
+        expect(start!.left).toBeGreaterThanOrEqual(-38);
       }
-  const picks = (index: number) =>
-    [
-      ...renderToStaticMarkup(
-        createElement(Handles, { forms, index, view: fitView(48), width: 960 }),
-      ).matchAll(/data-pick="(\d)" title="([^"]+)"/g),
-    ].map((m) => [m[1], m[2]]);
-  expect(picks(0)).toEqual([["1", "Show handles for Two Rows"]]);
-  expect(picks(1).map((p) => p[0])).toEqual(["0", "2"]);
-  expect(picks(5).map((p) => p[0])).toEqual(["4"]);
+});
+
+test("handles sit on their own line where there is room", () => {
+  expect(gripPlaces(360, 200, 100)).toEqual({
+    travel: { bar: 100, left: 78 },
+    end: { bar: 200, left: 178 },
+  });
+  // Closer than their size, they part halfway and reach outwards.
+  expect(gripPlaces(360, 200, 180)).toEqual({
+    travel: { bar: 180, left: 146 },
+    end: { bar: 200, left: 190 },
+  });
+  // Without any travel, both bars make room.
+  expect(gripPlaces(360, 200, 200)).toEqual({
+    travel: { bar: 192, left: 156 },
+    end: { bar: 208, left: 200 },
+  });
+  // A boundary out of view doesn't push the other handle away.
+  expect(gripPlaces(360, 900, 350).travel!.bar).toBe(350);
+  expect(gripPlaces(360, 200)).toEqual({ end: { bar: 200, left: 178 } });
+});
+
+test("a long song opens on its beginning, a short one as a whole", () => {
+  expect(openingView(40, 8, 900)).toEqual(fitView(40));
+  const long = openingView(180, 8, 900);
+  expect(long.start).toBe(0);
+  // A typical formation has room for its picture and name.
+  expect((900 * 8) / long.span).toBeGreaterThanOrEqual(130);
+  // Hiding just the last bit isn't worth it, and neither is a guess.
+  expect(openingView(60, 8, 900)).toEqual(fitView(60));
+  expect(openingView(180, 8, 0)).toEqual(fitView(180));
+});
+
+test("a narrow block loses its name first, then its picture", () => {
+  const roomy = arrange(130, 80);
+  expect(roomy.name).toBeGreaterThan(0);
+  expect(roomy.picture).toBe(66);
+  expect(roomy.arrow).toBe(true);
+  const narrow = arrange(44, 44);
+  expect(narrow.name).toBe(0);
+  expect(narrow.picture).toBeGreaterThanOrEqual(20);
+  expect(arrange(24, 24)).toMatchObject({ name: 0, picture: 0 });
+  // Handles never stand on the picture or the name.
+  for (const [width, hold] of [
+    [130, 80],
+    [130, 20],
+    [90, 45],
+    [60, 60],
+  ]) {
+    const { from, picture, name } = arrange(width, hold, true),
+      stop = from < hold ? hold : width;
+    expect(from + Math.max(picture, name)).toBeLessThanOrEqual(stop - 7);
+  }
+});
+
+test("blocks are buttons with a name, and one of them is current", () => {
+  const html = renderToStaticMarkup(
+      createElement(Blocks, {
+        ...blocksOf,
+        index: 1,
+        held: 0,
+        view: { start: 0, span: 24 },
+      }),
+    ),
+    buttons = html.match(/<button[^>]*>/g)!;
+  // Those out of view are still there for a screen reader.
+  expect(buttons).toHaveLength(6);
+  expect(html.match(/class="away"/g)).toHaveLength(3);
+  expect(buttons[1]).toContain('aria-label="2. Two Rows, 0:08"');
+  expect(buttons.filter((b) => b.includes("aria-current"))).toEqual([
+    buttons[1],
+  ]);
+  expect(buttons.filter((b) => b.includes('tabindex="0"'))).toEqual([
+    buttons[1],
+  ]);
+  // The handles can be on another one.
+  expect(buttons[0]).toContain('class="held"');
 });
 
 test("a chosen formation's end comes into view beside the playhead", () => {
@@ -178,10 +255,10 @@ test("a chosen formation's end comes into view beside the playhead", () => {
 });
 
 test("cues between tenths show their hundredths", () => {
-  expect(cueClock(8)).toBe("00:08.0");
-  expect(cueClock(0.1 + 0.2)).toBe("00:00.3");
-  expect(cueClock(10.37)).toBe("00:10.37");
-  expect(cueClock(59.999)).toBe("01:00.0");
+  expect(cueClock(8)).toBe("0:08.0");
+  expect(cueClock(0.1 + 0.2)).toBe("0:00.3");
+  expect(cueClock(10.37)).toBe("0:10.37");
+  expect(cueClock(59.999)).toBe("1:00.0");
   const snapped = [{ ...forms[0], duration: 10.375 }, ...forms.slice(1)];
   const html = renderToStaticMarkup(
     createElement(Handles, {
@@ -193,8 +270,8 @@ test("cues between tenths show their hundredths", () => {
       snapped: true,
     }),
   );
-  expect(html).toContain("<b>Ends 00:10.38</b><span>7.38 s hold");
-  expect(html).toContain('aria-valuetext="00:10.38, 7.38 s hold');
+  expect(html).toContain("<b>Ends 0:10.38</b><span>7.38 s hold");
+  expect(html).toContain('aria-valuetext="0:10.38, 7.38 s hold');
 });
 
 test("handles name their boundary and hide outside the view", () => {
@@ -205,16 +282,16 @@ test("handles name their boundary and hide outside the view", () => {
   const first = handles(0);
   expect(first).toContain('aria-label="When travel to Two Rows starts"');
   expect(first).toContain('aria-label="When Opening V ends"');
-  expect(first).toContain('aria-valuetext="00:05.0, 5 s hold, 3 s travel"');
+  expect(first).toContain('aria-valuetext="0:05.0, 5 s hold, 3 s travel"');
   expect(first).not.toContain("edgeReadout");
   const last = handles(5);
   expect(last).not.toContain("travelStart");
-  expect(last).toContain('aria-valuetext="00:48.0, 8 s hold"');
+  expect(last).toContain('aria-valuetext="0:48.0, 8 s hold"');
   const early = { start: 0, span: 6 };
   expect(handles(0, early).match(/edgeGrip away/g)).toHaveLength(1);
   // The one being dragged stays, with its times.
   expect(handles(0, early, "end")).not.toContain("edgeGrip away");
-  expect(handles(0, early, "end")).toContain("<b>Ends 00:08.0</b>");
+  expect(handles(0, early, "end")).toContain("<b>Ends 0:08.0</b>");
 });
 
 test("holding a boundary past the edge slides a zoomed view and widens a fitted one", () => {
@@ -261,7 +338,7 @@ test("an end that keeps later cues shows both formations and stops at the next o
   const fixed = ends(handles(0, false));
   expect(fixed).toContain('aria-valuemin="3" aria-valuemax="13"');
   expect(fixed).toContain(
-    'aria-valuetext="00:08.0, 5 s hold, 3 s travel. Two Rows: 5 s hold, 3 s travel"',
+    'aria-valuetext="0:08.0, 5 s hold, 3 s travel. Two Rows: 5 s hold, 3 s travel"',
   );
   expect(fixed).toContain("<span>Two Rows: 5 s hold, 3 s travel</span>");
   const shifting = ends(handles(0, true));
@@ -278,24 +355,31 @@ test("an end that keeps later cues shows both formations and stops at the next o
 test("the timing menu shows both choices on its button", () => {
   const render = (ripple: boolean, snap: boolean) =>
     renderToStaticMarkup(
-      createElement(BoundaryModes, { modes: { ripple, snap }, toggle: none }),
+      createElement(TimingMenu, {
+        timeline: {
+          modes: { ripple, snap },
+          view: fitView(48),
+          total: 48,
+          toggle: none,
+          zoom: none,
+        } as unknown as Timeline,
+      }),
     );
-  const opener = (html: string) =>
-    html.match(/<button[^>]*id="timingOptions".*?<\/button>/s)![0];
-  const pressed = (html: string, id: string) =>
-    html
-      .match(new RegExp(`<button[^>]*id="${id}"[^>]*>`))![0]
-      .match(/aria-pressed="(\w+)"/)![1];
+  const tag = (html: string, id: string) =>
+    html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>`))![0];
   const both = render(true, true);
-  expect(opener(both)).toContain(
+  expect(tag(both, "timingOptions")).toContain(
     'aria-label="Timing options, Later formations move along, Snaps to playhead"',
   );
-  expect(opener(both)).not.toContain('class="off"');
+  expect(tag(both, "timingOptions")).not.toMatch(/class="[^"]*active/);
   const one = render(true, false);
-  expect(opener(one)).toContain("No snapping");
-  expect(opener(one).match(/class="off"/g)).toHaveLength(1);
-  expect(pressed(one, "shiftLater")).toBe("true");
-  expect(pressed(one, "snapPlayhead")).toBe("false");
-  expect(one).toContain("Move later formations along");
+  expect(tag(one, "timingOptions")).toContain("No snapping");
+  expect(tag(one, "timingOptions")).toMatch(/class="[^"]*active/);
+  expect(tag(one, "shiftLater")).toContain('role="switch" aria-checked="true"');
+  expect(tag(one, "snapPlayhead")).toContain('aria-checked="false"');
   expect(one).toContain("Handles move freely past the playhead.");
+  // The handles go to a neighbor from here. The first one has only one.
+  expect(tag(one, "handlesBefore")).toContain("disabled");
+  expect(tag(one, "handlesAfter")).toContain("Show handles for ");
+  for (const id of ["zoomOut", "zoomIn"]) expect(tag(one, id)).toBeDefined();
 });

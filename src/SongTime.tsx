@@ -1,6 +1,7 @@
 import { tr } from "./i18n";
 import { nudge } from "./Dialogs";
 import { end, fineClock, useEditor } from "./editor";
+import type { ReactNode } from "react";
 import { Button } from "./shared";
 
 /** What the field shows, and the exact time behind it. */
@@ -41,12 +42,15 @@ export function SongTimeField({
   value: { text, value },
   problem,
   onChange,
+  children,
 }: {
   id: string;
   label: string;
   value: TimeEntry;
   problem?: string;
   onChange: (value: TimeEntry) => void;
+  /** Another way to choose the time, below it. */
+  children?: ReactNode;
 }) {
   const total = useEditor(end),
     time = useEditor((s) => s.time);
@@ -55,7 +59,7 @@ export function SongTimeField({
       onChange(entry(Number(nudge(String(value), by, "0", String(total)))));
   };
   return (
-    <div>
+    <div className="field songTime">
       <label htmlFor={id}>{label}</label>
       <div className="stepper">
         <Button
@@ -89,15 +93,22 @@ export function SongTimeField({
           +
         </Button>
       </div>
-      <Button
-        className="usePlayhead"
-        aria-label={tr("Set {0} to the playhead, {1}", label, fineClock(time))}
-        onClick={() => onChange(entry(time))}
-      >
-        {tr("Use playhead")}
-      </Button>
+      <div className="ways">
+        {children}
+        <Button
+          className="soft"
+          aria-label={tr(
+            "Set {0} to the playhead, {1}",
+            label,
+            fineClock(time),
+          )}
+          onClick={() => onChange(entry(time))}
+        >
+          {tr("Use playhead")}
+        </Button>
+      </div>
       {problem && (
-        <p className="markerError" id={id + "Problem"} role="alert">
+        <p className="problem" id={id + "Problem"} role="alert">
           {problem}
         </p>
       )}

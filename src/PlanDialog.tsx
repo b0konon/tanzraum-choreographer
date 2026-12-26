@@ -28,7 +28,8 @@ import {
   type ItemDraft,
   type PlanDraft,
 } from "./plans";
-import { Button } from "./shared";
+import { Leave, MainAction, SheetBar } from "./Modal";
+import { Button, Icon } from "./shared";
 import { SongTimeField } from "./SongTime";
 import "./marker-controls.css";
 import "./plans.css";
@@ -74,19 +75,24 @@ export function PlanList({ onOpen }: { onOpen: (id: string) => void }) {
   return [[tr("Upcoming"), upcoming] as const, [tr("Past"), past] as const].map(
     ([name, plans]) =>
       !!plans.length && (
-        <div key={name}>
+        <div key={name} className="part">
           <h3 id={"plans" + name}>{name}</h3>
-          <ol className="planList" aria-labelledby={"plans" + name}>
+          <ol className="rows" aria-labelledby={"plans" + name}>
             {plans.map(({ id, date, title, items }) => (
-              <li key={id}>
-                <Button id={"plan-" + id} onClick={() => onOpen(id)}>
+              <li key={id} className="entry">
+                <Button
+                  id={"plan-" + id}
+                  className="more"
+                  onClick={() => onOpen(id)}
+                >
                   <span>
-                    <b>{title}</b>
+                    {title}
                     <em>
                       <time dateTime={date}>{dateLabel(date)}</time> ·{" "}
                       {progressLabel(items)}
                     </em>
                   </span>
+                  <Icon name="chevron-right" />
                 </Button>
               </li>
             ))}
@@ -136,10 +142,7 @@ function PlanPdf({ plan }: { plan: RehearsalPlan }) {
       >
         {state.busy ? tr("Creating PDF…") : tr("Download PDF")}
       </Button>
-      <p
-        className={"planPdfStatus" + (state.error ? " danger" : "")}
-        role="status"
-      >
+      <p className={state.error ? "problem" : "hint"} role="status">
         {state.error || (state.name && tr("Downloaded {0}", state.name))}
       </p>
     </>
@@ -164,7 +167,10 @@ export function PlanView({
   const { id, date, notes, items } = plan;
   return (
     <>
-      <div className="planBody planDetail">
+      <div className="part planDetail">
+        <h3 id="planHeading" tabIndex={-1}>
+          {plan.title}
+        </h3>
         <p className="planDate">
           <time dateTime={date}>{dateLabel(date)}</time>
           {!!items.length && (
@@ -178,9 +184,9 @@ export function PlanView({
             value={items.filter(({ done }) => done).length}
           />
         )}
-        {notes.trim() && <p className="planNotes">{notes}</p>}
+        {notes.trim() && <p className="rows planNotes">{notes}</p>}
         {items.length ? (
-          <ul className="planChecklist" aria-label={tr("Checklist")}>
+          <ul className="rows planChecklist" aria-label={tr("Checklist")}>
             {items.map((item, i) => {
               const range = itemRange(item, total),
                 note = range?.note,
@@ -192,7 +198,7 @@ export function PlanView({
                   range && looping && a === range.start && b === range.stop;
               return (
                 <li key={i} className={item.done ? "done" : ""}>
-                  <label>
+                  <label className="pick">
                     <input
                       type="checkbox"
                       checked={item.done}
@@ -203,6 +209,7 @@ export function PlanView({
                   {range && (
                     <div className="planRange">
                       <Button
+                        className="soft"
                         symbol="play"
                         title={range.jump ? tr("Go to this part") : note!}
                         aria-label={tr(
@@ -220,7 +227,7 @@ export function PlanView({
                       </Button>
                       <Button
                         symbol="repeat-2"
-                        className={active ? "active" : ""}
+                        className={"soft" + (active ? " active" : "")}
                         title={range.loop ? tr("Loop this part") : note!}
                         aria-label={tr(
                           "Loop {0} for {1}",
@@ -252,14 +259,21 @@ export function PlanView({
           </p>
         )}
       </div>
-      <div className="planActions">
-        <Button id="editPlan" symbol="pencil" onClick={onEdit}>
-          {tr("Edit")}
+      <div className="part">
+        <div className="rows">
+          <Button id="editPlan" symbol="pencil" onClick={onEdit}>
+            {tr("Edit")}
+          </Button>
+          <PlanPdf key={id} plan={plan} />
+        </div>
+        <Button
+          id="deletePlan"
+          className="rows danger"
+          symbol="trash-2"
+          onClick={onDelete}
+        >
+          {tr("Delete plan")}
         </Button>
-        <Button id="deletePlan" symbol="trash-2" onClick={onDelete}>
-          {tr("Delete")}
-        </Button>
-        <PlanPdf key={id} plan={plan} />
       </div>
     </>
   );
@@ -269,10 +283,12 @@ export function PlanForm({
   draft,
   onChange,
   onSaved,
+  onCancel,
 }: {
   draft: PlanDraft;
   onChange: (draft: PlanDraft) => void;
   onSaved: (id: string) => void;
+  onCancel: () => void;
 }) {
   const total = useEditor(end);
   const [tried, attempt] = useState(false),
@@ -343,13 +359,14 @@ export function PlanForm({
     };
   const guidance = (input: string) =>
     textOf(input) && (
-      <p className="markerError" id={input + "Problem"} role="alert">
+      <p className="problem" id={input + "Problem"} role="alert">
         {textOf(input)}
       </p>
     );
   return (
     <form
       id="planForm"
+      className="sheetForm"
       ref={form}
       tabIndex={-1}
       aria-labelledby="planHeading"
@@ -359,9 +376,30 @@ export function PlanForm({
         save();
       }}
     >
-      <div className="planBody">
-        <div className="planBasics">
-          <div>
+      <SheetBar
+        id="planHeading"
+        title={draft.id ? tr("Edit plan") : tr("New plan")}
+        out={
+          <Leave id="planBack" onClick={onCancel}>
+            {tr("Cancel")}
+          </Leave>
+        }
+      >
+        <MainAction
+          id="savePlan"
+          full={draft.id ? tr("Save changes") : tr("Save plan")}
+        >
+          {tr("Save")}
+        </MainAction>
+      </SheetBar>
+      <div className="sheetBody">
+        {refusal && (
+          <p className="problem" role="alert">
+            {refusal}
+          </p>
+        )}
+        <div className="rows">
+          <div className="field text">
             <label htmlFor="planTitle">{tr("Title")}</label>
             <input
               id="planTitle"
@@ -373,7 +411,7 @@ export function PlanForm({
             />
             {guidance("planTitle")}
           </div>
-          <div>
+          <div className="field">
             <label htmlFor="planDate">{tr("Date")}</label>
             <input
               id="planDate"
@@ -385,18 +423,18 @@ export function PlanForm({
             />
             {guidance("planDate")}
           </div>
-        </div>
-        <div>
-          <label htmlFor="planNotes">{tr("Notes")}</label>
-          <textarea
-            id="planNotes"
-            rows={3}
-            maxLength={3000}
-            value={draft.notes}
-            {...wrong("planNotes")}
-            onChange={(e) => update({ notes: e.target.value })}
-          />
-          {guidance("planNotes")}
+          <div className="field text">
+            <label htmlFor="planNotes">{tr("Notes")}</label>
+            <textarea
+              id="planNotes"
+              rows={3}
+              maxLength={3000}
+              value={draft.notes}
+              {...wrong("planNotes")}
+              onChange={(e) => update({ notes: e.target.value })}
+            />
+            {guidance("planNotes")}
+          </div>
         </div>
         <fieldset className="planItems">
           <legend>{tr("Checklist")}</legend>
@@ -406,25 +444,27 @@ export function PlanForm({
                 n = i + 1,
                 { times } = item;
               return (
-                <li key={item.key}>
-                  <input
-                    id={input}
-                    aria-label={tr("Item {0}", n)}
-                    placeholder={tr("What to work on")}
-                    maxLength={300}
-                    autoComplete="off"
-                    value={item.text}
-                    {...wrong(input)}
-                    onChange={(e) => updateItem(i, { text: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" || e.nativeEvent.isComposing)
-                        return;
-                      // Starts the next item instead of saving the plan.
-                      e.preventDefault();
-                      if (item.text.trim()) addItem(i + 1);
-                    }}
-                  />
-                  {guidance(input)}
+                <li key={item.key} className="rows">
+                  <div className="field text">
+                    <input
+                      id={input}
+                      aria-label={tr("Item {0}", n)}
+                      placeholder={tr("What to work on")}
+                      maxLength={300}
+                      autoComplete="off"
+                      value={item.text}
+                      {...wrong(input)}
+                      onChange={(e) => updateItem(i, { text: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter" || e.nativeEvent.isComposing)
+                          return;
+                        // Starts the next item instead of saving the plan.
+                        e.preventDefault();
+                        if (item.text.trim()) addItem(i + 1);
+                      }}
+                    />
+                    {guidance(input)}
+                  </div>
                   <div className="planItemTools">
                     <Button
                       symbol="timer"
@@ -464,7 +504,7 @@ export function PlanForm({
                     />
                   </div>
                   {times && (
-                    <div className="markerTimes">
+                    <>
                       {(["start", "end"] as const).map((side) => {
                         const label = side === "start" ? "Start" : "End";
                         return (
@@ -482,7 +522,7 @@ export function PlanForm({
                           />
                         );
                       })}
-                    </div>
+                    </>
                   )}
                 </li>
               );
@@ -490,6 +530,7 @@ export function PlanForm({
           </ol>
           <Button
             id="addPlanItem"
+            className="rows"
             symbol="plus"
             disabled={items.length >= maxItems}
             onClick={() => addItem()}
@@ -505,14 +546,6 @@ export function PlanForm({
           )}
         </fieldset>
       </div>
-      {refusal && (
-        <p className="markerError" role="alert">
-          {refusal}
-        </p>
-      )}
-      <button id="savePlan" className="primary">
-        {draft.id ? tr("Save changes") : tr("Save plan")}
-      </button>
     </form>
   );
 }
@@ -582,11 +615,6 @@ export function PlanDialog({
     } else if (plan) show("", "plan-" + plan.id);
     else close();
   }
-  const heading = editing
-    ? editing.draft.id
-      ? tr("Edit plan")
-      : tr("New plan")
-    : (plan?.title ?? tr("Rehearsal plans"));
   return (
     <dialog
       id="planDialog"
@@ -608,68 +636,70 @@ export function PlanDialog({
         opener.current?.focus();
       }}
     >
-      <div className="heading">
-        {(editing || plan) && (
-          <Button
-            id="planBack"
-            title={
-              editing && plan ? tr("Back to the plan") : tr("Back to the list")
-            }
-            aria-label={
-              editing && plan ? tr("Back to the plan") : tr("Back to the list")
-            }
-            symbol="chevron-left"
-            onClick={back}
-          />
-        )}
-        <h2 id="planHeading" tabIndex={-1}>
-          {heading}
-        </h2>
-        <Button
-          id="closePlans"
-          title={tr("Close")}
-          aria-label={tr("Close")}
-          symbol="x"
-          onClick={close}
-        />
-      </div>
       {editing ? (
         <PlanForm
           draft={editing.draft}
           onChange={(draft) => edit({ ...editing, draft })}
           onSaved={(id) => show(id, "planHeading", { text: tr("Saved.") })}
-        />
-      ) : plan ? (
-        <PlanView
-          plan={plan}
-          onEdit={() => begin(editPlanDraft(plan))}
-          onDelete={() => {
-            deletePlan(plan.id);
-            show("", "undoPlan", {
-              text: tr("Deleted “{0}”.", plan.title),
-              undo: true,
-            });
-          }}
-          onDone={() => {
-            resume = plan.id;
-            close();
-          }}
+          onCancel={back}
         />
       ) : (
         <>
-          <Button
-            id="newPlan"
-            symbol="plus"
-            onClick={() => begin(newPlanDraft())}
+          <SheetBar
+            id={plan ? "planBar" : "planHeading"}
+            title={plan ? tr("Rehearsal plan") : tr("Rehearsal plans")}
+            out={
+              plan && (
+                <Leave
+                  id="planBack"
+                  back
+                  title={tr("Back to the list")}
+                  aria-label={tr("Back to the list")}
+                  onClick={back}
+                >
+                  {tr("Plans")}
+                </Leave>
+              )
+            }
           >
-            {tr("New plan")}
-          </Button>
-          <div className="planBody">
-            <PlanList onOpen={(id) => show(id, "planHeading")} />
+            <MainAction id="closePlans" type="button" onClick={close}>
+              {tr("Done")}
+            </MainAction>
+          </SheetBar>
+          <div className="sheetBody">
+            {plan ? (
+              <PlanView
+                plan={plan}
+                onEdit={() => begin(editPlanDraft(plan))}
+                onDelete={() => {
+                  deletePlan(plan.id);
+                  show("", "undoPlan", {
+                    text: tr("Deleted “{0}”.", plan.title),
+                    undo: true,
+                  });
+                }}
+                onDone={() => {
+                  resume = plan.id;
+                  close();
+                }}
+              />
+            ) : (
+              <>
+                <Button
+                  id="newPlan"
+                  className="rows"
+                  symbol="plus"
+                  onClick={() => begin(newPlanDraft())}
+                >
+                  {tr("New plan")}
+                </Button>
+                <PlanList onOpen={(id) => show(id, "planHeading")} />
+              </>
+            )}
           </div>
         </>
       )}
-      <div className="markerNotice">
+      <div className="sheetNote">
         <p role="status">{notice?.text}</p>
         {notice?.undo && (
           <Button

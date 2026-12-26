@@ -143,12 +143,12 @@ export function CastSpacing({
     );
   };
   return (
-    <div className="castSpacing">
+    <div className="part">
       <fieldset>
         <legend>{tr("What should happen to the gaps?")}</legend>
-        <div className="castFill">
+        <div className="rows">
           {options.map(([value, name, hint]) => (
-            <label key={value}>
+            <label key={value} className="pick">
               <input
                 id={"castSpacing-" + value}
                 type="radio"
@@ -167,9 +167,9 @@ export function CastSpacing({
       {mode === "some" && (
         <fieldset>
           <legend>{tr("Formations with a gap")}</legend>
-          <div className="castForms">
+          <div className="rows">
             {open.map((i) => (
-              <label key={i}>
+              <label key={i} className="pick">
                 <input
                   id={"castForm" + i}
                   type="checkbox"
@@ -189,7 +189,7 @@ export function CastSpacing({
           </div>
         </fieldset>
       )}
-      <div className="castOutcome">
+      <div className="castOutcome hint">
         <p role="status">
           {mode === "some" &&
             !asked.length &&

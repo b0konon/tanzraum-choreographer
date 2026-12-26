@@ -1,10 +1,12 @@
 import { clamp } from "./editor";
+import { number } from "./i18n";
 import type { MoveTiming } from "./model";
 
 // Tenths of a second, or finer when the whole move is shorter than a second.
 export const timingStep = (travel: number) => Math.min(0.1, travel / 10);
 
-export const seconds = (value: number) => Number(value.toFixed(2)) + " s";
+export const seconds = (value: number) =>
+  number(Number(value.toFixed(2))) + " s";
 
 // Move the start (0) or finish (1) to a number of seconds into the travel time.
 // Null means the dancer uses all of it.

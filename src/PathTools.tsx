@@ -1,4 +1,4 @@
-import { tr } from "./i18n";
+import { decimal, tr } from "./i18n";
 import {
   useEffect,
   useState,
@@ -42,7 +42,7 @@ type Draft = {
 };
 type Which = 0 | 1; // A path with one handle only has the first.
 
-function route([x, y]: Point, [a, b]: Point, control?: PathControl | null) {
+export function route([x, y]: Point, [a, b]: Point, control?: PathControl | null) {
   const curve = isCubic(control)
     ? `C${control[0].join(" ")} ${control[1].join(" ")} `
     : control
@@ -86,7 +86,17 @@ export function PathLayer({
           strokeDasharray="6 4"
           vectorEffect="non-scaling-stroke"
         />
-        <circle cx={a} cy={b} r=".7" fill={color} />
+        {/* A line's round cap stays round when the stage stretches. */}
+        <line
+          x1={a}
+          y1={b}
+          x2={a}
+          y2={b}
+          stroke={color}
+          strokeWidth="11"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
         {/* The two handles sit beside the path, so tie each to its end. */}
         {chosen === i &&
           isCubic(control) &&
@@ -174,7 +184,7 @@ export function PathBar({
         {" " + tr("in") + " "}
         {seconds(time)} ·{" "}
         <span className={speed > stage.speed + 1e-8 ? "warn" : ""}>
-          {speed.toFixed(2)} m/s
+          {decimal(speed)} m/s
         </span>
       </>
     );

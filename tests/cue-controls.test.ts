@@ -51,7 +51,12 @@ const list = () =>
   );
 const form = (draft: CueDraft) =>
   renderToStaticMarkup(
-    createElement(CueForm, { draft, onChange: nothing, onSaved: nothing }),
+    createElement(CueForm, {
+      draft,
+      onChange: nothing,
+      onSaved: nothing,
+      onCancel: nothing,
+    }),
   );
 
 beforeEach(() => state(undefined, { time: 0, index: 0 }));

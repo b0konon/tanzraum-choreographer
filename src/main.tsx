@@ -1,3 +1,4 @@
+import "./sheets.css";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { language, subscribeLanguage, updateDocumentLanguage } from "./i18n";
 import { createRoot } from "react-dom/client";
@@ -7,9 +8,11 @@ import { UpdateNotice } from "./UpdateNotice";
 import { startUpdates } from "./updates";
 import { init, warnBeforeUnload } from "./editor";
 import { greet } from "./guide";
+import { followKeyboard } from "./visibleArea";
 import "./style.css";
 
 window.addEventListener("beforeunload", warnBeforeUnload);
+followKeyboard();
 function Studio() {
   const locale = useSyncExternalStore(subscribeLanguage, () => language);
   useLayoutEffect(() => updateDocumentLanguage(locale), [locale]);

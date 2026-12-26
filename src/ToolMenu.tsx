@@ -8,7 +8,7 @@ import {
 import { Button, type SymbolName } from "./shared";
 import "./tool-menu.css";
 
-/** Something a menu switches on and off. It stays open meanwhile. */
+/** Something a menu switches on and off. The menu stays open meanwhile. */
 export function ToolToggle({
   on,
   children,
@@ -19,11 +19,27 @@ export function ToolToggle({
     <Button
       {...props}
       className={("toolToggle " + className).trim()}
-      aria-pressed={on}
+      role="switch"
+      aria-checked={on}
     >
       <span>{children}</span>
       <i aria-hidden />
     </Button>
+  );
+}
+
+/** One choice out of a few, side by side. */
+export function Segments({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="choices" role="group" aria-label={label}>
+      {children}
+    </div>
   );
 }
 
@@ -57,6 +73,7 @@ export function ToolMenu({
   active,
   className = "",
   up: upwards = false,
+  stay,
   children,
 }: {
   id: string;
@@ -72,6 +89,8 @@ export function ToolMenu({
   className?: string;
   /** Opens above the button even with room below, to keep that in sight. */
   up?: boolean;
+  /** Taps on elements that match leave the menu open, except on other menus. */
+  stay?: string;
   /** Call close before opening a dialog. Focus returns to the button. */
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
@@ -83,30 +102,45 @@ export function ToolMenu({
     button.current?.focus({ preventScroll: true });
   }, []);
   // Browsers only count taps, so a drag on the timeline would leave it open.
-  const leave = useCallback((e: globalThis.PointerEvent) => {
-    const target = e.target as Node;
-    if (!menu.current?.contains(target) && !button.current?.contains(target))
+  const leave = useCallback(
+    (e: globalThis.PointerEvent) => {
+      const target = e.target as Element;
+      if (menu.current?.contains(target) || button.current?.contains(target))
+        return;
+      if (stay && target.closest(stay) && !target.closest("[popovertarget]"))
+        return;
       menu.current?.hidePopover();
-  }, []);
+    },
+    [stay],
+  );
+  /** Browsers only do this for menus that a tap elsewhere closes. */
+  function escape(e: KeyboardEvent) {
+    if (!stay || e.key !== "Escape" || !menu.current?.matches(":popover-open"))
+      return;
+    // Escape would also leave the selection or path tools.
+    e.stopPropagation();
+    close();
+  }
   function place() {
     const box = menu.current,
       opener = button.current?.getBoundingClientRect();
     if (!box || !opener) return;
     box.style.maxHeight = "";
-    const gap = 6,
+    const gap = 8,
       edge = 8,
       below = innerHeight - opener.bottom - gap - edge,
       above = opener.top - gap - edge,
       up = (upwards || below < box.offsetHeight) && above > below;
     box.style.maxHeight = Math.max(up ? above : below, 120) + "px";
-    const { width, height } = box.getBoundingClientRect();
-    box.style.top =
-      (up ? opener.top - gap - height : opener.bottom + gap) + "px";
+    const { width } = box.getBoundingClientRect();
+    // Held at the side of the button, so that it can grow while it is open.
+    box.style.top = up ? "auto" : opener.bottom + gap + "px";
+    box.style.bottom = up ? innerHeight - opener.top + gap + "px" : "auto";
     box.style.left =
       Math.max(edge, Math.min(opener.left, innerWidth - width - edge)) + "px";
     box.style.opacity = "";
   }
-  const named = title + (status === undefined ? "" : ", " + status);
+  const named = title + (status || status === 0 ? ", " + status : "");
   return (
     <>
       <Button
@@ -119,6 +153,7 @@ export function ToolMenu({
         title={named}
         aria-label={named}
         popoverTarget={id + "Menu"}
+        onKeyDown={escape}
       >
         <span>{label}</span>
         {badge !== undefined && badge !== null && <b>{badge}</b>}
@@ -127,10 +162,13 @@ export function ToolMenu({
         ref={menu}
         id={id + "Menu"}
         className="toolMenu"
-        popover="auto"
+        popover={stay ? "manual" : "auto"}
         role="group"
         aria-label={title}
-        onKeyDown={browse}
+        onKeyDown={(e) => {
+          browse(e);
+          escape(e);
+        }}
         onBeforeToggle={(e) => {
           // It would flash in the corner before it has its place.
           if (e.newState === "open") e.currentTarget.style.opacity = "0";

@@ -12,15 +12,15 @@ The production preview runs at http://127.0.0.1:4173/tanzraum-choreographer/. It
 
 ## Language / Sprache
 
-Click the project title and choose **Language → Deutsch** or **English**. On a short landscape screen, open **⋯ → Projects** first. Tanzraum starts in German when the browser language is German and otherwise in English. Your selection stays in this browser when local storage is available. The language changes immediately, including labels in newly generated exports. Names, notes and instructions already in a project keep their original wording.
+Tap the project title at the top left and choose **Deutsch** or **English** under **Language**. In full screen, open **⋯ → Projects** instead. Tanzraum starts in German when the browser language is German and otherwise in English. Your selection stays in this browser when local storage is available. The language changes immediately, including labels in newly generated exports. Names, notes and instructions already in a project keep their original wording.
 
-Tippe auf den Projekttitel und wähle unter **Sprache** die gewünschte Sprache. Auf kleinen Bildschirmen im Querformat öffnest du zuerst **⋯ → Projekte**. Tanzraum merkt sich deine Wahl in diesem Browser, sofern lokales Speichern erlaubt ist. Die Sprache gilt auch für neue Ausdrucke und Videos. Bereits gespeicherte Namen, Notizen und Anweisungen bleiben unverändert.
+Tippe oben links auf den Projekttitel und wähle unter **Sprache** die gewünschte Sprache. Im Vollbild öffnest du stattdessen **⋯ → Projekte**. Tanzraum merkt sich deine Wahl in diesem Browser, sofern lokales Speichern erlaubt ist. Die Sprache gilt auch für neue Ausdrucke und Videos. Bereits gespeicherte Namen, Notizen und Anweisungen bleiben unverändert.
 
 ## First steps
 
 The very first time Tanzraum opens, it offers three ways to begin: start a new choreography, look at the example, or open a `.tanzraum` file someone sent. The welcome doesn't come back once you choose or close it. If you already have projects, you never see it.
 
-The first project you create gets a short checklist under the header: music, names, opening positions, next formation and rehearsal. Tap a step to go to the right place. Steps tick themselves off as you work, in any order, and Undo unticks them. The arrow shows or hides the list of steps, and the X closes the checklist. Reopen it for any project with **Projects → Show getting started**. Progress is kept in this browser, not in the project file. On the shortest phones, the row with stage size, notes and warnings is hidden while the checklist is open. With a phone held sideways or the stage expanded, the checklist waits until there is room again.
+The first project you create gets a short checklist, above the stage or in the column beside it: music, names, opening positions, next formation and rehearsal. Tap a step to go to the right place. Steps tick themselves off as you work, in any order, and Undo unticks them. The arrow shows or hides the list of steps, and the X closes the checklist. Reopen it for any project with **Projects → Show getting started**. Progress is kept in this browser, not in the project file. With a phone held sideways or in full screen, the checklist waits until there is room again.
 
 The example, “Example: First Light”, is a 40 second routine for six dancers without music. It uses curved paths, individual timing, sections, counts and step cues, and it has no warnings. Its texts use the language chosen when it was added. **Projects → Add sample project** adds a new copy. An older sample you already have stays as it is.
 
@@ -40,78 +40,92 @@ For a quick online test on a trusted private Wi-Fi network, run `npm run preview
 
 ## Rehearsal walkthrough
 
-1. Play the silent example. Drag the timeline to preview a transition, or pinch it to zoom in. Tap **Loop**, then **This formation**, to repeat the selected formation.
+1. Play the silent example. Drag along the ruler to preview a transition, or pinch the timeline to zoom in. Tap **Loop**, then **Formation**, to repeat the selected formation.
 2. Drag a dancer to reposition them. Tap one to edit their name or color for the entire routine.
-3. Drag **Travel** or **End** below the timeline to change timing, or tap the pencil to type exact times or add a cue. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
-4. Use + to copy positions into a new formation. Tap **Paths & timing** (route icon) to curve the paths to the next formation and choose when each dancer moves.
-5. Tap **Import music** (**Add music** on phones) and choose a file: MP3, M4A, AAC, WAV, AIFF, FLAC, Ogg, Opus, WebM or a video. Only the sound of a video plays. Some formats depend on the browser. If a file can't be used, Tanzraum says why. MP3 and M4A are the safest choices.
-6. Tap the project title and use **Dark mode** next to the language to change the theme. Tanzraum follows the device appearance until you choose a theme.
+3. Drag the two handles in the selected formation’s block to change timing: the first sets when travel starts, the second when the formation ends. Tap the formation’s name or its pencil to type exact times or add a note. An 8 second block with 3 seconds of travel holds for 5 seconds and moves for 3. Changing the duration shifts all later formations.
+4. Use + at the end of the timeline to copy positions into a new formation. Tap **Paths** to curve the paths to the next formation and choose when each dancer moves.
+5. Tap **Import music** (the note on phones) and choose a file: MP3, M4A, AAC, WAV, AIFF, FLAC, Ogg, Opus, WebM or a video. Only the sound of a video plays. Some formats depend on the browser. If a file can't be used, Tanzraum says why. MP3 and M4A are the safest choices.
+6. Tap the project title and choose **Light** or **Dark** under **Appearance**. **Automatic** follows the device.
+
+## Around the stage
+
+The stage fills the middle of the screen. Everything else sits around it:
+
+- **Top left:** the project title opens **My projects**, with the language, the appearance and versions. The numbered list beside it opens the **formation list**. On wide screens the list stays beside the stage until you close it. On smaller ones it lies over the stage until you tap somewhere else. On phones, open it with **⋯ → Formations**.
+- **Tools:** **Select**, **Suggest**, **Dancers**, **Paths**, **Stage** and **View**. They are above the stage. On phones they are below it, or beside it when held sideways.
+- **Top right:** **Undo**, **Redo**, **Rehearse**, **⋯** with **Rehearsal plans**, and **Export**. Phones keep **Export** in **⋯**. With little room, **Rehearse**, **Full screen** and the warnings move there too.
+- **The selected formation:** its name, its note and the buttons **Duplicate**, **Split**, **Copy range** and **Delete**. They are beside the stage on wide screens and above or below it on others. While the formation list is open, the buttons are at the bottom of the list.
+- **Full screen** leaves only the stage, its tools and playback. The formation’s buttons, **Projects** and **Export** are then in **⋯**.
+- **Warnings:** the button beside the stage counts what [Check routine](#smart-formations-and-rehearsal-checks) found.
+
+Dialogs open as sheets with the way out at the top left and the main action at the top right. Both stay in view while you scroll or type. **Cancel** drops what you entered. A dialog with **Done** has already saved each change.
 
 ## Rehearse mode
 
-Tap **Rehearse** in the header to run the routine without editing it. In the expanded stage and on a phone held sideways, the button is above the stage, or in the **⋯** menu on narrow screens. Music that is already playing carries on. **Exit** pauses, keeps the playhead where it is and returns to the editor.
+Tap **Rehearse** in the header to run the routine without editing it. On the smallest phones it is in the **⋯** menu. Music that is already playing carries on. **Exit** pauses, keeps the playhead where it is and returns to the editor.
 
-The stage takes up most of the screen. Above it are the current formation, its note and a countdown to the next move. Nothing in this view changes the routine, and editing shortcuts are off.
+The stage takes up most of the screen. Above it are the current formation, its note and a countdown to the next move. While dancers move, dotted lines lead to an open circle at each dancer's next position. Nothing in this view changes the routine, and editing shortcuts are off.
 
-- **Play, seek and speed:** use the buttons, or tap and drag along the bar of formations. Hatched parts are travel. Seeking pauses playback, as in the editor. The arrows beside Play step through formations.
-- **Last marked count:** if the routine has [marked counts](#marked-counts), the latest one at or before the playhead is shown large, with its time and note. It follows seeking and loops.
-- **Repeat:** the repeat button loops the current formation. **Loops & sections** (bookmark icon) opens a row where you can set A and B at the playhead, jump to a section or bookmark, or loop a section. Add and rename sections in the editor.
-- **Follow a dancer:** choose a name in the menu or tap a dancer on stage. Tap them again or choose **Everyone** to go back.
+- **Play, seek and speed:** use the buttons, or tap and drag along the bar of formations. Lighter parts are travel. Seeking pauses playback, as in the editor. The arrows beside Play step through formations.
+- **Last marked count:** if the routine has [marked counts](#marked-counts), the latest one at or before the playhead is shown large, with dots for its place in the eight and its note. Its time shows while paused, or when no new count has come for 3 seconds. It follows seeking and loops.
+- **Step cues:** the current cue is on the coloured card, the next one on the card below it. A ring marks the dancers a cue is meant for, unless it is for everyone.
+- **Repeat:** the repeat button loops the current formation. **Loops & sections** opens a row where you can set A and B at the playhead, jump to a section or bookmark, or loop a section. Add and rename sections in the editor.
+- **Follow a dancer:** tap **Everyone** at the top and choose a name, or tap a dancer on stage. Tap them again or choose **Everyone** to go back.
 - **Mirror:** flips the stage left to right, including facings and wings. It only changes the view.
-- **Countdown** (timer icon): waits 3, 5 or 10 seconds before playing. Tap the number to cancel. Seeking or leaving the app cancels it too.
-- **Keep screen on:** asks the device not to dim or lock while you rehearse. The button turns orange with a short explanation if the browser or device doesn't allow it. Turn it off and on to try again. The browser needs a secure page for this, so it isn't available over plain HTTP on your Wi-Fi.
+- **Countdown:** waits 3, 5 or 10 seconds before playing. Tap the number to cancel. Seeking or leaving the app cancels it too.
+- **Stay awake:** asks the device not to dim or lock while you rehearse. The button turns red with a short explanation if the browser or device doesn't allow it. Turn it off and on to try again. The browser needs a secure page for this, so it isn't available over plain HTTP on your Wi-Fi.
 
 With a keyboard, Space activates the focused button or toggles playback when the page itself has focus. Left and right change formations. Escape cancels a countdown, closes the row, then exits. On the bar, the arrow keys move by 1 s, and Home and End jump to the ends.
+
+On phones, **Mirror**, **Countdown** and **Stay awake** are in the **⋯** menu, which shows an icon for each one that is on.
 
 A–B marks, repeat and speed are shared with the editor. The mirror, dancer, countdown and screen choices start fresh each time.
 
 ## Playback and the footer
 
-Below the stage are the previous, play and next buttons and the time. Around them:
+The panel at the bottom holds the timeline. Its top row has the time and the previous, play and next buttons. Around them:
 
-- **Import music** picks a song. Once one is loaded, the button shows its name and opens the music dialog. On phones it says **Add music**, or just **Music** where there's less room.
+- **Import music** picks a song. Once one is loaded, the button shows its name and opens the music dialog. On phones it is only a note.
 - **Song marks** (bookmark icon) opens a menu with [sections and bookmarks](#sections-and-bookmarks), step cues and [counts](#marked-counts), and how many of each there are.
-- **Loop** opens a row for [repeating a formation or any part of the song](#looping). The button is filled while a loop runs and shows which one: the formation's number or **A–B**.
-- **Timing** holds two choices for [changing times on the timeline](#changing-times-on-the-timeline). The icons on the button show what is on. An icon that is crossed out is off. Larger tablets also say it in words.
+- **Loop** opens a small panel for [repeating a formation or any part of the song](#looping). The button is filled while a loop runs and shows which one: the formation's number or **A–B**.
+- **Timing** holds the choices for [changing times on the timeline](#changing-times-on-the-timeline) and the zoom buttons.
 - **1×** is the playback speed. Tap it to choose between 0.5× and 1.5×.
 
-Menus close when you tap somewhere else or press Escape.
+On phones, the **⋯** in this row holds **Song marks**, the timing choices and the playback speed. Menus close when you tap somewhere else or press Escape.
 
 ## Timeline
 
-The ruler, waveform, formations and playhead always share the same scale. In each formation, the plain part is the hold and the hatched part is the travel to the next one.
+The ruler, sections, cues, counts, waveform, formations and playhead always share the same scale. In each formation’s block, the darker part with the picture is the hold and the lighter part with the arrow is the travel to the next one.
 
 - **Move the playhead:** tap anywhere on the timeline, drag along the ruler, or grab the playhead itself. With the whole routine in view, you can drag anywhere.
-- **Zoom:** pinch with two fingers. The music under your fingers stays put and the playhead doesn't move. The magnifier buttons zoom around the playhead, or the middle if it's out of view. The arrow button between them fits the whole routine. The closest view shows one second.
+- **Zoom:** pinch with two fingers. The music under your fingers stays put and the playhead doesn't move. The magnifier buttons under **Timing** zoom around the playhead, or the middle if it's out of view. The arrow at the end of the ruler fits the whole routine. The closest view shows one second.
 - **Look around while zoomed in:** drag the waveform or formations, or drag with two fingers. The thin bar below shows which part of the routine you're viewing. This doesn't pause playback.
 - **Mouse and trackpad:** scroll to look around. Hold Ctrl or Command while scrolling to zoom at the pointer. Trackpad pinches work in Chrome, Edge and Firefox.
 - **Keyboard:** Tab to the timeline or click it. The arrow keys move by 0.1 s, or 1 s with Shift. Home and End jump to the ends. Use + and - to zoom and 0 to fit.
 
 While playing, a zoomed view turns the page to follow the playhead. If you look elsewhere, it waits until the playhead comes into view or you press play again. Choosing a formation or a routine finding brings the playhead into view. Opening a project or changing its music fits the whole routine again. The zoom isn't saved.
 
-The timeline is hidden in the expanded stage and on very short screens, such as a phone held sideways. The header and formation list are hidden there too. Tap **⋯** above the stage for **Projects**, **Plans**, the formation tools, **Undo**, **Redo** and **Export**. The expanded stage also hides the row below it, so **⋯** has the stage tools and **Check routine** there as well. **Rehearse** is above the stage, or in **⋯** on narrow screens. While you select dancers or edit paths, tap **Done** first.
-
-On small phones held upright, the formation list steps aside while you select dancers or edit paths, so the stage stays large enough to work on. Selecting also hides the timeline. Both come back when you tap **Done**.
+Full screen hides the timeline. On a phone held sideways, a row of formation cards takes its place beside the stage.
 
 ### Looping
 
-Tap **Loop** to open a row above the timeline. The row stays open while you play, seek and zoom. On small phones it covers the formation cards until you close it. Tap **Loop** again to put it away. The loop carries on without it.
+Tap **Loop** to open a panel above the button. It stays open while you play, seek and zoom. Tap **Loop** again to put it away. The loop carries on without it.
 
-**This formation** (**Formation** on phones) repeats the selected formation. To repeat any other part of the routine, even across several formations, mark it with A and B:
+**Formation** repeats the selected formation. To repeat any other part of the routine, even across several formations, choose **A to B** and mark it:
 
 1. Move the playhead to where the section starts and tap **Set A**. You can also tap it while the music plays.
 2. Move on, or let it play, to where the section ends and tap **Set B**. The loop turns on right away. B has to be at least 0.1 s after A.
 
 - The buttons show both times. Tap one again to move that end to the playhead. Moving A past B clears B.
 - The timeline marks the section with A and B flags in the same scale as the music, so zoom in to check them against the waveform. A solid band means the loop is on, a dashed line means it's off. While playing, a zoomed view stays still if the whole section fits.
-- **A–B** in the row turns repeating off and on without losing the marks. The X clears them.
+- **Stop loop** and **Start loop** turn repeating off and on without losing the marks. **Clear A and B** removes them.
 - You can still move the playhead anywhere while paused. Press play inside the section to continue from there, or outside it to start at A.
 
-Only one of the two loops runs at a time. The A and B marks belong to this session: they aren't saved or exported (save them as a [section](#sections-and-bookmarks) to keep them), and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The row works in the expanded stage and on a phone held sideways, where the timeline is hidden.
+Only one of the two loops runs at a time. The A and B marks belong to this session: they aren't saved or exported (save them as a [section](#sections-and-bookmarks) to keep them), and opening a project or changing its music clears them. A mark also goes away if an edit makes the routine shorter than that. The panel also works in full screen and on a phone held sideways, where the timeline is hidden.
 
 ### Sections and bookmarks
 
-Tap **Song marks → Sections and bookmarks** below the stage to name the parts of a song. A **bookmark** marks one moment, such as a drop. A **section** has a start and an end, such as a chorus, and you can loop it. Sections may overlap. Opening the list pauses playback.
+Tap **Song marks → Sections and bookmarks** to name the parts of a song. A **bookmark** marks one moment, such as a drop. A **section** has a start and an end, such as a chorus, and you can loop it. Sections may overlap. Opening the list pauses playback.
 
 - **Add bookmark** starts with the playhead's time.
 - **Add section** takes over A and B if both are set. Otherwise it suggests the time from the playhead to the end of that formation.
@@ -134,7 +148,7 @@ Mark the counts your group dances to, from 1 to 8, each at an exact moment of th
 
 Open **Song marks → Counts** to add a count at the playhead or edit its time. Choose **Tap along** to record a sequence during playback. Tap the button or press Space or Enter on each count. Recording turns off looping. Use **Undo tap** to correct a mistake, then save the sequence as one undoable edit. Saving stops playback.
 
-**In Rehearse mode**, **Last marked count** shows the count you marked most recently before the playhead and when it was marked. It stays there until the next one you marked. If you only mark 1 and 5, you see 1 and then 5, never the counts in between. Before the first one it says **None yet**. When a loop starts again, it shows the count that applies at that point. Long notes scroll. Routines without counts look the same as before.
+**In Rehearse mode**, the large number is the count you marked most recently before the playhead. **Last marked count** and its time appear while paused, or 3 seconds after the last mark. It stays there until the next one you marked. If you only mark 1 and 5, you see 1 and then 5, never the counts in between. Before the first one it says **None yet**. When a loop starts again, it shows the count that applies at that point. Long notes scroll. Routines without counts look the same as before.
 
 **In a step cue**, choose **Use a count…** under **Start** or **End** to copy the time of a marked count. Counts are listed by formation with their time and note. The cue keeps that time in seconds, so moving or deleting the count later doesn't change the cue. To follow a moved count, edit the cue and choose it again.
 
@@ -144,32 +158,30 @@ Counts are saved with the project and included in exported project files. They h
 
 ### Changing times on the timeline
 
-The two handles below the timeline belong to the outlined formation. That's the one at the playhead until you choose another:
+The two handles are inside the outlined formation’s block. That's the one at the playhead until you choose another:
 
 - Tap a formation to move the playhead and the handles there.
-- Tap a numbered button at either end of the handles' row to give the handles to the previous or next formation and leave the playhead where it is. Its number and color match the formation's block. A zoomed view moves over if the formation's end is out of sight.
+- Under **Timing**, tap the previous or next formation’s name to give it the handles and leave the playhead where it is. A zoomed view moves over if the formation's end is out of sight.
 
-For example, to make a formation last until a beat inside the next one, pause on that beat, tap the button for the previous formation and drag its **End** to the playhead. The handles return to the formation at the playhead as soon as the playhead moves.
+For example, to make a formation last until a beat inside the next one, pause on that beat, choose the previous formation under **Timing** and drag its **End** to the playhead. The handles return to the formation at the playhead as soon as the playhead moves.
 
-- **Travel** sets when dancers start moving to the next formation. The formation's end stays put, so the hold and travel trade time. Drag it all the way to the end for no travel time. The last formation has no Travel handle.
-- **End** sets when the formation ends. Its travel time stays the same and every later formation shifts along. A formation can't get shorter than its travel time.
+- The first handle, **Travel**, sets when dancers start moving to the next formation. The formation's end stays put, so the hold and travel trade time. Drag it all the way to the end for no travel time. The last formation has no Travel handle.
+- The second, **End**, sets when the formation ends. Its travel time stays the same and every later formation shifts along. A formation can't get shorter than its travel time.
 
-Two choices under **Timing**, above the timeline, change how the handles behave. Both start on, and neither is saved with the project. The menu stays open while you switch them, and you can drag a handle right away.
+Two choices under **Timing** change how the handles behave. Both start on, and neither is saved with the project. The menu stays open while you switch them, and you can drag a handle right away.
 
-- **Move later formations along** moves every later formation along with **End**. Turn it off to keep later cues where they are, for example when they already match the music. The next formation then gets longer or shorter instead. Both formations keep their travel times, so End stops when either one has no hold left. The last formation has no neighbor, so its End always changes the routine's length.
+- **Later formations move along** moves every later formation along with **End**. Turn it off to keep later cues where they are, for example when they already match the music. The next formation then gets longer or shorter instead. Both formations keep their travel times, so End stops when either one has no hold left. The last formation has no neighbor, so its End always changes the routine's length.
 - **Snap to playhead** catches either handle when it comes close to the playhead, so you can pause on a beat and line up a cue with that exact moment. The handle fills in and the times say **Snapped to playhead**. A cue that falls between tenths shows hundredths. Zoom in for a finer reach, or turn it off to place a handle right beside the playhead. The playhead has to be in view.
 
-The blocks and times update as you drag, in steps of 0.1 s unless a handle snaps. With **Move later formations along** off, the times show both formations. Zoom in for finer control. To go further than the screen shows, hold the handle just past the edge of the timeline. This also makes the last formation longer when the whole routine is in view.
+The blocks and times update as you drag, in steps of 0.1 s unless a handle snaps. With **Later formations move along** off, the times show both formations. Zoom in for finer control. To go further than the screen shows, hold the handle just past the edge of the timeline. This also makes the last formation longer when the whole routine is in view.
 
-Each drag takes one undo step and leaves the playhead at the same time. Escape or a second finger cancels it. If the new end falls before the playhead, the handles stay with the formation you changed until you move the playhead. Dragging a handle or tapping a numbered button pauses playback. Individual dancer timings scale with the travel time.
+Each drag takes one undo step and leaves the playhead at the same time. Escape or a second finger cancels it. If the new end falls before the playhead, the handles stay with the formation you changed until you move the playhead. Dragging a handle or giving the handles to another formation pauses playback. Individual dancer timings scale with the travel time.
 
-With a keyboard, Tab from the playhead to a handle. Enter on a numbered button moves the handles and takes you to **End**. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. The End key moves Travel to the formation's end, and with **Move later formations along** off it moves End as late as possible. Keys don't snap to the playhead.
-
-On phones, tap **…** beside the formation strip for **Duplicate formation**, **Split at playhead**, **Copy & paste range** and **Delete formation**. When the strip is hidden, the stage menu also offers **Duplicate formation** and **Delete formation**.
+With a keyboard, Tab from the playhead to a handle. Choosing another formation under **Timing** takes you to its **End** handle. The arrow keys move it by 0.1 s, or 1 s with Shift. Home moves it as early as possible. The End key moves Travel to the formation's end, and with **Later formations move along** off it moves End as late as possible. Keys don't snap to the playhead.
 
 ### Delete a formation
 
-Select the formation and choose **Delete formation** below the formation list, in the **…** menu on phones, or in the **⋯** menu above the stage when the list is hidden. It's also at the bottom of the pencil dialog. With a keyboard, press Delete or Backspace on the selected formation in the list. Deleting pauses playback.
+Select the formation and tap **Delete** beside its name. In full screen, use **⋯ → Delete formation**. It's also at the bottom of the pencil dialog. With a keyboard, press Delete or Backspace on the selected formation in the timeline or the list. Deleting pauses playback.
 
 A message names the deleted formation and offers **Undo** for about 10 seconds. After that, the usual **Undo** still restores everything in one step. Music, sections, bookmarks, cues and counts keep their times in the song. A routine needs at least one formation, so you can't delete the only one left.
 
@@ -185,7 +197,7 @@ The playhead stays at the same time in the song, and the formation there is sele
 
 ### Split a formation
 
-Position the playhead during a hold and choose **Split at playhead** below the formation list, or in the **…** menu on phones. In the expanded stage or on a phone held sideways, use the **⋯** or pencil menu. Save any pending dialog edits first. Splitting pauses playback. If you changed the fields, confirm that you want to discard those changes or cancel and save them first.
+Position the playhead during a hold and tap **Split** beside the formation’s name. In full screen, it is in **⋯**. **Split at playhead** is also in the pencil dialog. Splitting pauses playback. If you changed the fields, confirm that you want to discard those changes or cancel and save them first.
 
 You can split through the instant travel starts, or anywhere in the final formation, provided each part lasts at least 0.1 seconds. Tap a dimmed Split button for the reason it is unavailable.
 
@@ -193,7 +205,7 @@ The first part keeps the note and holds still. The second begins at the playhead
 
 ### Copy, cut and paste a range
 
-Reuse a whole passage, such as a chorus, elsewhere in the same project. Tap **Copy & paste range** below the formation list, or in the **…** menu on phones. In the expanded stage or on a phone held sideways, it is in the **⋯** menu above the stage. Opening it pauses playback.
+Reuse a whole passage, such as a chorus, elsewhere in the same project. Tap **Copy range** beside the formation’s name. In full screen, it is in **⋯**. Opening it pauses playback.
 
 1. Tap the first formation, then the last. Everything in between is included. Tap again to start over, or use the **From** and **To** menus. The dialog shows how many formations you chose and how long they last.
 2. Tap **Copy**, or **Cut** to take them out of the routine. A routine needs at least one formation, so you can't cut all of them.
@@ -213,7 +225,7 @@ With a keyboard, Shift+Enter or Shift-click extends the range from its first for
 
 ## Editing a group
 
-Choose **Select** (dashed square with a pointer) above the stage. Tap dancers to toggle them or drag a rectangle from empty floor to select the markers inside. Tap empty floor to clear, or use **All**. Drag any unlocked selected dancer to move the group. The first marker to reach an edge stops the group on that axis.
+Choose **Select** (dashed square with a pointer). Tap dancers to toggle them or drag a rectangle from empty floor to select the markers inside. Tap empty floor to clear, or use **All**. Drag any unlocked selected dancer to move the group. The first marker to reach an edge stops the group on that axis.
 
 - Two selected dancers can swap positions. With three or more, use **Cycle**.
 - **Row** and **Column** align dancers at the midpoint of their vertical or horizontal range. Check for overlaps after alignment.
@@ -235,7 +247,7 @@ Tab to a dancer and use the arrow keys to move 25 cm at a time, or hold Shift fo
 
 During a transition, dragging or nudging a dancer opens a choice between the two formations and **Paths and timing**. Choose where to edit, then make the move. Cancel keeps the current time and positions.
 
-Turn on **View → Snap dancers to grid** above the stage for individual and group drags. It starts off and has nothing to do with the timeline, whose handles can snap to the playhead. The grabbed dancer snaps to the displayed grid measured from the top left. The rest of the group follows by the same amount, with stage boundaries taking priority. Hiding the grid turns snapping off. Snapping doesn't affect **Transform**, **Cycle** or the spacing tools.
+Turn on **View → Snap dancers to grid** for individual and group drags. It starts off and has nothing to do with the timeline, whose handles can snap to the playhead. The grabbed dancer snaps to the displayed grid measured from the top left. The rest of the group follows by the same amount, with stage boundaries taking priority. Hiding the grid turns snapping off. Snapping doesn't affect **Transform**, **Cycle** or the spacing tools.
 
 Select one or more dancers and tap **Facing**. Pick one of eight arrows as seen on the floor (↓ toward the audience, ↑ toward the back), or tap **Clear** in the center to remove the direction. A small pointer marks each facing. Position locks still allow turns. Moving, swapping, cycling or transforming positions leaves each dancer’s facing unchanged. Playback keeps the current facing until the next formation starts.
 
@@ -268,19 +280,19 @@ Dancers can wait offstage in the left or right wing, separately for each formati
 2. The docks at the sides of the stage (below it on tall screens) list who waits where. They appear once any formation uses the wings. Swipe a dock to see more names.
 3. Tap a waiting dancer to select them, or tap **Left** or **Right** to select everyone in that wing. Tap **Return** to bring them back to the spot they left. **Wings** also moves dancers from one wing to the other.
 
-Dancers enter or leave during the travel time between formations, level with their saved spot. Play or scrub the timeline to check it, and use **Paths & timing** to curve an entrance or exit or give it its own start and finish. Tap a waiting dancer while those tools are open to choose them. A dancer waiting in both formations stays hidden for the whole move, even when changing wings backstage.
+Dancers enter or leave during the travel time between formations, level with their saved spot. Play or scrub the timeline to check it, and use **Paths** to curve an entrance or exit or give it its own start and finish. Tap a waiting dancer while those tools are open to choose them. A dancer waiting in both formations stays hidden for the whole move, even when changing wings backstage.
 
 Waiting dancers are left out of box selection, **All**, position tools, ghosts and thumbnails. You can still set the direction they face as they enter. Locked dancers stay where they are until you unlock them. Each send or return takes one undo step. Wings are included in local saves and exported files, and duplicating a formation copies them.
 
 ## Curved paths
 
-Choose **Paths & timing** (route icon above the stage) to shape how each dancer travels to the next formation. Tap a dancer or pick a name from the list, then drag the round handle on their path. The bar shows the path length, travel time and average speed as you drag.
+Choose **Paths** to shape how each dancer travels to the next formation. Tap a dancer or pick a name from the list, then drag the round handle on their path. The bar shows the path length, travel time and average speed as you drag.
 
 - The handle marks where the dancer will be halfway through their own move. It has limited reach near the stage edges.
 - Everyone leaves and arrives together until you set individual timing. Scrub the timeline or press play to check the timing. If you pause mid-move, dragging the handle also moves the dancer, which helps when you're fixing a close pass.
-- **Straighten** (a circular arrow on small screens) resets the chosen dancer's path. Each drag or reset takes one undo step. Press Escape during a drag to cancel it.
+- **Straighten** (a circular arrow) resets the chosen dancer's path. Each drag or reset takes one undo step. Press Escape during a drag to cancel it.
 - With a keyboard, focus a handle and use the arrow keys. Add Shift for larger steps.
-- **Done** returns to normal editing and keeps the paths visible. Turn off **View → Paths to next formation** to remove them, or reopen **Paths & timing** and choose **Hide**.
+- **Done** returns to normal editing and keeps the paths visible. Turn off **View → Paths to next formation** to remove them, or reopen **Paths** and tap the crossed-out eye.
 
 ### S-curves
 
@@ -301,7 +313,7 @@ Duplicating a formation gives the copy its outgoing curves. Inserting, removing 
 
 Give a dancer their own start and finish within the travel time to stagger a move, hold an entrance back or clear a crossing.
 
-1. Choose **Paths & timing**, then tap a dancer or pick a name. You can also **Select** one dancer and tap **Timing**. For an entrance, pick them in the formation where they are still waiting. For an exit, pick them in the formation they leave from.
+1. Choose **Paths**, then tap a dancer or pick a name. You can also **Select** one dancer and tap **Timing**. For an entrance, pick them in the formation where they are still waiting. For an exit, pick them in the formation they leave from.
 2. Drag the left grip to set when they leave and the right grip to set when they arrive. Both are in seconds from the start of the travel time, in steps of 0.1 s. A thin line marks the playhead during travel.
 3. Scrub or play to check it. The dancer holds before their start and after their arrival. The playhead stays where it is while you adjust, so you can fix a close pass in view.
 
@@ -328,11 +340,11 @@ Everyone moves for the same length of time, and the last dancer arrives as the t
 - Dancers who stay in place or wait offstage for the whole move are skipped and keep any timing they had. The dialog shows how many.
 - Locked dancers who move to a new position are included. Locks only pin positions.
 - A ripple replaces the individual timings of the dancers in the preview. Everyone else's timing and the formation's travel time stay the same.
-- Applying takes one undo step. Fine-tune anyone afterward in **Paths & timing**.
+- Applying takes one undo step. Fine-tune anyone afterward in **Paths**.
 
 ## Ghost positions
 
-Open **View** above the stage to show each dancer's position in the previous formation, the next one, or both. **Ghosts of previous formation** and **Ghosts of next formation** both start off. A dot on **View** means that something in it differs from the usual, such as ghosts, snapping or a hidden grid. Previous positions have a dashed ring and a ‹ badge. Next positions have a solid ring and a › badge. If a dancer holds their position, the badge still shows beside their marker.
+Open **View** to show each dancer's position in the previous formation, the next one, or both. **Ghosts of previous formation** and **Ghosts of next formation** both start off. A dot on **View** means that something in it differs from the usual, such as ghosts, snapping or a hidden grid. Previous positions have a dashed ring and a ‹ badge. Next positions have a solid ring and a › badge. If a dancer holds their position, the badge still shows beside their marker.
 
 The names above the stage show which formations you are comparing, or **None** at the start or end of the routine. Ghosts can't be tapped or dragged. They hide during playback and return when you pause or scrub. The setting is temporary and isn't saved or exported.
 
@@ -340,7 +352,7 @@ The names above the stage show which formations you are comparing, or **None** a
 
 Save a group you work with often, then start new projects with it. A crew keeps each dancer's name and color in cast order. Positions, formations and music stay with the project.
 
-Tap the dancer count above the stage to open **Dancers**, then find **Saved crews**:
+Tap **Dancers**. The dancers of the open project come first, with their colors. Below them are the **Saved crews**:
 
 - **Save:** type a name and tap **Save crew** or press Enter. It stores everyone in the current cast. A crew holds 1 to 60 dancers. Names can have up to 80 characters, and two crews can't share a name, even with different capitals.
 - **Look inside:** tap a crew to see its dancers in order.
@@ -356,14 +368,14 @@ With a keyboard, Escape cancels a rename or confirmation, then closes the dialog
 
 ## Alternative casts
 
-When someone can't make a rehearsal or show, make a second version of the routine without rewriting the first. Tap the dancer count above the stage to open **Dancers**, then **Create alternative cast**.
+When someone can't make a rehearsal or show, make a second version of the routine without rewriting the first. Tap **Dancers**, then **Create alternative cast**.
 
 1. Check everyone who is absent. It applies to the whole routine, not just the current formation.
 2. For each of them, choose what happens to their place:
    - **Leave a gap** takes the dancer out of every formation. The spot stays empty unless you [redistribute the others](#redistributing-gaps) in the review.
    - **Substitute** gives a new dancer all their positions, paths, timing, facing, locks, wings and group memberships. Type a name and pick a color, or choose someone **From a saved crew**. A substitute can't share a name with anyone else in the new cast.
-3. Tap **Review changes** to compare both lineups, one formation at a time. **Edit changes** goes back with everything you entered.
-4. Name the new project and tap **Create project**. It opens right away. The original stays in **My projects**, unchanged.
+3. Tap **Review** to compare both lineups, one formation at a time. **Back** returns with everything you entered.
+4. Name the new project and tap **Create**. It opens right away. The original stays in **My projects**, unchanged.
 
 The new project is a one-time copy with the same formations, notes, sections and music. You can edit it like any other. Later changes to either project don't carry over to the other, so make the alternative once the routine has settled.
 
@@ -393,11 +405,11 @@ Only positions change. Paths, timing, facing and the original project stay as th
 
 ## Projects and transfers
 
-Tap the project title for **My projects**. Create a routine, open one, duplicate one with its music, or rename the current project. Deletion is permanent after confirmation. The last project cannot be deleted until another exists.
+Tap the project title for **My projects**. Create a routine, open one, duplicate one with its music, or rename the current project. **Back up this project** leads to **Export**. Deletion is permanent after confirmation. The last project cannot be deleted until another exists.
 
 Edits and original music files autosave in IndexedDB. A previous single-project save in this browser is copied into the library on first use. Editing the same project in two tabs can cause a save conflict. If an **Unsaved changes** warning appears, choose **Save as copy** to keep your current edits and music in a separate project. The other tab’s saved project stays intact. If storage is full or unavailable, use **Export** and select **Include original file** to download a backup with music before leaving.
 
-- **Export → Download** saves a choreography-only `.tanzraum` file by default. The file is then a backup without your music, so keep the original audio or video file as well. Select **Include original file** below **Tanzraum project** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
+- **Export → Download** saves a choreography-only `.tanzraum` file by default. The file is then a backup without your music, so keep the original audio or video file as well. Switch on **Include original file** below **Tanzraum project** to carry the music too. If the source was a video, the entire file travels with the project. Only share media you have permission to distribute.
 - **Export** also makes [PDFs, images](#pdfs-and-images) and [videos](#video) for people who don't use Tanzraum.
 - **Share file** appears if the device supports sharing the generated file. Otherwise download it and share from Files.
 - On the receiving device, tap the title → **Import file**. Choose the download or a legacy Tanzraum JSON export. Imports always create independent projects. Reattach the matching track for choreography-only files.
@@ -466,7 +478,7 @@ No ZIP is made if you cancel or if one of the PDFs fails. A large cast with a lo
 Record the routine as a 720p video, from the first formation to the end of the last one. If the routine has [marked counts](#marked-counts), the video shows the latest one with its note. Step cues and rehearsal notes aren't included. For those, make a **PDF · Personal**.
 
 1. Tap **Export** and choose **Video**.
-2. Videos are silent by default. Select **Include music** to add the sound of your imported track. This choice is separate from **Include original file** for projects. If you imported a video, only its sound is used.
+2. Videos are silent by default. Switch on **Include music** to add the sound of your imported track. If the song and the routine have different lengths, the dialog shows both and says what will be missing. This choice is separate from **Include original file** for projects. If you imported a video, only its sound is used.
 3. Tap **Create video**. Recording happens in real time, so a three-minute routine takes about three minutes. The dialog shows the time recorded so far, and you can cancel.
 4. Tap **Download** or **Share file**.
 
@@ -494,13 +506,13 @@ Before pushing the migration to main, select Settings → Pages → Build and de
 
 ## Stage dimensions
 
-Set the stage width and depth in metres when creating a project, or tap **Stage → Stage dimensions** below the stage to change them. The same fields set the maximum speed and minimum gap used by the [routine checks](#smart-formations-and-rehearsal-checks). Width runs along the audience edge. Changing the dimensions keeps each dancer at the same percentage of the floor and changes physical distances. Resizing the browser only changes the display scale.
+Set the stage width and depth in metres when creating a project, or tap **Stage → Stage dimensions** to change them. The same fields set the maximum speed and minimum gap used by the [routine checks](#smart-formations-and-rehearsal-checks). Width runs along the audience edge. Changing the dimensions keeps each dancer at the same percentage of the floor and changes physical distances. Resizing the browser only changes the display scale.
 
 Grid squares represent 1 m by default, with a different scale for unusually small or large stages. Drag a marker to see its center measured from the left edge as viewed on screen and from the front edge nearest the audience.
 
 ### Saved stages
 
-Save a studio or theatre once and use it in any project on this device. A saved stage keeps the width, depth, maximum speed and minimum gap, nothing else, so no [background](#stage-background). Tap **Stage → Stage dimensions** below the stage, then find **Saved stages**:
+Save a studio or theatre once and use it in any project on this device. A saved stage keeps the width, depth, maximum speed and minimum gap, nothing else, so no [background](#stage-background). Tap **Stage → Stage dimensions**, then find **Saved stages**:
 
 - **Save:** set the fields at the top, type a name and tap **Save for reuse** or press Enter. This doesn't change the project. Names can have up to 80 characters, and two stages can't share a name, even with different capitals.
 - **Preview:** tap a saved stage to see the current formation on it, with its settings.
@@ -515,12 +527,12 @@ A project gets a copy. Updating or deleting a saved stage never changes a projec
 
 ## Stage background
 
-Put a picture on the floor, such as a floor plan or a photo of the stage from above. Tap **Stage → Background** below the stage. Opening it pauses playback.
+Put a picture on the floor, such as a floor plan or a photo of the stage from above. Tap **Stage → Background**. Opening it pauses playback.
 
 1. Tap **Choose image** and pick a PNG, JPEG or WebP from the device. **Replace image** swaps it and keeps your settings. **Remove** takes it off the stage.
 2. Drag **Opacity** until dancers and paths stand out. A new image starts at 40%.
 3. Choose how the image fits the stage. **Show all** keeps the whole image visible and can leave empty bands. **Fill** covers the stage and crops the edges. **Stretch** uses the exact shape of the stage and can distort the image. It's always centered.
-4. Watch the preview, which shows the current formation with your props and zones, then tap **Save**. **Cancel**, the close button and Escape drop your changes.
+4. Watch the preview, which shows the current formation with your props and zones, then tap **Save**. **Cancel** and Escape drop your changes.
 
 The background belongs to the whole project and looks the same in every formation. It lies below the grid, props and zones, paths and dancers, on the stage, in the props editor, in thumbnails and in Rehearse mode. Saving takes one undo step.
 
@@ -531,7 +543,7 @@ The background belongs to the whole project and looks the same in every formatio
 
 ## Props and restricted zones
 
-Mark where furniture and set pieces stand, or which parts of the floor dancers should stay out of. Tap **Stage → Props & zones** below the stage. Opening it pauses playback.
+Mark where furniture and set pieces stand, or which parts of the floor dancers should stay out of. Tap **Stage → Props & zones**. Opening it pauses playback.
 
 1. Tap **Add prop** or **Add zone**, then give it a name of up to 80 characters.
 2. Drag it into place and drag a corner to resize it. The dots show where dancers stand in the current formation.
@@ -552,7 +564,7 @@ With a keyboard, Tab to an object on the stage and use the arrow keys to move it
 
 ## Formation presets
 
-Save a formation's positions once and reuse them in any project on this device. Tap **Suggest** (sparkles on phones), then **My presets**:
+Save a formation's positions once and reuse them in any project on this device. Tap **Suggest**, then **My presets**:
 
 - **Save:** type a name and tap **Save preset** or press Enter. It keeps the positions of the unlocked dancers onstage in the current formation. Locked dancers and those in a wing are left out. A preset holds 1 to 60 positions. Names can have up to 80 characters, and two presets can't share a name, even with different capitals.
 - **Preview:** tap a preset to see it in the current formation. **Preview** plays the move from the current positions.
@@ -565,8 +577,8 @@ Positions are stored as percentages of the floor, so a preset stretches to fit a
 
 ## Smart formations and rehearsal checks
 
-Tap **Suggest** (sparkles on phones) to see shapes for your current cast. Each suggestion assigns dancers to minimize the sum of squared travel distances. The list favors fewer warnings, then distinct shapes and shorter trips. Preview or adjust travel time before inserting. The travel time comes out of the current formation's duration. The inserted formation inherits that duration, shifting later cues. Undo restores the previous timing and positions.
+Tap **Suggest** to see shapes for your current cast. Each suggestion assigns dancers to minimize the sum of squared travel distances. The list favors fewer warnings, then distinct shapes and shorter trips. Preview or adjust travel time before inserting. The travel time comes out of the current formation's duration. The inserted formation inherits that duration, shifting later cues. Undo restores the previous timing and positions.
 
-Tap the warning count or **Check routine** below the stage. Expand the settings to set the width and depth of the usable floor, maximum speed and minimum center-to-center gap. Defaults are 10 × 7 m, 2 m/s and 0.8 m. These are editable rehearsal assumptions. The usable stage keeps its physical proportions across screen sizes, including in previews. Settings are saved in each project and included in exports.
+Tap the warning count or **Check routine** beside the stage. Expand **Limits** to set the width and depth of the usable floor, maximum speed and minimum center-to-center gap. Defaults are 10 × 7 m, 2 m/s and 0.8 m. These are editable rehearsal assumptions. The usable stage keeps its physical proportions across screen sizes, including in previews. Settings are saved in each project and included in exports.
 
 The report checks stationary spacing, simultaneous close passes and average travel speeds across the routine. Tap a finding to jump to the relevant moment. Recommendations evaluate the trip into the suggested shape. Check the full routine after insertion for the trip out. Checks follow curved paths and individual timings. Speeds are averages over each dancer's own travel time, and estimates cannot account for body positions, turns or changes of pace.

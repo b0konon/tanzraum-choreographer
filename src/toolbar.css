@@ -1,188 +1,360 @@
-/* The header's tools and the rows above and below the stage.
-   Quiet buttons do something, filled ones (.active) are switched on, and a dot
-   marks a menu with something switched on inside. */
-.tools > button,
-header button {
+/* The bars, buttons and lists around the stage. compact.css places them. */
+.bar {
+  display: flex;
   flex: none;
+  align-items: center;
+  height: 56px;
+  padding: 0 6px;
+  border-radius: 28px;
+  background: var(--glass);
+  box-shadow: var(--float);
+}
+.bar > button {
+  min-width: 44px;
   min-height: 44px;
+  border-radius: 22px;
+  font-size: 15px;
 }
-header #project {
+/* A button that is a bar of its own. */
+button.bar {
+  min-width: 56px;
+}
+.bar > button svg,
+button.bar svg {
+  width: 21px;
+  height: 21px;
+}
+@media (hover: hover) {
+  button.bar:not(.primary, .on):hover:enabled {
+    background-color: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  }
+}
+:is(#editor, .updateNotice, .saveRecovery)
+  button:not(dialog *):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Header */
+header {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+header .project {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+#project {
   flex: 0 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 14px 0 10px;
+  font-size: 16px;
+  font-weight: 650;
 }
-.rehearseOpen,
-.plansOpen {
-  font-size: 13px;
-}
-#rehearse {
-  margin: 0 10px 0 4px;
-  border: 1px solid var(--edge);
-}
-.rehearseOpen svg {
+#project svg:first-child {
+  width: 25px;
+  height: 25px;
   color: var(--accent);
 }
-/* The project's name needs the room more than ours. */
-@media (max-width: 900px) {
-  .brand strong {
-    display: none;
-  }
-  .brand {
-    padding-right: 14px;
-    margin-right: 6px;
-  }
+#project svg:last-child {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
 }
-@media (max-width: 760px) {
-  header :is(#plans, #rehearse) span {
-    display: none;
-  }
-  #rehearse {
-    margin: 0;
-    border: none;
-  }
+#project em {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 550;
+  text-align: start;
+  color: var(--danger);
 }
-
-/* Above the stage */
-.tools > #edit {
-  flex: 0 1 auto;
+#formations.on {
+  color: white;
+  background: var(--primary);
 }
-.tools > button:not(#edit) {
-  font-size: 13px;
+#export {
+  padding: 0;
 }
-.active {
-  box-shadow: inset 0 0 0 1px currentColor;
+#rehearse {
+  gap: 7px;
+  padding: 0 14px 0 12px;
 }
-/* The label goes below the icon where a row of both would be too long. */
-@media (max-width: 1100px) {
-  .tools > button:not(#edit) {
-    flex-direction: column;
-    gap: 3px;
-    min-width: 48px;
-    padding: 0 7px;
-    font-size: 11px;
-    font-weight: 600;
-  }
+#more {
+  padding: 0;
 }
-/* Leaves room for the formation's name. */
-@media (max-width: 800px) {
-  .tools > button:not(#edit) {
-    min-width: 44px;
-    padding: 0 4px;
-  }
-}
-/* Phones only have room for the icons. */
-@media (max-width: 540px) {
-  .tools > button:not(#edit) {
-    min-width: 40px;
-    padding: 0;
-  }
-  .tools > button:not(#edit) span {
-    display: none;
-  }
-  .tools > .toolMenuButton.active::after {
-    right: 4px;
-  }
-  .expanded .tools > button:not(#edit) {
-    min-width: 36px;
-  }
-}
-/* The header is hidden there, so rehearsing moves above the stage. Narrow
-   screens keep it in the menu. */
-#rehearseShort {
+#more span {
   display: none;
 }
-@media (min-width: 620px) {
-  .expanded #rehearseShort {
-    display: flex;
-  }
-  .expanded #rehearseMenu {
-    display: none;
-  }
-}
-@media (min-width: 620px) and (max-height: 510px) {
-  #rehearseShort {
-    display: flex;
-  }
-  #rehearseMenu {
-    display: none;
-  }
-}
 
-/* Below the stage */
-.stageInfo > button {
-  min-height: 44px;
-  font-size: 13px;
+/* The tools, each with its name below */
+.tools {
+  position: relative;
 }
-#stageTools,
-.quality {
-  flex: none;
+.tools > button {
+  flex-direction: column;
+  gap: 3px;
+  min-width: 58px;
+  height: 52px;
+  padding: 0 6px;
+  font-size: 12px;
 }
-/* They look lower than the area to tap, to stay clear of the timeline. */
-#stageTools,
-#quality {
-  border: solid transparent;
-  border-width: 4px 0;
-  border-radius: 14px / 14px;
-  background-clip: padding-box;
+.tools > .toolMenuButton.active::after {
+  right: 12px;
 }
-#stageTools::before {
-  content: "";
+#positionReadout {
   position: absolute;
   inset: 0;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  border-radius: inherit;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: clamp(12px, 3vw, 15px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
-#stageTools b {
-  font-weight: 500;
+
+/* The formation: its name, note and actions */
+#edit {
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  text-align: start;
+}
+#edit span {
+  overflow-wrap: anywhere;
+}
+#edit svg {
+  width: 17px;
+  height: 17px;
   color: var(--muted);
 }
-.stageInfo #notes {
-  flex: 1;
-  align-self: center;
-  min-width: 44px;
-  padding: 0 6px;
+#notes {
   justify-content: flex-start;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--note);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 21px;
+  text-align: start;
 }
-.quality b {
+#notes span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+:is(#edit, #notes):hover:enabled {
+  background: none;
+}
+.formationActions {
+  --round: var(--surface);
+  display: flex;
+  gap: 2px;
+}
+[data-theme="dark"] .formationActions {
+  --round: var(--preview);
+}
+:is(.formationActions, .listActions) button {
+  flex-direction: column;
+  gap: 5px;
+  min-width: 60px;
+  min-height: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.formationActions svg {
+  width: 46px;
+  height: 46px;
+  padding: 13px;
+  border-radius: 50%;
+  background: var(--round);
+  box-shadow: var(--lift);
+}
+:is(.formationActions, .listActions) button:hover:enabled {
+  background: none;
+}
+@media (hover: hover) {
+  .formationActions button:not([aria-disabled="true"]):hover svg {
+    background: var(--hover);
+  }
+}
+/* The short name where the title is near, the whole one in a menu. */
+:is(.formationActions, .listActions) .whole,
+.toolMenu .brief {
   display: none;
 }
+.rangeOpen {
+  position: relative;
+}
+:is(.formationActions, .listActions) .rangeOpen small {
+  position: absolute;
+  top: -3px;
+  right: 6px;
+}
+
+/* The formation list */
+#formationList {
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 28px;
+  color: inherit;
+  background: var(--glass);
+  box-shadow: var(--float);
+}
+#formationList:not([popover], [hidden]),
+#formationList:popover-open {
+  display: flex;
+}
+#formationList .heading {
+  flex: none;
+  gap: 0;
+  padding: 8px 6px 4px 18px;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+#formationList .heading span {
+  margin-right: auto;
+}
+#formationList .heading button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 22px;
+}
+#count {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 400;
+  background: none;
+}
+#add {
+  color: var(--accent);
+}
+#closeList {
+  color: var(--muted);
+}
+#list {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.card {
+  width: 100%;
+  height: 54px;
+  gap: 11px;
+  justify-content: flex-start;
+  padding: 0 10px;
+  border-radius: 16px;
+  text-align: left;
+}
+.card.selected {
+  color: var(--accent);
+  background: var(--selected);
+}
+.card svg {
+  width: 58px;
+  height: 40px;
+  border-radius: 7px;
+  background: var(--preview);
+}
+.card.selected svg {
+  background: var(--selected-preview);
+}
+.card span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.card b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 600;
+}
+.card em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+#nextCard {
+  height: auto;
+  min-height: 54px;
+  color: var(--accent);
+}
+#nextCard svg {
+  padding: 10px;
+}
+#nextCard em {
+  white-space: normal;
+}
+.listActions {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: 8px 6px 10px;
+  border-top: 1px solid var(--edge);
+}
+.listActions button {
+  min-height: 44px;
+}
+
+/* Quiet buttons in the corners */
+#focusMode,
 #quality {
-  color: var(--control);
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 22px;
+  font-size: 15px;
+}
+#quality b {
+  display: none;
+  font-variant-numeric: tabular-nums;
 }
 .warn {
-  color: #aa530e;
+  color: #9a4a0b;
 }
 #quality.warn {
-  color: #9a4a0b;
   background-color: #fdeedd;
 }
 [data-theme="dark"] .warn {
   color: #ffb975;
 }
 [data-theme="dark"] #quality.warn {
-  color: #ffb975;
   background-color: #453325;
-}
-@media (max-width: 540px) {
-  #stageTools {
-    padding: 0 9px;
-    gap: 6px;
-  }
-  #stageTools svg {
-    display: none;
-  }
-  #quality {
-    padding: 0 9px;
-    gap: 5px;
-  }
-  #quality span {
-    display: none;
-  }
-  #quality b {
-    display: inline;
-  }
 }
 
 /* Inside the menus */
-:is(.toolMenu, #stageMenu) button > :is(em, small) {
+.toolMenu button > :is(em, small) {
+  display: block;
   margin-left: auto;
   padding-left: 12px;
   font-size: 12px;
@@ -191,33 +363,142 @@ header #project {
   color: var(--muted);
   background: none;
 }
-:is(.toolMenu, #stageMenu) button > small {
-  display: block;
+#moreMenu .split > button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+  text-align: start;
 }
-.stageShort {
+.saveState {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.saveState svg {
+  width: 15px;
+  height: 15px;
+}
+.saveState.failed {
+  color: var(--danger);
+}
+
+/* A mode brings its own tools, which take over the bar. */
+.toolMode {
+  height: auto;
+  min-height: 56px;
+  padding: 6px;
+}
+.toolMode button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border-radius: 22px;
+  font-size: 14px;
+}
+.toolMode .primary {
+  padding: 0 16px;
+}
+.toolMode .moveTools {
+  padding: 0 6px;
+}
+.selectionBar,
+.groupActions,
+.transformBar,
+.transformControls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+}
+.selectionBar {
+  width: 100%;
+}
+.selectionBar strong {
+  padding-inline: 10px 6px;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.groupActions {
+  flex: 1;
+}
+.selectionBar button {
+  flex: none;
+}
+/* These have a picture. Their names are read out. */
+.groupActions button:has(> svg) {
+  padding: 0;
+}
+.groupActions button > svg + span {
   display: none;
 }
-.expanded .stageShort {
-  display: contents;
+.selectionBar .primary {
+  margin-left: auto;
 }
-
-/* Everything has to be in view on a phone held sideways. */
-@media (min-width: 700px) and (max-height: 510px) {
-  .expanded #stageMenu:popover-open {
-    grid-template-columns: repeat(3, auto);
+@media (max-width: 1099px) {
+  .toolMode .groupActions > button {
+    padding-inline: 5px;
   }
 }
-
-/* In the projects dialog */
-.appSettings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 20px;
+.selectHint {
+  color: var(--muted);
+  padding-inline: 8px;
 }
-#theme {
-  min-height: 44px;
+/* Below the stage, what they work on and Done share the first row. The rest
+   wraps, so nothing scrolls sideways. */
+@media (max-width: 979px), (max-height: 510px), (max-aspect-ratio: 999/1000) {
+  .selectionBar {
+    flex-wrap: wrap;
+  }
+  .groupActions {
+    display: contents;
+  }
+  .selectionBar::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+  }
+  .groupActions > :nth-child(n + 3) {
+    order: 2;
+  }
+}
+.transformBar,
+.transformControls {
+  flex: 1;
+}
+.transformControls input {
+  min-width: 50px;
+  flex: 1;
+  accent-color: var(--accent);
   padding: 0;
-  font-size: 13px;
+  margin: 0;
+  min-height: 44px;
+}
+.transformControls output {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px), (max-height: 510px) {
+  .transformBar {
+    flex-wrap: wrap;
+  }
+  .transformControls {
+    order: 1;
+    flex: 0 0 100%;
+  }
+  .transformBar > .segments {
+    margin-right: auto;
+  }
+  .transformBar > .transformControls:first-child ~ button:not(.primary) {
+    margin-left: auto;
+  }
+}
+@media (max-width: 350px), (max-width: 740px) and (max-height: 510px) {
+  .toolMode .transformBar > button,
+  .transformBar > .segments button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
 }

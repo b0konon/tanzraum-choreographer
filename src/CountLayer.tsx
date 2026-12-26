@@ -3,10 +3,13 @@ import type { CountMarker } from "./model";
 import type { Viewport } from "./timeline";
 import "./count-layer.css";
 
-// Least pixels between two ticks, and between two numbers.
-const tickReach = 3,
-  numberReach = 13;
-const laneHeight = 16;
+// Least pixels between two numbers, two dots, and a dot and a number.
+const numberReach = 13,
+  dotReach = 5,
+  dotSpace = 7;
+// With this many pixels for a count, all eight get their number.
+const roomy = 20;
+const laneHeight = 14;
 
 /** The 1 starts a phrase and the 5 its second half, so they stay longest. */
 const rank = ({ count }: CountMarker) =>
@@ -42,9 +45,42 @@ export function spread(
   return counts.filter((_, i) => kept[i]);
 }
 
+/** The time that most counts last. */
+function pace(counts: CountMarker[]) {
+  const gaps = counts
+    .slice(1)
+    .map(({ time }, i) => time - counts[i].time)
+    .sort((a, b) => a - b);
+  return gaps[gaps.length >> 1] ?? Infinity;
+}
+
 /**
- * Ticks with their numbers right above the waveform. The scrubber lies on top
- * and takes every pointer. Screen readers get the counts from their own list.
+ * The 1 and the 5 as numbers, with dots for the counts between them. Close up,
+ * every count has its number.
+ */
+export function placeCounts(counts: CountMarker[], scale: number) {
+  if (!scale) return { numbers: [], dots: [] };
+  const all = pace(counts) * scale >= roomy,
+    numbers = spread(
+      counts.filter((marker) => all || rank(marker) < 2),
+      scale,
+      numberReach,
+    );
+  const taken = new Set(numbers);
+  let i = 0;
+  const free = counts.filter((marker) => {
+    if (taken.has(marker)) return false;
+    while (numbers[i]?.time < marker.time) i++;
+    return [numbers[i - 1], numbers[i]].every(
+      (n) => !n || Math.abs(n.time - marker.time) * scale >= dotSpace,
+    );
+  });
+  return { numbers, dots: spread(free, scale, dotReach) };
+}
+
+/**
+ * The counts right above the formations. The scrubber lies on top and takes
+ * every pointer. Screen readers get the counts from their own list.
  */
 export function CountLayer({
   counts,
@@ -62,38 +98,32 @@ export function CountLayer({
     () => (counts ?? []).filter(({ time }) => time <= total + 1e-6),
     [counts, total],
   );
-  const { ticks, numbers } = useMemo(() => {
-    const ticks = scale ? spread(inside, scale, tickReach) : [];
-    return { ticks, numbers: spread(ticks, scale, numberReach) };
-  }, [inside, scale]);
+  const { numbers, dots } = useMemo(
+    () => placeCounts(inside, scale),
+    [inside, scale],
+  );
   if (!inside.length) return null;
-  const at = ({ time }: CountMarker) => (time - view.start) * scale,
-    visible = (marker: CountMarker) =>
-      at(marker) >= -0.01 && at(marker) <= width + 0.01;
-  const path = (first: boolean) =>
-    ticks
-      .filter((marker) => (marker.count === 1) === first && visible(marker))
-      .map((marker) => `M${at(marker).toFixed(2)} ${laneHeight}v-4`)
-      .join("");
+  const at = ({ time }: CountMarker) =>
+    Number(((time - view.start) * scale).toFixed(2));
+  // The last few pixels have no room for one.
+  const visible = (marker: CountMarker) =>
+    at(marker) >= -0.01 && at(marker) <= width - 4;
   return (
     <div id="countLane" aria-hidden>
       <svg width={width} height={laneHeight}>
-        <path className="tick" d={path(false)} />
-        <path className="tick one" d={path(true)} />
-        {numbers.filter(visible).map((marker) => {
-          const { id, count } = marker,
-            x = Number(at(marker).toFixed(2));
-          return (
-            <g key={id} className={count === 1 ? "one" : undefined}>
-              {count === 1 && (
-                <rect x={x - 6} y="0" width="12" height="12" rx="3" />
-              )}
-              <text x={x} y="10">
-                {count}
-              </text>
-            </g>
-          );
-        })}
+        {dots.filter(visible).map((marker) => (
+          <circle key={marker.id} cx={at(marker)} cy="7" r="1.3" />
+        ))}
+        {numbers.filter(visible).map((marker) => (
+          <text
+            key={marker.id}
+            className={marker.count === 1 ? "one" : undefined}
+            x={at(marker)}
+            y="11"
+          >
+            {marker.count}
+          </text>
+        ))}
       </svg>
     </div>
   );

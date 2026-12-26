@@ -1,13 +1,24 @@
 import { language, tr } from "./i18n";
 import type { CSSProperties } from "react";
+import { inkOn } from "./contrast";
+import { rehearsalCues } from "./cues";
 import { clamp, start, useEditor } from "./editor";
 import { stageSettings } from "./formations";
-import type { Facing, Formation, Point, Routine, Wing } from "./model";
+import type {
+  Facing,
+  Formation,
+  PathControl,
+  Point,
+  Routine,
+  Wing,
+} from "./model";
 import { ObstacleLayer } from "./ObstacleLayer";
-import { pathPoint } from "./paths";
+import { isCubic, pathMoves, pathPoint } from "./paths";
+import { route } from "./PathTools";
 import { facingLabels } from "./SelectionTools";
 import { staysOff } from "./selection";
 import { Button } from "./shared";
+import { GridLines } from "./StageBackdrop";
 import { moveProgress } from "./timing";
 import { wingPoint } from "./wings";
 import "./rehearsal-stage.css";
@@ -57,6 +68,127 @@ export function dancerPlace(
   };
 }
 
+/**
+ * What is left of a path at t. It is drawn from its end, so that the dots stay
+ * in place while the dancer passes them.
+ */
+export function pathAhead(
+  from: Point,
+  to: Point,
+  control: PathControl | null | undefined,
+  t: number,
+) {
+  const between = (a: Point, b: Point) => pathPoint(a, b, null, t),
+    here = pathPoint(from, to, control, t);
+  if (!control) return route(to, here);
+  if (!isCubic(control)) return route(to, here, between(control, to));
+  const [a, b] = control,
+    last = between(b, to);
+  return route(to, here, [last, between(between(a, b), last)]);
+}
+
+/** The way to everyone's next position, while they are on it. */
+function Routes({
+  data,
+  index,
+  progress,
+  mirrored,
+  chosen,
+}: {
+  data: Routine;
+  index: number;
+  progress: number;
+  mirrored: boolean;
+  chosen: number | null;
+}) {
+  const form = data.forms[index],
+    next = data.forms[index + 1];
+  if (!next || !progress) return null;
+  const flip = ([x, y]: Point): Point => [mirrored ? 100 - x : x, y];
+  const moves = data.dancers.flatMap(({ color }, i) => {
+    const t = moveProgress(progress, form.timings?.[i]);
+    if (!t || t === 1 || staysOff(form, next, i)) return [];
+    const from = flip(wingPoint(form.points[i], form.wings?.[i])),
+      to = flip(wingPoint(next.points[i], next.wings?.[i])),
+      bend = form.controls?.[i],
+      control =
+        bend &&
+        (isCubic(bend)
+          ? ([flip(bend[0]), flip(bend[1])] as [Point, Point])
+          : flip(bend));
+    if (!pathMoves(from, to, control)) return [];
+    return {
+      i,
+      color,
+      to,
+      off: next.wings?.[i],
+      faded: chosen !== null && chosen !== i ? "faded" : undefined,
+      line: pathAhead(from, to, control, t),
+    };
+  });
+  return (
+    <div className="rehearsalRoutes" aria-hidden>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        {/* A picture would swallow the dots. */}
+        {data.background &&
+          moves.map(({ i, faded, line }) => (
+            <path
+              key={i}
+              className={"under " + (faded ?? "")}
+              d={line}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        {moves.map(({ i, color, faded, line }) => (
+          <path
+            key={i}
+            className={faded}
+            d={line}
+            style={{ "--dancer": color } as CSSProperties}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      {moves.map(
+        ({ i, color, to, off, faded }) =>
+          !off && (
+            <i
+              key={i}
+              className={faded}
+              style={
+                {
+                  "--dancer": color,
+                  left: to[0] + "%",
+                  top: to[1] + "%",
+                } as CSSProperties
+              }
+            />
+          ),
+      )}
+    </div>
+  );
+}
+
+/** Who the current cues are meant for, except those for everyone. */
+export function cuedDancers(data: Routine, time: number, dancer?: number) {
+  const ids = rehearsalCues(data, time, dancer).current.flatMap(({ target }) =>
+    target === "all"
+      ? []
+      : "dancer" in target
+        ? target.dancer
+        : (data.groups?.find(({ id }) => id === target.group)?.members ?? []),
+  );
+  return [...new Set(ids)].sort((a, b) => a - b);
+}
+
+/** Whether a name at the front would cover the word below the floor. */
+const reachesFront = ({ forms }: Routine) =>
+  forms.some(({ points, wings }) =>
+    points.some(
+      ([x, y], i) => y > 87 && Math.abs(x - 50) < 20 && !wings?.[i],
+    ),
+  );
+
 const whereabouts = {
   get waiting() {
     return tr("waiting in the");
@@ -80,6 +212,7 @@ export function RehearsalView({
   mirrored,
   focus,
   onFocus,
+  cued = [],
 }: {
   data: Routine;
   index: number;
@@ -87,11 +220,11 @@ export function RehearsalView({
   mirrored: boolean;
   focus: number | null;
   onFocus: (id: number | null) => void;
+  cued?: number[]; // These get a ring.
 }) {
   const { dancers, forms } = data,
-    { width, depth } = stageSettings(data),
-    longest = Math.max(width, depth),
-    step = longest > 25 ? Math.ceil(longest / 20) : longest < 3 ? 0.25 : 1;
+    stage = stageSettings(data),
+    { width, depth } = stage;
   const places = dancers.map((_, i) =>
     dancerPlace(forms[index], forms[index + 1], i, progress, mirrored),
   );
@@ -110,7 +243,9 @@ export function RehearsalView({
       <Button
         key={i}
         className={
-          className + (chosen === null || chosen === i ? "" : " dimmed")
+          className +
+          (cued.includes(i) ? " cued" : "") +
+          (chosen === null || chosen === i ? "" : " dimmed")
         }
         data-index={i}
         aria-pressed={chosen === i}
@@ -124,6 +259,7 @@ export function RehearsalView({
         style={
           {
             "--dancer": color,
+            "--initial": inkOn(color),
             ...(place.state !== "waiting" && {
               left: place.point[0] + "%",
               top: place.point[1] + "%",
@@ -162,7 +298,13 @@ export function RehearsalView({
 
   return (
     <div className="rehearsalStage">
-      <div className={"rehearsalLayout" + (docks ? " winged" : "")}>
+      <div
+        className={
+          "rehearsalLayout" +
+          (docks ? " winged" : "") +
+          (reachesFront(data) ? " deep" : "")
+        }
+      >
         {docks && dock("left")}
         <div className="rehearsalArea">
           <div
@@ -189,9 +331,6 @@ export function RehearsalView({
             </div>
             <div
               className={"rehearsalFloor" + (mirrored ? " mirrored" : "")}
-              style={{
-                backgroundSize: `${(100 * step) / width}% ${(100 * step) / depth}%`,
-              }}
             >
               {data.background && (
                 <div className="rehearsalBackdrop" aria-hidden>
@@ -206,7 +345,9 @@ export function RehearsalView({
                   />
                 </div>
               )}
+              <GridLines stage={stage} />
               <ObstacleLayer obstacles={data.obstacles} mirrored={mirrored} />
+              <Routes {...{ data, index, progress, mirrored, chosen }} />
               {places.map(
                 ({ state }, i) =>
                   state !== "waiting" && marker(i, "rehearsalDancer"),
@@ -236,7 +377,17 @@ export function RehearsalStage(props: {
       ? clamp((s.time - start(index, data) - duration + travel) / travel, 0, 1)
       : 0;
   });
+  const { focus } = props,
+    dancer = focus !== null && data.dancers[focus] ? focus : undefined,
+    // A text, because a new list would render every frame.
+    cued = useEditor((s) => cuedDancers(s.data, s.time, dancer).join());
   return (
-    <RehearsalView {...props} data={data} index={index} progress={progress} />
+    <RehearsalView
+      {...props}
+      data={data}
+      index={index}
+      progress={progress}
+      cued={cued ? cued.split(",").map(Number) : []}
+    />
   );
 }

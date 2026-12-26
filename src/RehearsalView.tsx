@@ -1,11 +1,14 @@
 import { ownsShortcut } from "./shortcuts";
 import { tr } from "./i18n";
 import {
+  memo,
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as KeyPress,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import {
   clamp,
@@ -21,7 +24,7 @@ import {
 } from "./editor";
 import { loopHint } from "./LoopControls";
 import { jumpMarker, loopMarker } from "./markers";
-import type { Routine } from "./model";
+import type { Formation, Routine } from "./model";
 import { pathMoves } from "./paths";
 import { staysOff } from "./selection";
 import {
@@ -43,13 +46,28 @@ import {
 import { RehearsalCount } from "./RehearsalCount";
 import { RehearsalCues } from "./RehearsalCues";
 import { RehearsalStage } from "./RehearsalStage";
-import { Button, Icon } from "./shared";
+import { Button, Icon, type SymbolName } from "./shared";
+import { brief } from "./timeline";
 import { nudged } from "./TimelineView";
+import { Segments, ToolMenu, ToolToggle } from "./ToolMenu";
 import { unlockAudio } from "./Transport";
 import { useRehearsalSession } from "./useRehearsalSession";
 import "./rehearsalView.css";
 
 type Session = ReturnType<typeof useRehearsalSession>;
+
+// Phones, upright and held sideways. The condition is repeated in the CSS.
+const compact = "(max-width: 640px), (max-height: 510px)";
+const useCompact = () =>
+  useSyncExternalStore(
+    (changed) => {
+      const media = matchMedia(compact);
+      media.addEventListener("change", changed);
+      return () => media.removeEventListener("change", changed);
+    },
+    () => matchMedia(compact).matches,
+    () => false,
+  );
 
 /** What comes next, counted down in whole seconds. */
 export function nextCue(
@@ -88,22 +106,29 @@ function Cue({ focus }: { focus: number | null }) {
   const form = useEditor((s) => s.data.forms[s.index]),
     index = useEditor((s) => s.index),
     count = useEditor((s) => s.data.forms.length),
+    noted = useEditor((s) => s.data.forms.some(({ note }) => note)),
     next = useEditor((s) => nextCue(s.data, s.index, s.time, focus));
   return (
-    <div className="rehearseCue">
-      <h1>
-        <span>{form.name}</span>
-        <small>
-          {index + 1}
-          {" " + tr("of") + " "}
-          {count}
-        </small>
-      </h1>
-      <p>
-        <b>{next}</b>
-        {form.note && <span>{form.note}</span>}
-      </p>
-    </div>
+    <>
+      <div className="rehearseCue">
+        <h1>{form.name}</h1>
+        <p>
+          {/* The seconds never lose their unit to the next line. */}
+          <b>{next.replace(/ s$/, "\u00a0s")}</b>{" "}
+          <span>
+            {index + 1}
+            {" " + tr("of") + " "}
+            {count}
+          </span>
+        </p>
+      </div>
+      {/* Its room stays, so that the stage does too. The key scrolls it back. */}
+      {noted && (
+        <p key={index} className="rehearseNote">
+          {form.note}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -138,6 +163,118 @@ export function wakeProblem({
   return null;
 }
 
+/** The device's own picker behind a button that shows the choice. */
+function Pick({
+  id,
+  title,
+  symbol,
+  text,
+  on,
+  value,
+  onChange,
+  children,
+}: {
+  id: string;
+  title: string;
+  symbol?: SymbolName;
+  text: string;
+  on: boolean; // Something other than usual is chosen.
+  value: string | number;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className={"rehearsePick" + (on ? " on" : "")} title={title}>
+      {symbol && <Icon name={symbol} />}
+      <span aria-hidden>{text}</span>
+      <select
+        id={id}
+        aria-label={title}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+const delays = [3, 5, 10] as const;
+
+/** What has no room of its own on a phone. */
+function MoreOptions({
+  session,
+  mirrored,
+  onMirror,
+}: {
+  session: Session;
+  mirrored: boolean;
+  onMirror: () => void;
+}) {
+  const note = useEditor((s) => s.data.forms[s.index].note);
+  const { delay, setDelay, keepAwake, setKeepAwake, wakeStatus } = session;
+  return (
+    <ToolMenu
+      id="rehearseMore"
+      symbol="ellipsis"
+      label=""
+      title={tr("Mirror, countdown and stay awake")}
+      // What is on shows without opening the menu.
+      badge={
+        mirrored || delay > 0 || keepAwake ? (
+          <>
+            {mirrored && <Icon name="flip-vertical-2" />}
+            {delay > 0 && <Icon name="timer" />}
+            {keepAwake && <Icon name="monitor" />}
+          </>
+        ) : null
+      }
+      status={[
+        mirrored && tr("mirrored"),
+        delay > 0 && tr("countdown {0} s", delay),
+        keepAwake && wakeLabels[wakeStatus],
+      ]
+        .filter(Boolean)
+        .join(", ")}
+    >
+      {note && <p className="menuNote">{note}</p>}
+      <ToolToggle
+        id="rehearseMirror"
+        aria-label={tr("Mirror the stage left to right")}
+        symbol="flip-vertical-2"
+        on={mirrored}
+        onClick={onMirror}
+      >
+        {tr("Mirror")}
+      </ToolToggle>
+      <ToolToggle
+        id="rehearseAwake"
+        aria-label={tr("Keep screen on")}
+        symbol="monitor"
+        on={keepAwake}
+        onClick={() => setKeepAwake(!keepAwake)}
+      >
+        {tr("Stay awake")}
+        {keepAwake && <em>{wakeLabels[wakeStatus]}</em>}
+      </ToolToggle>
+      <div id="rehearseDelay">
+        <p>{tr("Countdown before playing")}</p>
+        <Segments label={tr("Countdown before playing")}>
+          {([0, ...delays] as const).map((n) => (
+            <Button
+              key={n}
+              aria-pressed={n === delay}
+              onClick={() => setDelay(n)}
+            >
+              {n ? n + " s" : tr("Off")}
+            </Button>
+          ))}
+        </Segments>
+      </div>
+    </ToolMenu>
+  );
+}
+
 export function RehearsalOptions({
   session,
   focus,
@@ -151,7 +288,8 @@ export function RehearsalOptions({
   mirrored: boolean;
   onMirror: () => void;
 }) {
-  const dancers = useEditor((s) => s.data.dancers);
+  const dancers = useEditor((s) => s.data.dancers),
+    small = useCompact();
   const { delay, setDelay, keepAwake, setKeepAwake, wakeStatus } = session;
   return (
     <div
@@ -159,61 +297,65 @@ export function RehearsalOptions({
       role="group"
       aria-label={tr("Rehearsal options")}
     >
-      <label className="rehearsePick dancer" title={tr("Follow a dancer")}>
-        <Icon name="user-round" />
-        <select
-          id="rehearseDancer"
-          aria-label={tr("Follow a dancer")}
-          value={focus ?? ""}
-          onChange={({ target: { value } }) =>
-            onFocus(value === "" ? null : Number(value))
-          }
-        >
-          <option value="">{tr("Everyone")}</option>
-          {dancers.map((d, i) => (
-            <option key={i} value={i}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button
-        id="rehearseMirror"
-        title={tr("Mirror the stage left to right")}
-        aria-label={tr("Mirror the stage left to right")}
-        aria-pressed={mirrored}
-        symbol="flip-vertical-2"
-        onClick={onMirror}
+      <Pick
+        id="rehearseDancer"
+        title={tr("Follow a dancer")}
+        symbol="user-round"
+        text={(focus !== null && dancers[focus]?.name) || tr("Everyone")}
+        on={focus !== null}
+        value={focus ?? ""}
+        onChange={(value) => onFocus(value === "" ? null : Number(value))}
       >
-        <span>{tr("Mirror")}</span>
-      </Button>
-      <label className="rehearsePick" title={tr("Countdown before playing")}>
-        <Icon name="timer" />
-        <select
-          id="rehearseDelay"
-          aria-label={tr("Countdown before playing")}
-          value={delay}
-          onChange={(e) => setDelay(Number(e.target.value) as Session["delay"])}
-        >
-          <option value={0}>{tr("Off")}</option>
-          {[3, 5, 10].map((n) => (
-            <option key={n} value={n}>
-              {n} s
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button
-        id="rehearseAwake"
-        className={keepAwake ? wakeStatus : ""}
-        title={wakeLabels[keepAwake ? wakeStatus : "off"]}
-        aria-label={tr("Keep screen on")}
-        aria-pressed={keepAwake}
-        symbol="monitor"
-        onClick={() => setKeepAwake(!keepAwake)}
-      >
-        <span>{wakeLabels[keepAwake ? wakeStatus : "off"]}</span>
-      </Button>
+        <option value="">{tr("Everyone")}</option>
+        {dancers.map((d, i) => (
+          <option key={i} value={i}>
+            {d.name}
+          </option>
+        ))}
+      </Pick>
+      {small ? (
+        <MoreOptions {...{ session, mirrored, onMirror }} />
+      ) : (
+        <>
+          <Button
+            id="rehearseMirror"
+            title={tr("Mirror the stage left to right")}
+            aria-label={tr("Mirror the stage left to right")}
+            aria-pressed={mirrored}
+            symbol="flip-vertical-2"
+            onClick={onMirror}
+          >
+            <span>{tr("Mirror")}</span>
+          </Button>
+          <Pick
+            id="rehearseDelay"
+            title={tr("Countdown before playing")}
+            symbol="timer"
+            text={delay ? delay + " s" : tr("Countdown")}
+            on={delay > 0}
+            value={delay}
+            onChange={(value) => setDelay(Number(value) as Session["delay"])}
+          >
+            <option value={0}>{tr("Off")}</option>
+            {delays.map((n) => (
+              <option key={n} value={n}>
+                {n} s
+              </option>
+            ))}
+          </Pick>
+          <Button
+            id="rehearseAwake"
+            className={keepAwake ? wakeStatus : ""}
+            title={wakeLabels[keepAwake ? wakeStatus : "off"]}
+            aria-label={tr("Keep screen on")}
+            aria-pressed={keepAwake}
+            symbol="monitor"
+            onClick={() => setKeepAwake(!keepAwake)}
+          >
+            <span>{tr("Stay awake")}</span>
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -235,23 +377,23 @@ export function PassageTray() {
           aria-label={
             a === null
               ? tr("Set loop start at the playhead")
-              : tr("Loop start {0}. Move it to the playhead", fineClock(a))
+              : tr("Loop start {0}. Move it to the playhead", brief(fineClock(a)))
           }
           onClick={markA}
         >
-          <b>A</b> {a === null ? tr("Set A") : fineClock(a)}
+          <b>A</b> {a === null ? tr("Set A") : brief(fineClock(a))}
         </Button>
         <Button
           id="rehearseB"
           aria-label={
             b === null
               ? tr("Set loop end at the playhead")
-              : tr("Loop end {0}. Move it to the playhead", fineClock(b))
+              : tr("Loop end {0}. Move it to the playhead", brief(fineClock(b)))
           }
           disabled={!ready}
           onClick={markB}
         >
-          <b>B</b> {b === null ? tr("Set B") : fineClock(b)}
+          <b>B</b> {b === null ? tr("Set B") : brief(fineClock(b))}
         </Button>
         <Button
           id="rehearseRange"
@@ -289,7 +431,7 @@ export function PassageTray() {
                   onClick={() => jumpMarker(id)}
                 >
                   <span>{name}</span>
-                  <em>{clock(from)}</em>
+                  <em>{brief(clock(from))}</em>
                 </Button>
                 {to !== undefined && (
                   <Button
@@ -318,10 +460,47 @@ export function PassageTray() {
   );
 }
 
+const Blocks = memo(
+  ({
+    forms,
+    index,
+    total,
+  }: {
+    forms: Formation[];
+    index: number;
+    total: number;
+  }) => (
+    <div className="blocks">
+      {forms.map((f, i) => (
+        <div
+          key={i}
+          className={i === index ? "current" : ""}
+          style={{ width: `${(100 * f.duration) / total}%` }}
+        >
+          <div>
+            <span>{f.name}</span>
+            {/* The last formation has nowhere to travel. */}
+            {i < forms.length - 1 && (
+              <i style={{ width: `${(100 * f.travel) / f.duration}%` }} />
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  ),
+);
+
+/** The only part of the bar that moves with every frame. */
+function Needle({ total }: { total: number }) {
+  const time = useEditor((s) => s.time);
+  return <div className="needle" style={{ left: `${(100 * time) / total}%` }} />;
+}
+
 /** The whole routine as one bar. Seeking pauses, as in the editor. */
 export function SeekBar() {
-  const time = useEditor((s) => s.time),
-    data = useEditor((s) => s.data),
+  // In tenths, as they are shown.
+  const time = useEditor((s) => Math.floor(s.time * 10 + 1e-5) / 10),
+    forms = useEditor((s) => s.data.forms),
     index = useEditor((s) => s.index),
     a = useEditor((s) => s.loopA),
     b = useEditor((s) => s.loopB),
@@ -349,7 +528,7 @@ export function SeekBar() {
   }
   return (
     <div className="rehearseSeek">
-      <b>{fineClock(time)}</b>
+      <b>{brief(fineClock(time))}</b>
       <div
         id="rehearseSeek"
         ref={guardDrag}
@@ -358,12 +537,12 @@ export function SeekBar() {
         aria-label={tr("Playhead")}
         aria-valuemin={0}
         aria-valuemax={total}
-        aria-valuenow={Number(time.toFixed(1))}
+        aria-valuenow={time}
         aria-valuetext={tr(
           "{0} of {1}, {2}",
-          fineClock(time),
-          clock(total),
-          data.forms[index].name,
+          brief(fineClock(time)),
+          brief(clock(total)),
+          forms[index].name,
         )}
         onKeyDown={keys}
         // Selected text would otherwise be dragged away instead.
@@ -384,27 +563,16 @@ export function SeekBar() {
           if (lostOwnCapture(e)) release(e);
         }}
       >
-        <div className="blocks">
-          {data.forms.map((f, i) => (
-            <div
-              key={i}
-              className={i === index ? "current" : ""}
-              style={{ width: at(f.duration) }}
-            >
-              <span>{f.name}</span>
-              <i style={{ width: `${(100 * f.travel) / f.duration}%` }} />
-            </div>
-          ))}
-        </div>
+        <Blocks {...{ forms, index, total }} />
         {a !== null && b !== null && (
           <div
             className={"range" + (active ? "" : " off")}
             style={{ left: at(a), width: at(b - a) }}
           />
         )}
-        <div className="needle" style={{ left: at(time) }} />
+        <Needle total={total} />
       </div>
-      <span>{clock(total)}</span>
+      <span>{brief(clock(total))}</span>
     </div>
   );
 }
@@ -459,7 +627,7 @@ export function RehearsalControls({
           symbol="repeat-2"
           onClick={toggleFormationLoop}
         >
-          <span>{tr("Repeat formation")}</span>
+          <span>{tr("Repeat")}</span>
         </Button>
       </div>
       <div>
@@ -487,20 +655,20 @@ export function RehearsalControls({
         />
       </div>
       <div>
-        <label className="rehearsePick" title={tr("Playback speed")}>
-          <select
-            id="rehearseSpeed"
-            aria-label={tr("Playback speed")}
-            value={speed}
-            onChange={(e) => set({ speed: Number(e.target.value) })}
-          >
-            {speeds.map((n) => (
-              <option key={n} value={n}>
-                {n}×
-              </option>
-            ))}
-          </select>
-        </label>
+        <Pick
+          id="rehearseSpeed"
+          title={tr("Playback speed")}
+          text={speed + "×"}
+          on={speed !== 1}
+          value={speed}
+          onChange={(value) => set({ speed: Number(value) })}
+        >
+          {speeds.map((n) => (
+            <option key={n} value={n}>
+              {n}×
+            </option>
+          ))}
+        </Pick>
       </div>
     </div>
   );
@@ -526,6 +694,8 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     const picker = e.target instanceof HTMLSelectElement ? e.target : null;
     if (e.key === "Escape") {
+      // The browser closes an open menu.
+      if (document.querySelector(".toolMenu:popover-open")) return;
       if (countdown !== null) session.cancel();
       // Escape may only have been meant for the open list of options.
       else if (picker) picker.blur();
@@ -562,7 +732,7 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
           id="rehearseExit"
           title={tr("Back to editing")}
           aria-label={tr("Exit rehearsal")}
-          symbol="arrow-left"
+          symbol="x"
           onClick={exit}
         >
           <span>{tr("Exit")}</span>
@@ -579,28 +749,22 @@ export function RehearsalView({ onExit }: { onExit: () => void }) {
       <p className="rehearseProblem" role="status" hidden={!problem}>
         {problem}
       </p>
-      <div className="rehearseMiddle">
-        <RehearsalCount />
-        <RehearsalCues focus={focus} />
-        <div className="rehearseFloor">
-          <RehearsalStage
-            mirrored={mirrored}
-            focus={focus}
-            onFocus={setFocus}
-          />
-          <div role="status">
-            {countdown !== null && (
-              <button
-                type="button"
-                className="rehearseCountdown"
-                aria-label={tr("Starting in {0}. Cancel", countdown)}
-                onClick={session.cancel}
-              >
-                <b key={countdown}>{countdown}</b>
-                <span>{tr("Tap to cancel")}</span>
-              </button>
-            )}
-          </div>
+      <RehearsalCount />
+      <RehearsalCues focus={focus} />
+      <div className="rehearseFloor">
+        <RehearsalStage mirrored={mirrored} focus={focus} onFocus={setFocus} />
+        <div role="status">
+          {countdown !== null && (
+            <button
+              type="button"
+              className="rehearseCountdown"
+              aria-label={tr("Starting in {0}. Cancel", countdown)}
+              onClick={session.cancel}
+            >
+              <b key={countdown}>{countdown}</b>
+              <span>{tr("Tap to cancel")}</span>
+            </button>
+          )}
         </div>
       </div>
       <div className="rehearseBottom">

@@ -1,147 +1,633 @@
-/* The header and formation list are hidden in the expanded stage and on a
-   phone held sideways. This menu takes over their buttons. */
-#stageMenuOpen {
+/* Where everything around the stage goes. The playback panel brings its own
+   outer margin. This is a tablet held upright, the others follow below. */
+#editor {
+  --gutter: 14px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template:
+    "head head head" auto
+    "guide guide guide" auto
+    "title title title" auto
+    "stage stage stage" minmax(0, 1fr)
+    "focus tools check" auto
+    "foot foot foot" auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
+}
+#editor > main,
+.side {
+  display: contents;
+}
+#editor > header {
+  grid-area: head;
+  min-width: 0;
+  margin: 12px var(--gutter) 0;
+}
+.guide {
+  grid-area: guide;
+  margin: 12px var(--gutter) 0;
+}
+.formation {
+  grid-area: title;
+  display: grid;
+  grid-template: "name actions" auto "note actions" 1fr / minmax(0, 1fr) auto;
+  gap: 0 20px;
+  min-width: 0;
+  margin: 20px 22px 0 30px;
+}
+#edit {
+  grid-area: name;
+  font-size: 32px;
+}
+#edit span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+#notes {
+  grid-area: note;
+  justify-self: start;
+  align-items: flex-start;
+  max-width: 440px;
+  /* Room for a finger, also below a single line. */
+  margin-bottom: -12px;
+  padding: 2px 0 14px;
+}
+.formationActions {
+  grid-area: actions;
+  align-items: flex-start;
+  padding-top: 4px;
+}
+.stageRow {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+#stageArea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  margin: 30px 30px 36px;
+}
+.tools {
+  grid-area: tools;
+}
+.tools {
+  margin-bottom: 18px;
+}
+#focusMode {
+  grid-area: focus;
+  justify-self: start;
+  margin: 0 0 18px var(--gutter);
+}
+#quality {
+  grid-area: check;
+  justify-self: end;
+  margin: 0 var(--gutter) 18px 0;
+}
+.toolMode {
+  grid-column: 1 / -1;
+  margin-inline: var(--gutter);
+}
+#editor:has(.toolMode) :is(#focusMode, #quality) {
   display: none;
 }
-.expanded #stageMenuOpen {
-  display: flex;
+.deletedNotice {
+  grid-area: stage;
+  place-self: end center;
+  z-index: 4;
 }
-#formationMenu[popover],
-#stageMenu {
-  position: fixed;
-  inset: 50px 14px auto auto;
-  margin: 0;
-  padding: 6px;
-  max-height: calc(100dvh - 58px);
-  overflow-y: auto;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 12px 40px #24234030;
+footer {
+  grid-area: foot;
+  min-width: 0;
 }
-#formationMenu:popover-open,
-#stageMenu:popover-open {
-  display: grid;
-}
-#formationMenu[popover] button,
-#stageMenu button {
-  justify-content: flex-start;
-  min-width: 180px;
-  min-height: 44px;
-  font-size: 14px;
-}
-/* The toolbar is taller here. */
-@media (min-width: 761px) and (min-height: 741px) {
-  #stageMenu {
-    inset: 60px 24px auto auto;
+/* Round, like the bars beside them. */
+@media (max-width: 979px), (max-aspect-ratio: 999/1000) {
+  @media (min-width: 641px) and (min-height: 511px) {
+    :is(#focusMode, #quality) {
+      width: 56px;
+      height: 56px;
+      padding: 0;
+      border-radius: 28px;
+      background: var(--glass);
+      box-shadow: var(--float);
+    }
+    .tools:not(.toolMode) > button {
+      min-width: 78px;
+    }
   }
-}
-@media (max-height: 510px) {
-  #stageMenuOpen {
-    display: flex;
-  }
-  /* A path has nothing to snap, and the stage needs the height. */
-  section:has(.moveTools) .stageInfo {
+  :is(#focusMode, #quality) span {
     display: none;
   }
-}
-/* Small phones held upright: the stage comes first. */
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 700px) {
-  body header {
-    height: 48px;
+  #quality {
+    gap: 4px;
   }
-  main .tools {
-    min-height: 44px;
-  }
-  main #stageArea {
-    margin-block: 24px 34px;
-  }
-  main .back {
-    bottom: calc(100% + 4px);
-  }
-  main .front {
-    top: calc(100% + 14px);
-  }
-  main aside {
-    height: 72px;
-  }
-  main aside .card {
-    height: 56px;
-  }
-  main aside .card svg {
-    height: 26px;
-  }
-  main #list {
-    overflow-y: hidden;
-  }
-  main aside .card {
-    margin: 0;
-  }
-  /* A tool in use needs the stage more than the formation list. Previous and
-     next still change formations. */
-  main:has(.selectionBar, .transformBar, .moveTools) aside {
-    display: none;
-  }
-  /* Positions belong to a whole formation, so the timeline and its
-     buttons can wait too. */
-  body:has(.selectionBar, .transformBar) :is(#timeline, #zoom, #boundaryModes) {
-    display: none;
-  }
-  /* Timing keeps the ruler and formations to look at a moment of the move. */
-  section:has(.moveTools) .stageInfo,
-  body:has(.moveTools) :is(#markerLane, #cueLane, #countLane, #wave),
-  body:has(.moveTools) #loopBar ~ #timeline,
-  body:has(.moveTools):has(#loopBar) :is(#zoom, #boundaryModes) {
-    display: none;
-  }
-  /* Without the formation list, the loop row would cover the stage. */
-  body:not(.expanded):has(.selectionBar, .transformBar, .moveTools) #loopBar {
-    position: static;
-    padding: 0 0 6px;
-    border: none;
+  #quality b {
+    display: inline;
   }
 }
-/* With marks to line up with as well, the shortest phones do without it. */
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 600px) {
-  #timeline :is(#markerLane, #cueLane, #countLane) ~ #wave {
+
+/* Half a screen, or an unusually low window */
+@media (min-width: 641px) and (min-height: 511px) and (max-height: 900px) {
+  .formation {
+    margin-top: 10px;
+  }
+  #notes span {
+    -webkit-line-clamp: 1;
+  }
+  #stageArea {
+    margin-block: 24px 30px;
+  }
+  .formation .formationActions .brief {
     display: none;
   }
 }
 
-#formationActions {
-  align-self: center;
-  margin-right: 8px;
-  min-width: 44px;
+/* The list lies on the stage where there is no room beside it. */
+#formationList[popover] {
+  position: fixed;
+  inset: var(--below, 84px) auto auto var(--gutter, 14px);
+  margin: 0;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  height: 620px;
+  max-height: calc(100dvh - var(--below, 84px) - 14px);
+  background: var(--surface);
 }
-#formationMenu[popover] {
-  inset: auto 8px 90px auto;
-  max-height: calc(100dvh - 100px);
-  max-width: calc(100vw - 16px);
-}
-#formationMenu[popover]:not(:popover-open) {
+
+/* Only what has no button of its own on this screen. */
+#moreMenu
+  > :is(
+    #projectShort,
+    #listShort,
+    #addShort,
+    #duplicateShort,
+    #rangeShort,
+    #rehearseShort,
+    #focusShort,
+    #qualityShort,
+    #exportShort,
+    .split
+  ) {
   display: none;
 }
-:is(#stageMenu, #formationMenu[popover]) .split p {
-  position: static;
+.expanded
+  #moreMenu
+  > :is(#projectShort, #addShort, #duplicateShort, #rangeShort, #exportShort) {
+  display: flex;
 }
-:is(#stageMenu, #formationMenu[popover]) .split p span {
-  width: 100%;
-  max-width: 250px;
+.expanded #editor #moreMenu > .split {
+  display: block;
 }
-@media (max-height: 510px) {
-  #stage .label {
+/* Full screen keeps the stage, its tools and playback. */
+.expanded
+  :is(header .project, #export, .formation, .guide, #formationList, #timeline) {
+  display: none;
+}
+
+/* Wide: the formation to the left of the stage, the tools in the header. The
+   condition is repeated in layout.ts. */
+@media (min-width: 980px) and (min-height: 511px) and (min-aspect-ratio: 1/1) {
+  #editor {
+    --docks: 0px;
+    /* The stage stays in the middle until it needs the room. */
+    --right: clamp(
+      64px,
+      100vw - 273px - var(--docks) - (100dvh - 396px) * var(--ratio),
+      273px
+    );
+    grid-template:
+      "head head head" auto
+      "guide guide guide" auto
+      "side stage check" minmax(0, 1fr)
+      "foot foot foot" auto / 273px minmax(0, 1fr) var(--right);
+  }
+  #editor.hasWings {
+    --docks: 148px;
+  }
+  #editor > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+  header .project {
+    /* Up to the tools in the middle. */
+    max-width: calc(50vw - 206px - var(--gutter));
+  }
+  .tools {
+    grid-area: head;
+    place-self: start center;
+    margin-block: 12px 0;
+  }
+  #stageArea {
+    margin: 42px 0 36px;
+  }
+  #formationList {
+    grid-area: side;
+    margin: 16px 0 14px var(--gutter);
+    min-height: 0;
+  }
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 32px 9px 14px 26px;
+  }
+  .formation {
     display: block;
-    font-size: 9px;
-    padding-block: 0;
+    flex: none;
+    margin: 0;
   }
-  #stage .back {
-    bottom: calc(100% + 3px);
+  #edit {
+    font-size: 30px;
   }
-  #stage .front {
-    top: calc(100% + 17px);
+  #edit span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
   }
-  #stage:has(.ghostLegend) .back {
+  .formationActions {
+    margin: 12px 0 0 -8px;
+    padding: 0;
+  }
+  .formation .formationActions .brief {
+    display: block;
+  }
+  #notes span {
+    -webkit-line-clamp: 3;
+  }
+  #focusMode {
+    align-self: flex-start;
+    flex: none;
+    margin: auto 0 0 -10px;
+  }
+  /* The name goes where it has room. The icon stays. */
+  :is(#focusMode, #quality) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 44px;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  :is(#focusMode, #quality) :is(svg, span) {
+    margin-block: 12px;
+  }
+  .guide {
+    margin: auto 0 0 -12px;
+  }
+  .guide + #focusMode {
+    margin-top: 0;
+  }
+  #quality {
+    place-self: end;
+    margin: 0 22px 14px 8px;
+  }
+  /* An open list takes the place of the formation. */
+  main:has(> #formationList:not([hidden])) {
+    .side {
+      display: contents;
+    }
+    .formation {
+      display: none;
+    }
+    .guide {
+      grid-area: guide;
+      margin: 12px var(--gutter) 0;
+    }
+    #focusMode {
+      grid-area: check;
+      place-self: end;
+      margin: 0 22px 60px 8px;
+    }
+  }
+  /* The mode takes the whole row, except for undo and redo. */
+  .toolMode {
+    justify-self: stretch;
+    margin-inline: var(--gutter) calc(var(--gutter) + 108px);
+  }
+  #editor:has(.toolMode) > header {
+    display: flex;
+    align-self: start;
+    > :not(.history) {
+      display: none;
+    }
+  }
+  #editor:has(.toolMode) :is(#focusMode, #quality) {
+    display: flex;
+  }
+  .deletedNotice {
+    place-self: auto;
+  }
+  .expanded #editor > header {
+    display: flex;
+  }
+  .expanded #editor {
+    --side: clamp(
+      64px,
+      (100vw - var(--docks) - (100dvh - 236px) * var(--ratio)) / 2,
+      273px
+    );
+    grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+  }
+  .expanded .side {
+    display: flex;
+    padding: 0 8px 14px;
+  }
+  .expanded #focusMode {
+    grid-area: side;
+    place-self: end start;
+    margin: auto 0 0;
+  }
+  .expanded #quality {
+    margin-inline: 8px;
+  }
+}
+@media (min-width: 980px) and (max-width: 1099px) {
+  #rehearse span {
+    display: none;
+  }
+  #rehearse {
+    padding: 0;
+  }
+}
+
+/* Phones */
+@media (max-width: 640px), (max-height: 510px) {
+  #editor {
+    --gutter: 12px;
+  }
+  header :is(.bar, button.bar) {
+    height: 48px;
+    padding: 0;
+    border-radius: 24px;
+  }
+  header button.bar {
+    min-width: 48px;
+  }
+  #project {
+    gap: 4px;
+    padding: 0 12px 0 6px;
+    font-size: 15px;
+  }
+  #rehearse {
+    padding: 0;
+  }
+  #rehearse span {
+    display: none;
+  }
+  #focusMode,
+  #quality {
+    min-width: 44px;
+    margin: 0;
+    padding: 0;
+    color: var(--muted);
+  }
+  #edit {
+    gap: 8px;
+    font-size: 26px;
+    letter-spacing: -0.4px;
+  }
+  .tools {
+    margin: 0 var(--gutter) 14px;
+    padding: 0 4px;
+  }
+  .toolMode {
+    padding-block: 4px;
+  }
+  .tools > button {
+    flex: 1 1 auto;
+    min-width: 40px;
+    padding: 0;
+    font-size: 11px;
+  }
+  .tools > .toolMenuButton.active::after {
+    right: calc(50% - 17px);
+  }
+}
+@media (max-width: 480px), (max-height: 510px) {
+  :is(#formations, #export) {
+    display: none;
+  }
+  #moreMenu > :is(#listShort, #exportShort) {
+    display: flex;
+  }
+  .expanded #moreMenu > #listShort {
+    display: none;
+  }
+}
+@media (max-width: 350px), (max-width: 740px) and (max-height: 510px) {
+  #edit svg {
+    display: none;
+  }
+}
+@media (max-width: 350px), (max-width: 740px) and (max-height: 510px) {
+  #rehearse {
+    display: none;
+  }
+  #moreMenu > #rehearseShort {
+    display: flex;
+  }
+}
+@media (max-width: 640px) {
+  #editor {
+    grid-template:
+      "head" auto
+      "guide" auto
+      "title" auto
+      "note" auto
+      "stage" minmax(0, 1fr)
+      "actions" auto
+      "tools" auto
+      "foot" auto / minmax(0, 1fr);
+  }
+  .formation {
+    display: contents;
+  }
+  #edit {
+    grid-area: title;
+    place-self: center;
+    max-width: calc(100% - 128px);
+    margin-top: 8px;
+  }
+  #notes {
+    display: none;
+  }
+  :is(#focusMode, #quality) {
+    grid-area: title;
+    align-self: center;
+    margin: 8px var(--gutter) 0;
+  }
+  .formationActions {
+    grid-area: actions;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 0;
+  }
+  #stageArea {
+    margin: 26px 16px 24px;
+  }
+  .deletedNotice {
+    grid-area: title / 1 / note / 1;
+    place-self: center;
+  }
+  #editor:has(.guide) #notes {
+    display: none;
+  }
+  .toolMode {
+    margin-inline: var(--gutter);
+  }
+  #editor:has(.toolMode) .formationActions {
+    display: none;
+  }
+  .expanded #focusMode {
+    grid-area: head;
+    margin: 14px var(--gutter) 0;
+  }
+  .expanded #quality {
+    display: none;
+  }
+  .expanded #moreMenu > #qualityShort {
+    display: flex;
+  }
+  #formationList[popover] {
+    left: 12px;
+    width: calc(100vw - 24px);
+    height: min(560px, 70dvh);
+  }
+}
+/* The note is the first thing to go where there is little height. */
+@media (max-width: 430px) and (min-height: 780px) {
+  #notes:not(.none) {
+    grid-area: note;
+    justify-self: center;
+    display: flex;
+    max-width: calc(100% - 48px);
+    padding: 0;
+    font-size: 14px;
+  }
+  #notes span {
+    display: block;
+    white-space: nowrap;
+  }
+}
+/* Small phones, and phones held sideways: the formation gets one line, and its
+   less common buttons move into the menu. */
+@media (max-width: 640px) and (max-height: 700px),
+  (min-width: 431px) and (max-width: 640px) and (max-height: 860px),
+  (max-height: 510px) {
+  .deletedNotice {
+    grid-area: head / 1 / title / 1;
+    align-self: end;
+  }
+  .formation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 12px 0 18px;
+  }
+  #edit {
+    flex: 0 1 auto;
+    max-width: none;
+    margin: 0;
+    font-size: 24px;
+  }
+  #notes,
+  #focusMode,
+  #quality {
+    display: none;
+  }
+  #moreMenu > :is(#focusShort, #qualityShort) {
+    display: flex;
+  }
+  .expanded #focusMode {
+    display: flex;
+  }
+  .expanded #moreMenu > #focusShort {
+    display: none;
+  }
+  .formationActions {
+    flex: none;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .formationActions button {
+    min-width: 44px;
+  }
+  .formationActions svg {
+    width: 44px;
+    height: 44px;
+    padding: 12px;
+    background: none;
+    box-shadow: none;
+  }
+  .formationActions .brief {
+    display: none;
+  }
+  #editor:has(.toolMode) .formation {
+    display: none;
+  }
+}
+/* A phone held sideways: the stage on the left, everything else beside it. */
+@media (max-height: 510px) {
+  #editor {
+    grid-template:
+      "stage head" auto
+      "stage title" auto
+      "stage tools" auto
+      "stage foot" auto / minmax(0, 1fr) clamp(320px, 45vw, 380px);
+    align-content: space-between;
+  }
+  .tools {
+    margin-bottom: 0;
+  }
+  .guide {
+    display: none;
+  }
+  .deletedNotice {
+    grid-area: title;
+    place-self: center;
+    margin-inline: 12px;
+  }
+  #stageArea {
+    margin: 30px 0 32px 14px;
+  }
+  .toolMode {
+    grid-column: auto;
+    justify-self: auto;
+  }
+  .formation {
+    margin-top: 0;
+  }
+  .expanded #focusMode {
+    grid-area: head;
+    margin: 14px var(--gutter) 0;
+  }
+  #formationList[popover] {
+    inset: 12px 12px 12px auto;
+    width: min(352px, 50vw);
+    height: auto;
+    max-height: none;
+  }
+}
+
+/* Small phones: a tool in use needs the height. Positions belong to a whole
+   formation, so the timeline can wait. */
+@media (max-width: 640px) and (min-height: 511px) and (max-height: 700px) {
+  body:has(.selectionBar, .transformBar, .moveTools) .guide,
+  body:has(.selectionBar, .transformBar, .saveRecovery) .tracks,
+  body:has(.guide, .updateNotice.shown) :is(#cueLane, #countLane, #wave),
+  /* Timing keeps the ruler and formations to look at a moment of the move. */
+  body:has(.moveTools) :is(#markerLane, #cueLane, #countLane, #wave) {
     display: none;
   }
 }

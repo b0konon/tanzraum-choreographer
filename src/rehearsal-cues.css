@@ -1,177 +1,144 @@
-/* Holds the floor, with the step cues above or beside it. */
-.rehearseMiddle {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
-}
-/* A fixed size, so the floor never moves as cues come and go. */
+/* One card for each, in a place of a fixed size. The cards touch the line
+   between them, so that neither moves the other, nor the stage. */
 .rehearseSteps {
-  flex: none;
+  grid-area: steps;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  grid-template-rows: minmax(0, 1fr);
-  gap: 8px;
-  height: clamp(92px, 17vh, 200px);
-  padding: 0;
+  grid-template: var(--now) var(--next) / minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
 }
 .rehearseSteps > div {
-  --panel: var(--badge);
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--panel);
 }
 .rehearseSteps > .now {
-  --panel: var(--selected-preview);
+  --panel: var(--primary);
+  --quiet: white;
+  --shade: rgb(0 0 0 / 0.35);
+  justify-content: flex-end;
 }
-.rehearseSteps h2 {
-  flex: none;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+.rehearseSteps > .next {
+  --panel: var(--surface);
+  --quiet: var(--muted);
+  --shade: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.rehearseSteps > div > p {
   margin: 0;
-  padding: 7px 12px 2px;
-  color: var(--control);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.rehearseSteps .now h2 {
-  color: var(--accent);
-}
-.rehearseSteps h2 small {
-  display: block;
-  padding: 0;
-  color: inherit;
-  background: none;
-  font-size: inherit;
-  font-weight: 550;
+  padding: 16px 22px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.3;
 }
 /* Overflow scrolls, with a shadow while there is more below. */
 .rehearseSteps [role="group"] {
-  flex: 1;
   min-height: 0;
-  padding: 0 12px 8px;
+  padding: 16px 22px 18px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
-  border-radius: 0 0 12px 12px;
+  border-radius: 26px;
+  color: var(--ink);
   background:
     linear-gradient(transparent, var(--panel) 60%) bottom / 100% 32px no-repeat
       local,
-    linear-gradient(
-        transparent,
-        color-mix(in srgb, var(--ink) 26%, transparent)
-      )
-      bottom / 100% 12px no-repeat scroll;
+    linear-gradient(transparent, var(--shade)) bottom / 100% 12px no-repeat
+      scroll,
+    var(--panel);
+  box-shadow: var(--lift);
+}
+.rehearseSteps .now [role="group"] {
+  padding-block: 20px 22px;
+  color: white;
+  box-shadow: var(--float);
 }
 .rehearseSteps [role="group"]:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 .rehearseSteps ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .rehearseSteps li + li {
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
-.rehearseSteps p {
+.rehearseSteps h2 + ul {
+  margin-top: 8px;
+}
+.rehearseSteps h2,
+.rehearseSteps li b {
+  min-width: 0;
   margin: 0;
-  color: var(--note);
   font-size: 15px;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--quiet);
   overflow-wrap: anywhere;
 }
-.rehearseSteps li p {
-  color: var(--ink);
-  font-size: clamp(16px, 0.5vw + 13px, 23px);
-  font-weight: 600;
-  white-space: pre-line;
-}
-.rehearseSteps .now li p {
-  font-size: clamp(17px, 0.9vw + 13px, 32px);
-  font-weight: 650;
+.rehearseSteps .now :is(h2, b) {
+  font-size: 16px;
 }
 .rehearseSteps li div {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px 10px;
-  margin-top: 3px;
-  color: var(--note);
-  font-size: clamp(13px, 0.3vw + 12px, 17px);
-  line-height: 1.3;
+  justify-content: space-between;
+  gap: 0 12px;
+  overflow: hidden;
+  color: var(--quiet);
   font-variant-numeric: tabular-nums;
 }
-.rehearseSteps li b {
-  min-width: 0;
-  color: var(--ink);
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.rehearseSteps li :is(strong, span) {
+  flex: none;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 20px;
 }
-.rehearseSteps li strong {
-  color: var(--accent);
+/* Out of sight where a long name leaves no room beside it. */
+.rehearseSteps li span {
+  height: 0;
+}
+/* The time left while it runs, and the place in the song when it doesn't.
+   Screen readers always get both. */
+.rehearseSteps:not(.paused) li span,
+.rehearseSteps.paused li strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rehearseSteps li p {
+  margin: 3px 0 0;
+  font-size: var(--less);
   font-weight: 650;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  text-wrap: balance;
 }
-.rehearseSteps li i {
-  display: inline-block;
-  width: 0.7em;
-  height: 0.7em;
-  margin-right: 5px;
-  border-radius: 50%;
+.rehearseSteps .now li p {
+  margin-top: 6px;
+  font-size: var(--big);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
 }
-/* Wide screens have room beside the floor instead. */
-@media (min-aspect-ratio: 4/3) {
-  .rehearseMiddle {
-    flex-direction: row;
-    gap: 16px;
-  }
-  .rehearseSteps {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
-    width: clamp(210px, 27vw, 420px);
-    height: auto;
-  }
+/* Long texts, and several at once */
+.rehearseSteps .now .small p {
+  margin-top: 4px;
+  font-size: calc(var(--big) * 0.7);
+  line-height: 1.22;
+  text-wrap: pretty;
 }
-@media (max-height: 510px) {
-  .rehearseMiddle {
-    gap: 6px;
-  }
-  .rehearseSteps {
-    gap: 6px;
-  }
-  .rehearseSteps h2 {
-    padding: 5px 10px 1px;
-    font-size: 12px;
-  }
-  .rehearseSteps [role="group"] {
-    padding: 0 10px 6px;
-  }
-  .rehearseSteps ul {
-    gap: 5px;
-  }
-  .rehearseSteps li + li {
-    padding-top: 5px;
-  }
-  .rehearseSteps li p {
-    font-size: 14px;
-  }
-  .rehearseSteps .now li p {
-    font-size: 16px;
-  }
-  .rehearseSteps li div {
-    margin-top: 1px;
-    font-size: 12px;
-  }
+.rehearseSteps .next .small p {
+  font-size: calc(var(--less) * 0.86);
+  text-wrap: pretty;
 }

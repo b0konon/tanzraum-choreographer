@@ -1,5 +1,11 @@
 import { tr } from "./i18n";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { decode, identify, toWav, withType } from "./audioFile";
 import {
   get,
@@ -11,20 +17,24 @@ import {
   fineClock,
   open,
 } from "./editor";
+import { CountControls } from "./CountControls";
+import { CueControls } from "./CueControls";
+import { FormationStrip } from "./FormationBlocks";
 import { LoopControls } from "./LoopControls";
 import { ImportStatus } from "./ImportStatus";
+import { MarkerControls } from "./MarkerControls";
 import { importMusic } from "./musicImport";
 import { runPlayback, togglePlay } from "./rehearsal";
 import { Button } from "./shared";
 import { SongMarks } from "./SongMarks";
-import { buildPeaks } from "./timeline";
+import { brief, buildPeaks } from "./timeline";
 import {
-  BoundaryModes,
   TimelineView,
+  TimingChoices,
+  TimingMenu,
   useViewport,
-  ZoomControls,
 } from "./TimelineView";
-import { ToolMenu } from "./ToolMenu";
+import { Segments, ToolMenu } from "./ToolMenu";
 import "./transport.css";
 const audio = new Audio();
 export { togglePlay };
@@ -113,53 +123,85 @@ export function usePlayback() {
   }, [playing, track, loads]);
 }
 function CurrentTime() {
-  const display = useEditor((s) => fineClock(s.time));
+  const display = useEditor((s) => brief(fineClock(s.time)));
   return <b id="now">{display}</b>;
 }
 const speeds = [0.5, 0.75, 1, 1.25, 1.5];
 /** Slowing down is the usual reason to be here, so no value is far away. */
+function SpeedChoice() {
+  const speed = useEditor((s) => s.speed);
+  return (
+    <div className="speeds">
+      <p>{tr("Playback speed")}</p>
+      <Segments label={tr("Playback speed")}>
+        {speeds.map((n) => (
+          <Button
+            key={n}
+            aria-pressed={n === speed}
+            onClick={() => set({ speed: n })}
+          >
+            {n}×
+          </Button>
+        ))}
+      </Segments>
+    </div>
+  );
+}
 function Speed() {
   const speed = useEditor((s) => s.speed);
   return (
     <ToolMenu
       id="speed"
       up
+      className={speed === 1 ? "" : "changed"}
       label={speed + "×"}
       title={tr("Playback speed")}
       status={speed + "×"}
-      active={speed !== 1}
     >
-      {(close) => (
-        <>
-          <p>{tr("Playback speed")}</p>
-          <div className="speeds">
-            {speeds.map((n) => (
-              <Button
-                key={n}
-                aria-pressed={n === speed}
-                onClick={() => {
-                  set({ speed: n });
-                  close();
-                }}
-              >
-                {n}×
-              </Button>
-            ))}
-          </div>
-        </>
-      )}
+      <SpeedChoice />
     </ToolMenu>
   );
 }
+
+// Too low for the timeline, such as a phone held sideways.
+const low = "(max-height: 510px)";
+const useLow = () =>
+  useSyncExternalStore(
+    (changed) => {
+      const media = matchMedia(low);
+      media.addEventListener("change", changed);
+      return () => media.removeEventListener("change", changed);
+    },
+    () => matchMedia(low).matches,
+    () => false,
+  );
+// Below this many pixels, the menus share one button.
+const narrowest = 560;
+
 export function Transport() {
   const index = useEditor((s) => s.index);
   const track = useEditor((s) => s.track);
   const playing = useEditor((s) => s.playing);
+  const speed = useEditor((s) => s.speed);
   // Edits, undo and loaded tracks can all change the length.
   const total = useEditor(end),
     timeline = useViewport(total);
+  const footer = useRef<HTMLElement>(null),
+    [narrow, setNarrow] = useState(false),
+    short = useLow();
+  useLayoutEffect(() => {
+    const el = footer.current!,
+      measure = () => {
+        if (el.offsetWidth) setNarrow(el.offsetWidth < narrowest);
+      },
+      observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <footer>
+    <footer ref={footer} className={narrow ? "narrow" : ""}>
+      {short && <FormationStrip />}
       <div className="transport">
         <div className="songSide">
           <Button
@@ -175,9 +217,8 @@ export function Transport() {
               else document.getElementById("audioFile")?.click();
             }}
           >
-            <span className="full">{track?.name || tr("Import music")}</span>
-            <span className="short">{track ? tr("Music") : tr("Add music")}</span>
-            <span className="tiny">{tr("Music")}</span>
+            <span>{track?.name || tr("Import music")}</span>
+            {!track && <span className="short">{tr("Add music")}</span>}
           </Button>
           <input
             id="audioFile"
@@ -192,10 +233,11 @@ export function Transport() {
             }}
           />
           <ImportStatus />
-          <div className="songTools">
-            <SongMarks />
-            <LoopControls />
-            <BoundaryModes {...timeline} />
+          <div className="time">
+            <CurrentTime />{" "}
+            <span>
+              / <span id="total">{brief(clock(timeline.total))}</span>
+            </span>
           </div>
         </div>
         <div className="controls">
@@ -217,16 +259,35 @@ export function Transport() {
             symbol="skip-forward"
             onClick={() => select(index + 1)}
           />
-          <Speed />
         </div>
-        <div className="timeSide">
-          <div className="time">
-            <CurrentTime /> / <span id="total">{clock(timeline.total)}</span>
-          </div>
-          <ZoomControls {...timeline} />
+        <div className="songTools">
+          {narrow ? (
+            <>
+              <LoopControls />
+              <SongMarks
+                speed={speed}
+                more={(close) => (
+                  <>
+                    <SpeedChoice />
+                    {!short && <TimingChoices {...{ timeline, close }} />}
+                  </>
+                )}
+              />
+            </>
+          ) : (
+            <>
+              <SongMarks />
+              <LoopControls />
+              {!short && <TimingMenu timeline={timeline} />}
+              <Speed />
+            </>
+          )}
         </div>
       </div>
-      <TimelineView timeline={timeline} />
+      {!short && <TimelineView timeline={timeline} />}
+      <MarkerControls />
+      <CueControls />
+      <CountControls />
     </footer>
   );
 }

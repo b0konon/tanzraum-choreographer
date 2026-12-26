@@ -266,7 +266,12 @@ test("the form labels each row's controls", () => {
     plan({ items: [item({ start: 1, end: 2 }), item({ text: "Bow" })] }),
   );
   const html = renderToStaticMarkup(
-    createElement(PlanForm, { draft, onChange: nothing, onSaved: nothing }),
+    createElement(PlanForm, {
+      draft,
+      onChange: nothing,
+      onSaved: nothing,
+      onCancel: nothing,
+    }),
   );
   expect(html).toContain('type="date"');
   for (const label of ["Item 1", "Item 2", "Move item 2 up", "Remove item 2"])

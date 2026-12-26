@@ -1,0 +1,198 @@
+/* The formations: buttons with a small picture of the stage. */
+#blocks {
+  position: relative;
+  height: var(--blocks);
+  margin-top: 5px;
+}
+/* The playhead's round end needs the room if nothing is above. */
+#ticks + #wave[hidden] + #blocks {
+  margin-top: 10px;
+}
+#blocks button {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  background: none;
+  -webkit-touch-callout: none;
+}
+#blocks button:active {
+  transform: none;
+}
+/* Out of view, but still there for a screen reader. */
+#blocks .away {
+  width: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+/* The width includes the space before the next one. */
+#blocks .face,
+#blocks .travel {
+  position: absolute;
+  inset: 0 4px 0 0;
+  border-radius: 14px;
+  background: var(--hold);
+}
+/* The lighter part is the move to the next one. */
+#blocks .travel {
+  display: grid;
+  place-items: center;
+  border-radius: 0 14px 14px 0;
+  color: var(--muted);
+  background: var(--move);
+}
+#blocks .travel svg {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  #blocks button:not([aria-current]):hover .face {
+    background: color-mix(in srgb, var(--hold), var(--ink) 6%);
+  }
+}
+#blocks .look {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  display: grid;
+  align-content: space-between;
+  overflow: visible;
+}
+#blocks .bare {
+  align-content: center;
+}
+.picture {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--floor);
+}
+.picture svg {
+  width: 100%;
+  height: 100%;
+}
+#blocks b {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 18px;
+}
+#blocks [aria-current] {
+  z-index: 1;
+  color: var(--accent);
+}
+#blocks [aria-current] .face {
+  background: var(--soft);
+}
+#blocks [aria-current] .travel {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--soft), var(--floor) 50%);
+}
+/* The outline belongs to the handles, which can be on another formation. */
+#blocks .held {
+  z-index: 1;
+}
+#blocks .held b {
+  left: 2px;
+  letter-spacing: -0.3px;
+}
+#blocks .held::after {
+  content: "";
+  position: absolute;
+  inset: -2.5px 1.5px -2.5px -2.5px;
+  border: 2.5px solid var(--accent);
+  border-radius: 16px;
+}
+/* A straight edge means that the formation continues out of view. */
+#blocks .cutLeft .face,
+#blocks .cutLeft .whole {
+  left: -10px !important;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+#blocks .cutLeft::after {
+  left: -10px;
+  border-left: none;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+#blocks .cutRight :is(.face, .travel) {
+  right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+#blocks .cutRight::after {
+  right: 0;
+  border-right: none;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+#blocks button:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+#addTile {
+  flex: none;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--soft);
+}
+#addTile svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* In place of the timeline on a phone held sideways. */
+#formationStrip {
+  display: flex;
+  gap: 7px;
+  margin: -4px -8px 2px;
+  padding: 4px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding: 8px;
+  scrollbar-width: none;
+}
+#formationStrip button {
+  flex: 1 0 60px;
+  max-width: 90px;
+  height: 66px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border-radius: 13px;
+  background: var(--hold);
+}
+#formationStrip b {
+  max-width: calc(100% - 2px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  letter-spacing: -0.3px;
+}
+#formationStrip [aria-current] {
+  color: var(--accent);
+  background: var(--soft);
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
+#formationStrip #addTile {
+  flex: 0 0 48px;
+  color: var(--accent);
+  background: var(--soft);
+}

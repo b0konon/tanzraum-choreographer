@@ -150,8 +150,8 @@ test("S-curves draw both handles for the chosen dancer only", () => {
       }),
     );
   expect(draw(0)).toContain("M12 13C40 60 20 10 9 26");
-  expect(draw(0).match(/<line/g)).toHaveLength(2);
-  expect(draw()).not.toContain("<line");
+  expect(draw(0).match(/pathTether/g)).toHaveLength(2);
+  expect(draw()).not.toContain("pathTether");
 });
 test("the path bar offers the S-curve wherever a path can be curved", () => {
   const double = structuredClone(forms[0]);

@@ -27,7 +27,7 @@ const range = (first: number, last: number): Picked => ({
   anchor: null,
 });
 const panel = (initial?: Parameters<typeof RangePanel>[0]["initial"]) =>
-  renderToStaticMarkup(createElement(RangePanel, { initial }));
+  renderToStaticMarkup(createElement(RangePanel, { initial, onClose: () => {} }));
 const button = () =>
   renderToStaticMarkup(
     createElement(RangeButton, { id: "range", onOpen: () => {} }),
@@ -136,13 +136,13 @@ test("pasting previews the spot, the shift and a deliberate replacement", () => 
   expect(after).toContain('class="insert-after"');
   expect(after).toContain("16 s later");
   expect(after).toContain("Diamond: 00:32.0 → 00:48.0");
-  expect(after).toContain("Paste 2 formations</button>");
+  expect(after).toContain('aria-label="Paste 2 formations"');
   const replace = panel({ mode: "replace", target: range(3, 4) });
   expect(chosen(replace)).toEqual([3, 4]);
   expect(replace.match(/class="replacing"/g)).toHaveLength(2);
   expect(replace).toContain("Later formations keep their times.");
   // The dots announce the question that follows.
-  expect(replace).toContain("Replace 2 formations…</button>");
+  expect(replace).toContain('aria-label="Replace 2 formations…"');
   expect(panel({ target: range(5, 5) })).toContain("No later formations to move.");
 });
 

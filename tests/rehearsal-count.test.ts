@@ -31,7 +31,7 @@ test("shows the last count marked at or before the playhead", () => {
   const html = render(2);
   expect(shown(html)).toBe("1");
   expect(html).toContain("Last marked count");
-  expect(html).toContain("at 00:02.0");
+  expect(html).toContain("at 0:02.0");
   expect(html).toContain("Chorus &lt;starts&gt;");
   expect(shown(render(2.499))).toBe("1");
   expect(shown(render(2.5))).toBe("2");
@@ -42,7 +42,7 @@ test("never fills in counts between or after the marked ones", () => {
   for (const time of [3, 3.5, 4, 5.99]) expect(shown(render(time))).toBe("2");
   for (const time of [6.5, 20, 48]) {
     expect(shown(render(time))).toBe("7");
-    expect(render(time)).toContain("at 00:06.0");
+    expect(render(time)).toContain("at 0:06.0");
   }
 });
 
@@ -52,6 +52,29 @@ test("follows jumps back, as loops and seeks make them", () => {
   const before = render(0);
   expect(shown(before)).toBe("–");
   expect(before).toContain("None yet");
+});
+
+test("eight dots show the place in the eight-count", () => {
+  const dots = (time: number) =>
+    [...render(time).matchAll(/<i class="(\w*)"/g)].map((m) => m[1] || "-");
+  expect(dots(0)).toEqual(Array(8).fill("-"));
+  expect(dots(2)).toEqual(["now", ...Array(7).fill("-")]);
+  expect(dots(6)).toEqual([...Array(6).fill("past"), "now", "-"]);
+});
+
+test("explains the number unless it was only just marked", () => {
+  const live = (time: number, playing: boolean) => {
+    set({ playing });
+    return render(time).includes('class="live"');
+  };
+  expect(live(2.2, false)).toBe(false);
+  expect(live(2.2, true)).toBe(true);
+  expect(live(1, true)).toBe(false);
+  // The marks end at 6 seconds. It isn't a seven any more by now.
+  expect(live(12, true)).toBe(false);
+  set({ playing: false });
+  // Screen readers get the words either way.
+  expect(render(2.2)).toContain("Last marked count");
 });
 
 test("keeps room for notes only if the routine has some", () => {
@@ -72,7 +95,7 @@ test("adds to the rehearsal view, and leaves it alone without counts", () => {
   expect(html).toContain("Last marked count");
   expect(html).toContain("Arms up");
   expect(html).toContain(data.forms[0].note);
-  expect(html).toContain(page.nextCue(data, 0, 3));
+  expect(html.replace("\u00a0", " ")).toContain(page.nextCue(data, 0, 3));
   expect(render(3, [])).toBe("");
   expect(whole()).not.toContain("rehearseCount\"");
   const empty = whole();

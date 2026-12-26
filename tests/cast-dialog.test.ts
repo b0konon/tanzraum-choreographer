@@ -72,7 +72,6 @@ const review = (drafts: Drafts, spacing = keepGaps, source = data) => {
       index: 0,
       title: "Friday cast",
       rename: nothing,
-      back: nothing,
     }),
   );
 };
@@ -162,9 +161,9 @@ test("a name problem is tied to its field", () => {
 test("the review lists changes and explains the copy", () => {
   const html = review({ 0: absent(), 2: stand("Sam") });
   expect(html).toMatch(/8 → .*7 dancers/);
-  expect(html).toContain("<b>Mia</b> is absent");
+  expect(html).toContain("Mia<em>is absent</em>");
   expect(html).toContain("Leaves a gap");
-  expect(html).toContain("<b>Sam</b> stands in");
+  expect(html).toContain("Sam<em>stands in</em>");
   expect(html).toContain("one-time copy");
   expect(html).toContain("Nobody is moved.");
   expect(html).toContain('aria-label="Lineup comparison"');

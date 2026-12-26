@@ -2,13 +2,13 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { useEditor } from "../src/editor";
-import { LoopControls, LoopRow } from "../src/LoopControls";
+import { LoopChoices, LoopControls } from "../src/LoopControls";
 import { fitView } from "../src/timeline";
 import { LoopMarks, loopView } from "../src/TimelineView";
 
-const row = (props: Partial<ComponentProps<typeof LoopRow>>) =>
+const choices = (props: Partial<ComponentProps<typeof LoopChoices>>) =>
   renderToStaticMarkup(
-    createElement(LoopRow, {
+    createElement(LoopChoices, {
       a: null,
       b: null,
       active: false,
@@ -32,55 +32,60 @@ function control(state: object) {
 
 test("one button says which loop is running", () => {
   const off = control({});
-  expect(off).toContain('aria-expanded="false"');
+  expect(off).toMatch(/popoverTarget="abLoopMenu"/i);
   expect(off).toContain('aria-label="Loop, off"');
   expect(off).not.toMatch(/running|<b>/);
   const formation = control({ loop: true, index: 1 });
-  expect(formation).toContain('class="running"');
+  expect(formation).toMatch(/class="[^"]*running/);
   expect(formation).toContain('aria-label="Loop, repeating formation 2"');
-  expect(formation).toContain("<b>02</b>");
   const range = control({ rangeLoop: true });
-  expect(range).toContain('class="running"');
+  expect(range).toMatch(/class="[^"]*running/);
+  expect(range).toContain('aria-label="A–B loop, on"');
   expect(range).toContain("<b>A–B</b>");
   control({});
 });
 
-test("the row offers the formation beside A and B", () => {
-  expect(button(row({}), "loop")).toContain('title="Loop current formation"');
-  expect(button(row({}), "loop")).toContain('aria-pressed="false"');
-  const running = row({ formation: true });
+test("the menu offers the formation or a part from A to B", () => {
+  const html = choices({});
+  expect(button(html, "loop")).toContain('title="Loop current formation"');
+  for (const id of ["loop", "loopRange"])
+    expect(button(html, id)).toContain('aria-pressed="false"');
+  expect(html).toContain("Choose what to repeat.");
+  // A and B only show up once they are wanted.
+  expect(html).not.toMatch(/id="(loopA|loopB|loopToggle|loopClear)"/);
+  const running = choices({ formation: true, a: 12, b: 14 });
   expect(button(running, "loop")).toContain('aria-pressed="true"');
+  expect(button(running, "loopToggle")).toContain("Stop loop");
   expect(running).toContain("Repeating this formation");
-  // Setting up the other loop still says what comes next.
-  expect(row({ formation: true, a: 12 })).toContain("then set B.");
+  expect(running).not.toContain('id="loopA"');
 });
 
-test("the row leads from A to B to a running loop", () => {
-  const empty = row({});
+test("the menu leads from A to B to a running loop", () => {
+  const empty = choices({ chosen: true });
+  expect(button(empty, "loopRange")).toContain('aria-pressed="true"');
   expect(empty).toContain("Set A where the loop starts.");
   expect(button(empty, "loopA")).toContain('aria-disabled="false"');
-  for (const id of ["loopB", "loopRange", "loopClear"])
-    expect(button(empty, id)).toContain('aria-disabled="true"');
+  expect(button(empty, "loopB")).toContain('aria-disabled="true"');
+  expect(empty).not.toMatch(/id="(loopToggle|loopClear)"/);
 
-  const started = row({ a: 12.34, ready: true });
+  const started = choices({ a: 12.34, ready: true });
   expect(started).toContain("then set B.");
-  expect(button(started, "loopA")).toContain("00:12.3");
+  expect(button(started, "loopA")).toContain("0:12.3");
   expect(button(started, "loopB")).toContain('aria-disabled="false"');
-  expect(button(started, "loopRange")).toContain('aria-disabled="true"');
-  expect(button(started, "loopClear")).toContain('aria-disabled="false"');
+  expect(started).not.toContain('id="loopToggle"');
+  expect(button(started, "loopClear")).toContain("Clear A and B");
 
-  const running = row({ a: 12.3, b: 18.6, active: true });
+  const running = choices({ a: 12.3, b: 18.6, active: true });
   expect(running).toContain("Repeating 6.3 s");
-  expect(button(running, "loopB")).toContain("00:18.6");
-  expect(button(running, "loopRange")).toContain('aria-pressed="true"');
+  expect(button(running, "loopB")).toContain("0:18.6");
+  expect(button(running, "loopToggle")).toContain("Stop loop");
 });
 
 test("a loop that is off keeps both times and can start again", () => {
-  const off = row({ a: 12.3, b: 18.6 });
-  expect(button(off, "loopA")).toContain("00:12.3");
-  expect(button(off, "loopB")).toContain("00:18.6");
-  expect(button(off, "loopRange")).toContain('aria-pressed="false"');
-  expect(button(off, "loopRange")).toContain('aria-disabled="false"');
+  const off = choices({ a: 12.3, b: 18.6 });
+  expect(button(off, "loopA")).toContain("0:12.3");
+  expect(button(off, "loopB")).toContain("0:18.6");
+  expect(button(off, "loopToggle")).toContain("Start loop");
   // Too early to move B, but its time isn't dimmed like an empty one.
   expect(button(off, "loopB")).not.toContain("unset");
 });

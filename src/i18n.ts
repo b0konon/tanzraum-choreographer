@@ -27,6 +27,12 @@ export function subscribeLanguage(listener: () => void) {
     listeners.delete(listener);
   };
 }
+/** A number for reading, with a comma in German. */
+export const decimal = (value: number, digits = 2) =>
+  value.toFixed(digits).replace(".", language === "de" ? "," : ".");
+/** The same with only the digits it needs. */
+export const number = (value: number) =>
+  String(value).replace(".", language === "de" ? "," : ".");
 export function setLanguage(next: Language) {
   language = next;
   try {
@@ -44,7 +50,10 @@ export function updateDocumentLanguage(next: Language) {
 
 export function tr(key: keyof typeof de, ...values: unknown[]): string {
   const pattern = language === "de" ? de[key] : key;
-  return pattern.replace(/\{(\d+)\}/g, (_, index) => String(values[index]));
+  return pattern.replace(/\{(\d+)\}/g, (_, index) => {
+    const value = values[index];
+    return typeof value === "number" ? number(value) : String(value);
+  });
 }
 
 const nouns = {

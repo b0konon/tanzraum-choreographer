@@ -1,79 +1,15 @@
 /* Groups the options to turn them off together without affecting the layout. */
-.exportFields {
-  display: contents;
-}
-.exportFields:disabled label {
+.exportFields:disabled :is(label, .choices) {
   color: var(--muted);
   cursor: default;
 }
-.exportChoices {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-.exportChoices legend {
-  margin-bottom: 6px;
-  padding: 0;
-  font-size: 13px;
-  font-weight: 550;
-}
-.exportChoices label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 7px 12px;
-  border: 1px solid var(--input-edge);
-  border-radius: 10px;
-  font-weight: 400;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.exportChoices label:has(:checked) {
-  border-color: var(--accent);
-  background: var(--selected);
-}
-.exportChoices label:has(:focus-visible),
-#exportDancer:focus-visible,
-.batchRoster label:has(:focus-visible) {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-.exportChoices input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  outline: none;
-  accent-color: var(--accent);
-}
-.exportChoices svg {
-  flex: none;
-  color: var(--control);
-}
-.exportChoices label > span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.exportChoices b {
-  font-size: 14px;
-  font-weight: 600;
-}
-.exportChoices span span,
-#exportStatus {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.35;
-}
 /* Set in below the format it belongs to. */
-#fields .musicChoice {
-  margin-left: 20px;
-  /* Scrolls into view above the status, not behind it. */
-  scroll-margin-bottom: 110px;
+.musicChoice {
+  margin-left: 53px;
+  padding-left: 0;
+}
+.rows > .musicChoice::before {
+  left: 0;
 }
 /* Long filenames shouldn't push the explanation out of view. */
 .musicChoice b {
@@ -82,168 +18,98 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  font-weight: 450;
 }
-.musicChoice:has(:disabled) {
-  color: var(--muted);
-  cursor: default;
+.lengthNote {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 12px 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.35;
+  background: var(--selected);
 }
-.exportFormation {
-  margin: 0;
-  overflow-wrap: anywhere;
+.rows > .lengthNote::before {
+  content: none;
 }
-#exportDancer {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  margin-top: 5px;
-  padding: 0 8px;
-  border: 1px solid var(--input-edge);
-  border-radius: 9px;
-  /* Safari zooms in on fields with smaller text. */
-  font: 16px Inter, system-ui, sans-serif;
-  text-overflow: ellipsis;
+.lengthNote svg {
+  flex: none;
+  color: var(--accent);
 }
-#exportCues {
-  margin: 6px 0 0;
-  overflow-wrap: anywhere;
-}
-#fields .include:has(#exportPaths) {
-  min-height: 44px;
-}
-.include:has(:disabled) {
-  color: var(--muted);
-}
-.include input {
-  margin: 0;
-}
-/* Room for a name and two lines keeps Download still while files are made. */
+/* Room for a name and two lines keeps everything still while files are made. */
 .exportResult {
-  display: grid;
-  align-content: start;
-  gap: 4px;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 78px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+}
+.exportResult > :is(strong, #exportStatus) {
+  flex: 1 0 100%;
   min-width: 0;
-  min-height: 60px;
+  overflow-wrap: anywhere;
+}
+.exportResult strong {
+  font-size: 15px;
+  font-weight: 620;
 }
 #exportStatus {
   margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
 }
 #exportStatus.danger {
   color: var(--danger);
 }
-.exportResult {
-  position: sticky;
-  bottom: -5px;
-  margin-inline: -6px;
-  padding: 6px;
-  background: var(--surface);
-}
-/* On a phone held sideways, sharing goes beside the status to leave the options
-   more height. */
-@media (min-width: 460px) and (max-height: 510px) {
+/* Sharing goes beside the status to leave the options more height. */
+@media (min-width: 460px) {
   .exportResult:has(#shareFile) {
+    display: grid;
     grid-template-columns: 1fr auto;
-    column-gap: 8px;
   }
   #shareFile {
     grid-area: 1 / 2 / span 2;
-    align-self: center;
   }
 }
-.batchRoster {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-.batchRoster legend {
-  padding: 0;
-  font-size: 13px;
-  font-weight: 550;
+@media (max-height: 510px) {
+  .exportResult {
+    min-height: 56px;
+    padding-block: 6px;
+  }
 }
 .batchTools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 4px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .batchTools span {
   flex: 1;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.batchTools button {
-  min-height: 44px;
-  color: var(--accent);
+  padding-left: 16px;
   font-size: 13px;
-}
-.batchRoster ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.batchRoster li {
-  min-width: 0;
-}
-.batchRoster label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid var(--input-edge);
-  border-radius: 10px;
-  font-weight: 450;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.batchRoster label:has(:checked) {
-  border-color: var(--accent);
-  background: var(--selected);
-}
-.batchRoster input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  outline: none;
-  accent-color: var(--accent);
-}
-.batchRoster i {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--axis);
-  border-radius: 50%;
-}
-.batchRoster label span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* Keeps focused dancers clear of the status that covers the bottom edge. */
-#fields:has(.batchRoster) {
-  scroll-padding-bottom: 130px;
+  white-space: nowrap;
+  color: var(--muted);
 }
 .batchProgress {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .batchProgress progress {
   flex: 1;
   min-width: 0;
   height: 8px;
-  accent-color: var(--accent);
+  accent-color: var(--primary);
 }
 .batchProgress span {
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-}
-.exportResult button {
-  min-height: 44px;
 }

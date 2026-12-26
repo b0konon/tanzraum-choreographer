@@ -15,9 +15,9 @@ import { createCastProject, planCast, type CastChange } from "./castVariation";
 import { dancerCount } from "./CrewManager";
 import type { Crews } from "./CrewPicker";
 import { useEditor } from "./editor";
-import { Modal } from "./Modal";
+import { Leave, Modal } from "./Modal";
 import type { Routine } from "./model";
-import { Button } from "./shared";
+import { Avatar, Button, Icon } from "./shared";
 import { library } from "./storage";
 import "./cast-dialog.css";
 
@@ -105,10 +105,6 @@ function tally(cast: Cast, changes: CastChange[]) {
     tr(". The new project has {0}.", dancerCount(cast.length - gaps))
   );
 }
-const Dot = ({ color }: { color: string }) => (
-  <i className="castDot" style={{ background: color }} aria-hidden />
-);
-
 function Substitute({
   i,
   cast,
@@ -128,7 +124,7 @@ function Substitute({
   return (
     <div className="castSubstitute">
       {Array.isArray(crews) && crews.length > 0 && (
-        <label>
+        <label className="field">
           {tr("From a saved crew")}
           <select
             id={id + "Crew"}
@@ -164,36 +160,34 @@ function Substitute({
           </select>
         </label>
       )}
-      <div className="castDetails">
-        <label>
-          {tr("Substitute's name")}
-          <input
-            id={id}
-            autoComplete="off"
-            required
-            maxLength={80}
-            pattern=".*\S.*"
-            value={draft.name}
-            aria-invalid={problem ? true : undefined}
-            aria-describedby={problem ? id + "Problem" : undefined}
-            onChange={(e) => change({ name: e.target.value, pick: "" })}
-          />
-        </label>
-        <label>
-          {tr("Color")}
-          <input
-            id={id + "Color"}
-            type="color"
-            value={draft.color}
-            onChange={(e) => change({ color: e.target.value })}
-          />
-        </label>
-      </div>
+      <label className="field text">
+        {tr("Substitute's name")}
+        <input
+          id={id}
+          autoComplete="off"
+          required
+          maxLength={80}
+          pattern=".*\S.*"
+          value={draft.name}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? id + "Problem" : undefined}
+          onChange={(e) => change({ name: e.target.value, pick: "" })}
+        />
+      </label>
       {problem && (
-        <p className="castProblem" id={id + "Problem"}>
+        <p className="problem" id={id + "Problem"}>
           {problem}
         </p>
       )}
+      <label className="field">
+        {tr("Color")}
+        <input
+          id={id + "Color"}
+          type="color"
+          value={draft.color}
+          onChange={(e) => change({ color: e.target.value })}
+        />
+      </label>
     </div>
   );
 }
@@ -222,22 +216,22 @@ export function CastChanges({
           "” for a different cast. The original stays as it is, and later changes to it don't carry over.",
         )}
       </p>
-      <fieldset className="castDancers">
+      <fieldset>
         <legend>{tr("Who is absent for the whole routine?")}</legend>
-        <ul>
+        <ul className="rows people">
           {cast.map((dancer, i) => {
             const draft = drafts[i],
               absent = !!draft?.absent;
             return (
-              <li key={i} className={absent ? "absent" : undefined}>
-                <label className="castDancer">
+              <li key={i}>
+                <label className="pick">
                   <input
                     id={"castAbsent" + i}
                     type="checkbox"
                     checked={absent}
                     onChange={(e) => change(i, { absent: e.target.checked })}
                   />
-                  <Dot color={dancer.color} />
+                  <Avatar {...dancer} />
                   <span>
                     {i + 1}. {dancer.name}
                   </span>
@@ -250,7 +244,7 @@ export function CastChanges({
                       aria-label={tr("Fill {0}'s place", dancer.name)}
                     >
                       {[false, true].map((substitute) => (
-                        <label key={String(substitute)}>
+                        <label key={String(substitute)} className="pick">
                           <input
                             type="radio"
                             name={"castFill" + i}
@@ -286,18 +280,18 @@ export function CastChanges({
         </ul>
       </fieldset>
       {crews === "failed" && changes.some((c) => c.substitute) && (
-        <div className="castRetry">
-          <p className="hint" role="status">
+        <div className="hint offer">
+          <p role="status">
             {tr(
               "Couldn't load your saved crews. You can still enter a substitute.",
             )}
           </p>
-          <Button symbol="rotate-cw" onClick={retry}>
+          <Button className="soft" symbol="rotate-cw" onClick={retry}>
             {tr("Try again")}
           </Button>
         </div>
       )}
-      <p className="castTally" role="status">
+      <p className="notice" role="status">
         {tally(cast, changes)}
       </p>
     </>
@@ -316,7 +310,6 @@ export function CastReview({
   respace,
   title,
   rename,
-  back,
 }: {
   data: Routine;
   variation: Routine | null;
@@ -329,42 +322,43 @@ export function CastReview({
   respace: (spacing: Spacing) => void;
   title: string;
   rename: (title: string) => void;
-  back: () => void;
 }) {
   // Ticking a formation shows it, even again after browsing elsewhere.
   const [shown, show] = useState({ index, turn: 0 });
   return (
     <>
-      <div className="castReviewHead">
+      <div className="part">
         <h3 id="castReview" tabIndex={-1}>
           {data.dancers.length} → {dancerCount(variation?.dancers.length ?? 0)}
         </h3>
-        <Button id="castBack" symbol="arrow-left" onClick={back}>
-          {tr("Edit changes")}
-        </Button>
-      </div>
-      <ul className="castSummary" aria-label={tr("Cast changes")}>
-        {changes.map(({ index, substitute }) => (
-          <li key={index}>
-            <Dot color={data.dancers[index].color} />
-            <span>
-              <b>{data.dancers[index].name}</b>
-              {" " + tr("is absent")}
-            </span>
-            {substitute ? (
-              <>
-                <Dot color={substitute.color} />
+        <ul className="castSummary rows" aria-label={tr("Cast changes")}>
+          {changes.map(({ index, substitute }) => (
+            <li key={index}>
+              <span>
+                <Avatar {...data.dancers[index]} />
                 <span>
-                  <b>{substitute.name}</b>
-                  {" " + tr("stands in")}
+                  {data.dancers[index].name}
+                  <em>{tr("is absent")}</em>
                 </span>
-              </>
-            ) : (
-              <span className="castGap">{tr("Leaves a gap")}</span>
-            )}
-          </li>
-        ))}
-      </ul>
+              </span>
+              <Icon name="arrow-right" />
+              {substitute ? (
+                <span>
+                  <Avatar {...substitute} />
+                  <span>
+                    {substitute.name}
+                    <em>{tr("stands in")}</em>
+                  </span>
+                </span>
+              ) : (
+                <span>
+                  <em>{tr("Leaves a gap")}</em>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
       {open.length > 0 && (
         <CastSpacing
           {...{ data, open, asked, results, spacing }}
@@ -381,7 +375,7 @@ export function CastReview({
           notes={asked.length ? results.map(outcomeNote) : undefined}
         />
       )}
-      <label>
+      <label className="field text rows">
         {tr("New project title")}
         <input
           id="castTitle"
@@ -393,7 +387,7 @@ export function CastReview({
           onChange={(e) => rename(e.target.value)}
         />
       </label>
-      <div className="castNote">
+      <div className="castNote hint">
         <p>
           <b>{tr("This is a one-time copy.")}</b>
           {" " +
@@ -520,14 +514,28 @@ export function CastDialog() {
     <Modal
       title={reviewing ? tr("Review alternative cast") : tr("Alternative cast")}
       wide
-      label={reviewing ? tr("Create project") : tr("Review changes")}
+      label={reviewing ? tr("Create") : tr("Review")}
+      fullLabel={reviewing ? tr("Create project") : tr("Review changes")}
+      out={
+        reviewing && (
+          <Leave
+            id="castBack"
+            back
+            title={tr("Edit changes")}
+            aria-label={tr("Edit changes")}
+            onClick={back}
+          >
+            {tr("Back")}
+          </Leave>
+        )
+      }
       disabled={!changes.length}
       submit={reviewing ? () => void finish() : next}
     >
-      <div className="castVariation" ref={content}>
+      <div className="part" ref={content}>
         {plan ? (
           <CastReview
-            {...{ data, changes, index, spacing, title, rename, back }}
+            {...{ data, changes, index, spacing, title, rename }}
             {...plan}
             respace={(spacing) => {
               if (creating.current) return;
@@ -555,7 +563,7 @@ export function CastDialog() {
           />
         )}
         {(error ?? plan?.error) && (
-          <p className="castProblem" role="alert">
+          <p className="problem" role="alert">
             {error ?? plan?.error}
           </p>
         )}

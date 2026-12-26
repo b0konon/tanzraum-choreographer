@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { open, useEditor } from "./editor";
 import { tr } from "./i18n";
 import { close, Modal } from "./Modal";
+import { Logo } from "./Logo";
 import { importProject } from "./Projects";
 import { Button, Icon, type SymbolName } from "./shared";
 import "./guide.css";
@@ -20,9 +21,9 @@ function Choice({
   onClick: () => void;
 }) {
   return (
-    <Button id={id} className="choice" symbol={symbol} onClick={onClick}>
+    <Button id={id} className="more" symbol={symbol} onClick={onClick}>
       <span>
-        <b>{title}</b>
+        {title}
         <em>{text}</em>
       </span>
       <Icon name="chevron-right" />
@@ -39,32 +40,35 @@ export function Welcome() {
   useEffect(() => intro.current?.focus(), []);
   return (
     <Modal title={tr("Welcome to Tanzraum")} label={null}>
-      <p className="welcomeIntro" ref={intro} tabIndex={-1}>
+      <Logo />
+      <p className="hint intro" ref={intro} tabIndex={-1}>
         {tr(
           "Plan where everyone in your dance group stands and how you get from one formation to the next.",
         )}
       </p>
-      <Choice
-        id="welcomeNew"
-        symbol="plus"
-        title={tr("Start a new choreography")}
-        text={tr("With your own group, step by step")}
-        onClick={() => open("newProject")}
-      />
-      <Choice
-        id="welcomeExample"
-        symbol="play"
-        title={tr("Look at the example")}
-        text={tr("A short routine to play and try things out")}
-        onClick={close}
-      />
-      <Choice
-        id="welcomeImport"
-        symbol="upload"
-        title={tr("Open a file from someone")}
-        text={tr("A .tanzraum file you were sent")}
-        onClick={() => file.current?.click()}
-      />
+      <div className="rows">
+        <Choice
+          id="welcomeNew"
+          symbol="plus"
+          title={tr("Start a new choreography")}
+          text={tr("With your own group, step by step")}
+          onClick={() => open("newProject")}
+        />
+        <Choice
+          id="welcomeExample"
+          symbol="play"
+          title={tr("Look at the example")}
+          text={tr("A short routine to play and try things out")}
+          onClick={close}
+        />
+        <Choice
+          id="welcomeImport"
+          symbol="upload"
+          title={tr("Open a file from someone")}
+          text={tr("A .tanzraum file you were sent")}
+          onClick={() => file.current?.click()}
+        />
+      </div>
       <input
         ref={file}
         id="welcomeFile"

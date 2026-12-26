@@ -29,7 +29,7 @@ const render = (form: Formation, next?: Formation, ids = everyone) =>
 const names = (html: string) =>
   [...html.matchAll(/<th scope="row">(\w+)/g)].map((m) => m[1]);
 const applies = (html: string) =>
-  !html.match(/<button type="submit"[^>]*>/)![0].includes("disabled");
+  !html.match(/<button class="primary"[^>]*>/)![0].includes("disabled");
 
 beforeEach(() => {
   globalThis.alert = () => {};

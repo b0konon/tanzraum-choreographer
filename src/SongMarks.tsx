@@ -1,14 +1,24 @@
-import { CountControls, showCounts } from "./CountControls";
-import { CueControls, showCues } from "./CueControls";
+import type { ReactNode } from "react";
+import { showCounts } from "./CountControls";
+import { showCues } from "./CueControls";
 import { useEditor } from "./editor";
 import { tr } from "./i18n";
-import { MarkerControls, showMarkers } from "./MarkerControls";
+import { showMarkers } from "./MarkerControls";
 import { Button } from "./shared";
 import { ToolMenu } from "./ToolMenu";
 import "./song-marks.css";
 
-/** Everything that is marked at a time in the song, in one menu. */
-export function SongMarks() {
+/**
+ * Everything that is marked at a time in the song, in one menu. Where there is
+ * no room for the menus beside it, `more` adds what they hold.
+ */
+export function SongMarks({
+  more,
+  speed = 1,
+}: {
+  more?: (close: () => void) => ReactNode;
+  speed?: number; // The button shows it if it isn't the usual one.
+}) {
   const markers = useEditor((s) => s.data.markers?.length ?? 0),
     cues = useEditor((s) => s.data.cues?.length ?? 0),
     counts = useEditor((s) => s.data.counts?.length ?? 0);
@@ -39,16 +49,22 @@ export function SongMarks() {
     },
   ] as const;
   return (
-    <>
-      <ToolMenu
-        id="songMarks"
-        up
-        symbol="bookmark"
-        label={tr("Song marks")}
-        title={tr("Song marks: sections, cues and counts")}
-      >
-        {(close) =>
-          entries.map(({ id, symbol, name, hint, count, show }) => (
+    <ToolMenu
+      id="songMarks"
+      up
+      className={more && speed !== 1 ? "changed" : ""}
+      symbol={!more ? "bookmark" : speed === 1 ? "ellipsis" : undefined}
+      label={!more ? tr("Song marks") : speed === 1 ? "" : speed + "×"}
+      title={
+        more
+          ? tr("Song marks, timing and speed")
+          : tr("Song marks: sections, cues and counts")
+      }
+      status={more && speed !== 1 ? speed + "×" : undefined}
+    >
+      {(close) => (
+        <>
+          {entries.map(({ id, symbol, name, hint, count, show }) => (
             <Button
               key={id}
               id={id}
@@ -65,12 +81,10 @@ export function SongMarks() {
               </span>
               <small>{count}</small>
             </Button>
-          ))
-        }
-      </ToolMenu>
-      <MarkerControls />
-      <CueControls />
-      <CountControls />
-    </>
+          ))}
+          {more?.(close)}
+        </>
+      )}
+    </ToolMenu>
   );
 }

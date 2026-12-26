@@ -28,6 +28,7 @@ import { Button, Icon, type SymbolName } from "./shared";
 import { outdatedFailure, useUpdates } from "./updates";
 import { useScreenWakeLock } from "./useRehearsalSession";
 import {
+  LengthNote,
   MusicChoice,
   videoLength,
   VideoProgress,
@@ -53,7 +54,12 @@ export const defaultChoice: ExportChoice = {
   paths: true,
   skipped: [],
 };
-type Source = { data: Routine; index: number; track: File | null };
+type Source = {
+  data: Routine;
+  index: number;
+  track: File | null;
+  duration?: number; // Of the track, once it is known.
+};
 type Choice<T> = {
   value: T;
   symbol?: SymbolName;
@@ -176,29 +182,31 @@ function Choices<T extends string>({
 }) {
   const id = useId();
   return (
-    <fieldset className="exportChoices">
+    <fieldset>
       <legend>{legend}</legend>
-      {choices.map((choice) => (
-        <Fragment key={choice.value}>
-          <label>
-            <input
-              type="radio"
-              name={name}
-              value={choice.value}
-              checked={value === choice.value}
-              aria-labelledby={id + choice.value}
-              aria-describedby={id + choice.value + "About"}
-              onChange={() => onChange(choice.value)}
-            />
-            {choice.symbol && <Icon name={choice.symbol} />}
-            <span>
-              <b id={id + choice.value}>{choice.name}</b>
-              <span id={id + choice.value + "About"}>{choice.about}</span>
-            </span>
-          </label>
-          {value === choice.value && detail}
-        </Fragment>
-      ))}
+      <div className="rows">
+        {choices.map((choice) => (
+          <Fragment key={choice.value}>
+            <label className="pick">
+              <input
+                type="radio"
+                name={name}
+                value={choice.value}
+                checked={value === choice.value}
+                aria-labelledby={id + choice.value}
+                aria-describedby={id + choice.value + "About"}
+                onChange={() => onChange(choice.value)}
+              />
+              {choice.symbol && <Icon name={choice.symbol} />}
+              <span>
+                <span id={id + choice.value}>{choice.name}</span>
+                <em id={id + choice.value + "About"}>{choice.about}</em>
+              </span>
+            </label>
+            {value === choice.value && detail}
+          </Fragment>
+        ))}
+      </div>
     </fieldset>
   );
 }
@@ -211,7 +219,7 @@ export function ExportFields({
   choice: ExportChoice;
   onChange: (change: Partial<ExportChoice>) => void;
 }) {
-  const { data, index, track } = source,
+  const { data, index, track, duration = 0 } = source,
     { format, include, music, layout, focus, paths, skipped } = choice;
   const personal = format === "pdf" && layout === "personal",
     drawable = hasPaths(source, choice),
@@ -239,14 +247,19 @@ export function ExportFields({
                 />
               )
             : format === "video" && (
-                <MusicChoice
-                  id="videoMusic"
-                  name={tr("Include music")}
-                  about={tr("Without it, the video is silent.")}
-                  track={track}
-                  checked={music}
-                  onChange={(music) => onChange({ music })}
-                />
+                <>
+                  <MusicChoice
+                    id="videoMusic"
+                    name={tr("Include music")}
+                    about={tr("Without it, the video is silent.")}
+                    track={track}
+                    checked={music}
+                    onChange={(music) => onChange({ music })}
+                  />
+                  {track && music && (
+                    <LengthNote song={duration} total={videoLength(data)} />
+                  )}
+                </>
               )
         }
         onChange={(format) => onChange({ format })}
@@ -261,7 +274,7 @@ export function ExportFields({
         />
       )}
       {format === "png" && (
-        <p className="exportFormation">
+        <p className="nothing rows">
           {tr("Formation") + " "}
           {index + 1}
           {" " + tr("of") + " "}
@@ -269,30 +282,32 @@ export function ExportFields({
         </p>
       )}
       {(personal || format === "png") && (
-        <div className="exportDancer">
-          <label htmlFor="exportDancer">
-            {personal
-              ? tr("Cue sheet for")
-              : tr("Highlight a dancer (optional)")}
-          </label>
-          <select
-            id="exportDancer"
-            required={personal}
-            aria-describedby={summary ? "exportCues" : undefined}
-            value={focus ?? ""}
-            onChange={({ target: { value } }) =>
-              onChange({ focus: value === "" ? null : Number(value) })
-            }
-          >
-            <option value="">
-              {personal ? tr("Choose a dancer") : tr("No one")}
-            </option>
-            {data.dancers.map((dancer, i) => (
-              <option key={i} value={i}>
-                {dancer.name}
+        <div className="part">
+          <div className="rows field">
+            <label htmlFor="exportDancer">
+              {personal
+                ? tr("Cue sheet for")
+                : tr("Highlight a dancer (optional)")}
+            </label>
+            <select
+              id="exportDancer"
+              required={personal}
+              aria-describedby={summary ? "exportCues" : undefined}
+              value={focus ?? ""}
+              onChange={({ target: { value } }) =>
+                onChange({ focus: value === "" ? null : Number(value) })
+              }
+            >
+              <option value="">
+                {personal ? tr("Choose a dancer") : tr("No one")}
               </option>
-            ))}
-          </select>
+              {data.dancers.map((dancer, i) => (
+                <option key={i} value={i}>
+                  {dancer.name}
+                </option>
+              ))}
+            </select>
+          </div>
           {summary && (
             <p id="exportCues" className="hint">
               {summary}
@@ -301,19 +316,22 @@ export function ExportFields({
         </div>
       )}
       {format !== "project" && format !== "video" && (
-        <label className="include">
+        <label className="rows field">
+          <span className="name">
+            {drawable
+              ? tr("Show paths to the next formation")
+              : format === "png"
+                ? tr("No paths to show from this formation")
+                : tr("No paths to show in this routine")}
+          </span>
           <input
             type="checkbox"
             id="exportPaths"
+            className="switch"
             checked={paths && drawable}
             disabled={!drawable}
             onChange={(e) => onChange({ paths: e.target.checked })}
           />
-          {drawable
-            ? tr("Show paths to the next formation")
-            : format === "png"
-              ? tr("No paths to show from this formation")
-              : tr("No paths to show in this routine")}
         </label>
       )}
       {/* Last, so that a long roster doesn't push other options out of view. */}
@@ -385,7 +403,8 @@ type Run = { wanted: ExportJob; job: ExportJob; cancelled: boolean };
 export function Export() {
   const data = useEditor((s) => s.data),
     index = useEditor((s) => s.index),
-    track = useEditor((s) => s.track);
+    track = useEditor((s) => s.track),
+    duration = useEditor((s) => s.duration);
   const [choice, choose] = useState(defaultChoice),
     [attempt, retry] = useState(0),
     [latest, start] = useState<Run>(),
@@ -463,6 +482,7 @@ export function Export() {
   return (
     <Modal
       title={tr("Export project")}
+      out={tr("Close")}
       label={
         onRequest && !job
           ? filming
@@ -481,69 +501,78 @@ export function Export() {
         setTimeout(() => URL.revokeObjectURL(link.href), 30000);
         close();
       }}
+      foot={
+        <div className="exportResult" aria-busy={!!job && !done}>
+          {file && <strong>{file.name}</strong>}
+          <p id="exportStatus" role="status" className={failed ? "danger" : ""}>
+            {failed && outdated
+              ? outdatedFailure()
+              : batched
+                ? batchStatus(phase, count, file?.size, error)
+                : filming
+                  ? videoStatus(
+                      phase,
+                      { supported, music: choice.music && !!track, total },
+                      file?.size,
+                      error,
+                    )
+                  : exportStatus(choice, file && file.size, failed, !!job)}
+          </p>
+          {batched && phase === "running" && (
+            <BatchProgress
+              completed={completed}
+              total={count}
+              onCancel={cancel}
+            />
+          )}
+          {recording && (
+            <VideoProgress
+              elapsed={completed}
+              total={total}
+              onCancel={cancel}
+            />
+          )}
+          {failed && (
+            <Button
+              id="retryExport"
+              className="soft"
+              symbol="rotate-cw"
+              onClick={() => (onRequest ? create() : retry((n) => n + 1))}
+            >
+              {tr("Try again")}
+            </Button>
+          )}
+          {file && navigator.canShare?.({ files: [file] }) && (
+            <Button
+              id="shareFile"
+              className="soft"
+              symbol="upload"
+              onClick={async () => {
+                try {
+                  await navigator.share({ files: [file] });
+                  close();
+                } catch (err) {
+                  if (!(
+                    err instanceof DOMException && err.name === "AbortError"
+                  ))
+                    alert(tr("Download the file to share it."));
+                }
+              }}
+            >
+              {tr("Share file")}
+            </Button>
+          )}
+        </div>
+      }
     >
       {/* A stray tap on an option shouldn't throw away a long recording. */}
-      <fieldset className="exportFields" disabled={recording}>
+      <fieldset className="exportFields part" disabled={recording}>
         <ExportFields
-          source={{ data, index, track }}
+          source={{ data, index, track, duration }}
           choice={choice}
           onChange={(change) => choose((old) => ({ ...old, ...change }))}
         />
       </fieldset>
-      {/* Buttons stay with the status, which is in view at any scroll position. */}
-      <div className="exportResult" aria-busy={!!job && !done}>
-        {file && <strong>{file.name}</strong>}
-        <p id="exportStatus" role="status" className={failed ? "danger" : ""}>
-          {failed && outdated
-            ? outdatedFailure()
-            : batched
-              ? batchStatus(phase, count, file?.size, error)
-              : filming
-                ? videoStatus(
-                    phase,
-                    { supported, music: choice.music && !!track, total },
-                    file?.size,
-                    error,
-                  )
-                : exportStatus(choice, file && file.size, failed, !!job)}
-        </p>
-        {batched && phase === "running" && (
-          <BatchProgress
-            completed={completed}
-            total={count}
-            onCancel={cancel}
-          />
-        )}
-        {recording && (
-          <VideoProgress elapsed={completed} total={total} onCancel={cancel} />
-        )}
-        {failed && (
-          <Button
-            id="retryExport"
-            symbol="rotate-cw"
-            onClick={() => (onRequest ? create() : retry((n) => n + 1))}
-          >
-            {tr("Try again")}
-          </Button>
-        )}
-        {file && navigator.canShare?.({ files: [file] }) && (
-          <Button
-            id="shareFile"
-            symbol="upload"
-            onClick={async () => {
-              try {
-                await navigator.share({ files: [file] });
-                close();
-              } catch (err) {
-                if (!(err instanceof DOMException && err.name === "AbortError"))
-                  alert(tr("Download the file to share it."));
-              }
-            }}
-          >
-            {tr("Share file")}
-          </Button>
-        )}
-      </div>
     </Modal>
   );
 }

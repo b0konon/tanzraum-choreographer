@@ -22,6 +22,7 @@ export const icons = {
     '<path d="M10 2h4" />\n  <path d="m12 14 3-3" />\n  <circle cx="12" cy="14" r="8" />',
   "user-round":
     '<circle cx="12" cy="8" r="5" />\n  <path d="M20 21a8 8 0 0 0-16 0" />',
+  "arrow-right": '<path d="m12 5 7 7-7 7" />\n  <path d="M5 12h14" />',
   "arrow-left": '<path d="m12 19-7-7 7-7" />\n  <path d="M19 12H5" />',
   bookmark:
     '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />',

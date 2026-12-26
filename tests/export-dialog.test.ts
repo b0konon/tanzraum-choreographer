@@ -51,7 +51,7 @@ test("the dialog opens on the editable project and waits for its file", () => {
   expect(input(html, 'value="project"')).toContain("checked");
   expect(input(html, 'id="include"')).not.toContain("checked");
   expect(html).toContain("Include original file · song.mp3");
-  expect(html).toMatch(/<button id="submit"[^>]*disabled/);
+  expect(html).toMatch(/<button[^>]* id="submit"[^>]*disabled/);
   expect(html).toMatch(/id="exportStatus" role="status"[^>]*>Preparing file…/);
   expect(html).not.toContain("shareFile");
   expect(exportOptions(source(), defaultChoice)).toEqual({

@@ -1,4 +1,4 @@
-import { tr, quantity } from "./i18n";
+import { decimal, number, quantity, tr } from "./i18n";
 import {
   Fragment,
   useLayoutEffect,
@@ -25,13 +25,14 @@ import {
 } from "./formations";
 import { colors, removeDancer, type Stage } from "./model";
 import { Modal, Name, nameOf, num, close } from "./Modal";
-import { Button, Icon, Mini, meters } from "./shared";
+import { Avatar, Button, Icon, Mini, meters } from "./shared";
 import { Projects, Export } from "./Projects";
 import { deleteFormation, useDeleteReason } from "./DeleteTools";
 import { SplitField } from "./SplitTools";
 import type { Crew } from "./storage";
 import { projectStarted } from "./guide";
 import { NameDancers } from "./NameDancers";
+import { Segments } from "./ToolMenu";
 import { Welcome } from "./Welcome";
 import { CastDialog } from "./CastDialog";
 import { CrewManager } from "./CrewManager";
@@ -39,18 +40,25 @@ import { CrewPicker } from "./CrewPicker";
 import { obstacleKinds } from "./ObstacleLayer";
 import { PresetLibrary } from "./PresetLibrary";
 import { joiningPoint, newRoutine, numberedDancers } from "./newRoutine";
-import { draftOf, StageFields, stageOf } from "./StageFields";
+import {
+  draftOf,
+  StageFields,
+  stageLimits,
+  stageOf,
+  stageSize,
+} from "./StageFields";
 import { StageLibrary } from "./StageLibrary";
 import { BackgroundButton, BackgroundDialog } from "./BackgroundEditor";
 import { StagePicker } from "./StagePicker";
 import { stageFields } from "./stages";
+import "./dialogs.css";
 
 type Report = ReturnType<typeof inspectMove>["issues"][];
 function Dimensions({ stage }: { stage: Stage }) {
   return (
-    <div className="limits">
+    <div className="rows">
       {stageFields().map(([key, title]) => (
-        <label key={key}>
+        <label key={key} className="field">
           {title}
           <input
             type="number"
@@ -87,7 +95,8 @@ function Quality({ findings }: { findings: Report }) {
     <Modal
       title={tr("Check routine")}
       wide
-      label={expanded ? tr("Save & recheck") : tr("Done")}
+      label={expanded ? tr("Recheck") : undefined}
+      fullLabel={expanded ? tr("Save & recheck") : undefined}
       submit={(fields) => {
         if (!expanded) return close();
         edit((d) => {
@@ -99,17 +108,23 @@ function Quality({ findings }: { findings: Report }) {
     >
       <details
         id="settings"
+        className="rows"
         open={expanded}
         onToggle={(e) => expand(e.currentTarget.open)}
       >
         <summary>
-          {stage.width} × {stage.depth} m · {stage.speed} m/s · {stage.spacing}{" "}
-          {tr("m gap") + " "}
           <Icon name="settings-2" />
+          <span>
+            {tr("Limits")}
+            <em>
+              {stageSize(stage)} · {stageLimits(stage)}
+            </em>
+          </span>
+          <Icon name="chevron-down" />
         </summary>
         <Dimensions stage={stage} />
       </details>
-      <div className="hint">
+      <p className="hint">
         {tr(
           "Estimates follow straight or curved paths. Speed is averaged over each move. Gaps are measured center to center. Tap a warning to inspect it on stage.",
         )}
@@ -118,9 +133,9 @@ function Quality({ findings }: { findings: Report }) {
             tr(
               "Props and restricted zones are checked against the center of each dancer only, so leave extra room around them.",
             )}
-      </div>
+      </p>
       {kinds.size > 0 && (
-        <div className="explained">
+        <div className="explained rows">
           <p>
             {tr(
               "Warnings are hints. You can keep a formation that works in rehearsal.",
@@ -152,98 +167,104 @@ function Quality({ findings }: { findings: Report }) {
           </ul>
         </div>
       )}
-      <div className="report">
+      <div className="report part">
         {!findings.some((group) => group.length) && (
-          <p>{tr("No issues found at these limits.")}</p>
+          <p className="nothing rows">
+            {tr("No issues found at these limits.")}
+          </p>
         )}
         {findings.map((group, i) => {
           if (!group.length) return null;
           const f = data.forms[i];
           return (
             <div className="issueGroup" key={i}>
-              <strong>
+              <h3>
                 {i + 1} · {f.name}
                 {group.some(moving) ? " → " + data.forms[i + 1].name : ""}
-              </strong>
-              {group.map((issue, k) => {
-                const { kind, distance, t, i: a, j: b } = issue,
-                  travels = moving(issue);
-                const object = data.obstacles?.find(
-                    (o) => o.id === issue.obstacleId,
-                  ),
-                  type = object
-                    ? obstacleKinds[object.kind]
-                    : tr("stage object");
-                const timing = f.timings?.[a];
-                const seconds = f.travel * (timing ? timing[1] - timing[0] : 1);
-                const offset =
-                  !travels || !f.travel
-                    ? 0
-                    : f.duration - f.travel + t * f.travel;
-                return (
-                  <Button
-                    key={k}
-                    className="finding"
-                    data-form={i}
-                    data-issue={k}
-                    onClick={() => {
-                      close();
-                      set({
-                        paths: travels,
-                        highlight: b === undefined ? [a] : [a, b],
-                      });
-                      seek(start(i) + offset);
-                    }}
-                  >
-                    <span>
-                      <b>
-                        {data.dancers[a].name}
-                        {b !== undefined
-                          ? " & " + data.dancers[b].name
-                          : ""} ·{" "}
-                        {kind === "speed"
-                          ? seconds
-                            ? (distance / seconds).toFixed(2) + " m/s"
-                            : tr("No travel time")
-                          : kind === "spacing"
-                            ? tr("Tight spacing")
-                            : kind === "obstacle"
-                              ? object
-                                ? `${object.name} (${type})`
-                                : tr("Stage object")
-                              : tr("Possible collision")}
-                      </b>
-                      <em>
-                        {kind !== "obstacle" && meters(distance) + " "}
-                        {kind === "speed"
-                          ? tr(
-                              "in {0} s. Allow at least {1} s.",
-                              Number(seconds.toPrecision(6)),
-                              needed(distance, stage),
-                            )
-                          : kind === "spacing"
-                            ? tr("apart in this formation.")
-                            : kind === "obstacle"
-                              ? travels
-                                ? tr(
-                                    "Center reaches this {0} {1} s into travel.",
-                                    type,
-                                    (t * f.travel).toFixed(2),
-                                  )
+              </h3>
+              <div className="rows">
+                {group.map((issue, k) => {
+                  const { kind, distance, t, i: a, j: b } = issue,
+                    travels = moving(issue);
+                  const object = data.obstacles?.find(
+                      (o) => o.id === issue.obstacleId,
+                    ),
+                    type = object
+                      ? obstacleKinds[object.kind]
+                      : tr("stage object");
+                  const timing = f.timings?.[a];
+                  const seconds =
+                    f.travel * (timing ? timing[1] - timing[0] : 1);
+                  const offset =
+                    !travels || !f.travel
+                      ? 0
+                      : f.duration - f.travel + t * f.travel;
+                  return (
+                    <Button
+                      key={k}
+                      className="finding more"
+                      data-form={i}
+                      data-issue={k}
+                      onClick={() => {
+                        close();
+                        set({
+                          paths: travels,
+                          highlight: b === undefined ? [a] : [a, b],
+                        });
+                        seek(start(i) + offset);
+                      }}
+                    >
+                      <span>
+                        <b>
+                          {data.dancers[a].name}
+                          {b !== undefined
+                            ? " & " + data.dancers[b].name
+                            : ""}{" "}
+                          ·{" "}
+                          {kind === "speed"
+                            ? seconds
+                              ? decimal(distance / seconds) + " m/s"
+                              : tr("No travel time")
+                            : kind === "spacing"
+                              ? tr("Tight spacing")
+                              : kind === "obstacle"
+                                ? object
+                                  ? `${object.name} (${type})`
+                                  : tr("Stage object")
+                                : tr("Possible collision")}
+                        </b>
+                        <em>
+                          {kind !== "obstacle" && meters(distance) + " "}
+                          {kind === "speed"
+                            ? tr(
+                                "in {0} s. Allow at least {1} s.",
+                                Number(seconds.toPrecision(6)),
+                                needed(distance, stage),
+                              )
+                            : kind === "spacing"
+                              ? tr("apart in this formation.")
+                              : kind === "obstacle"
+                                ? travels
+                                  ? tr(
+                                      "Center reaches this {0} {1} s into travel.",
+                                      type,
+                                      decimal(t * f.travel),
+                                    )
+                                  : tr(
+                                      "Center is inside this {0} at the start of the formation.",
+                                      type,
+                                    )
                                 : tr(
-                                    "Center is inside this {0} at the start of the formation.",
-                                    type,
-                                  )
-                              : tr(
-                                  "apart {0} s into travel.",
-                                  (t * f.travel).toFixed(2),
-                                )}
-                      </em>
-                    </span>
-                    <Icon name="chevron-right" />
-                  </Button>
-                );
-              })}
+                                    "apart {0} s into travel.",
+                                    decimal(t * f.travel),
+                                  )}
+                        </em>
+                      </span>
+                      <Icon name="chevron-right" />
+                    </Button>
+                  );
+                })}
+              </div>
             </div>
           );
         })}
@@ -279,7 +300,7 @@ function TimeField({
   }
   // The label sits outside the group so tapping it focuses the input.
   return (
-    <div>
+    <div className="field">
       <label htmlFor={props.id}>{label}</label>
       <div className="stepper">
         <Button
@@ -319,11 +340,7 @@ function SuggestViews({
   show: (saved: boolean) => void;
 }) {
   return (
-    <div
-      className="presetViews"
-      role="group"
-      aria-label={tr("Formation source")}
-    >
+    <Segments label={tr("Formation source")}>
       <Button
         id="suggestedShapes"
         symbol="sparkles"
@@ -340,7 +357,7 @@ function SuggestViews({
       >
         {tr("My presets")}
       </Button>
-    </div>
+    </Segments>
   );
 }
 function Suggest() {
@@ -379,7 +396,7 @@ function Suggest() {
     return (
       <Modal title={tr("Suggest next formation")} wide>
         {views}
-        <p className="hint">
+        <p className="nothing rows">
           {tr("Bring at least one dancer onstage to see suggestions.")}
         </p>
       </Modal>
@@ -391,7 +408,8 @@ function Suggest() {
     <Modal
       title={tr("Suggest next formation")}
       wide
-      label={tr("Insert after current")}
+      label={tr("Insert")}
+      fullLabel={tr("Insert after current")}
       submit={() =>
         edit((d, i) => {
           d.forms[i].travel = travel;
@@ -417,15 +435,15 @@ function Suggest() {
             duration={travel}
           />
         </div>
-        <div>
-          <strong id="pickName">{pick.name}</strong>
+        <div className="rows">
           <p id="distance">
+            <strong id="pickName">{pick.name}</strong>
             {tr("Longest trip") + " "}
             {meters(pick.max)}
             {" " + tr("· Needs") + " "}
-            {needed(pick.max, stage)}
+            {number(needed(pick.max, stage))}
             {" " + tr("s at") + " "}
-            {stage.speed} m/s
+            {number(stage.speed)} m/s
           </p>
           <TimeField
             label={tr("Travel from {0} (s)", f.name)}
@@ -445,12 +463,12 @@ function Suggest() {
           </Button>
         </div>
       </div>
-      <div className="hint">
+      <p className="hint">
         {tr(
           "Fewer warnings and shorter trips from this formation rank first. Inserting a formation shifts later cues by",
         )}{" "}
         {Number(f.duration.toPrecision(6))} s.
-      </div>
+      </p>
       <div id="choices">
         {choices.map((c, i) => (
           <Button
@@ -537,7 +555,8 @@ function EditFormation({ add }: { add: boolean }) {
   return (
     <Modal
       title={add ? tr("Add formation") : tr("Edit formation")}
-      label={add ? tr("Add after current") : tr("Save changes")}
+      label={add ? tr("Add") : tr("Save")}
+      fullLabel={add ? tr("Add after current") : tr("Save changes")}
       submit={(fields) => {
         const duration = num(fields, "duration"),
           travel = num(fields, "travel");
@@ -563,10 +582,12 @@ function EditFormation({ add }: { add: boolean }) {
         );
       }}
     >
-      <Name
-        value={add ? tr("Formation") + " " + (data.forms.length + 1) : f.name}
-      />
-      <div className="row">
+      <div className="rows">
+        <Name
+          value={add ? tr("Formation") + " " + (data.forms.length + 1) : f.name}
+        />
+      </div>
+      <div className="rows">
         <TimeField
           label={tr("Total seconds")}
           id="duration"
@@ -583,12 +604,12 @@ function EditFormation({ add }: { add: boolean }) {
           min="0"
         />
       </div>
-      <small>
+      <p className="hint">
         {tr(
           "Travel to the next formation takes place at the end of this time. The last formation stays in place.",
         )}
-      </small>
-      <label>
+      </p>
+      <label className="rows field text">
         {tr("Rehearsal note")}
         <textarea
           ref={note}
@@ -600,29 +621,31 @@ function EditFormation({ add }: { add: boolean }) {
       </label>
       {!add && (
         <>
-          <div className="row">
-            <Button
-              id="earlier"
-              symbol="arrow-up"
-              disabled={!index}
-              onClick={() => move(-1)}
-            >
-              {tr("Earlier")}
-            </Button>
-            <Button
-              id="later"
-              symbol="arrow-down"
-              disabled={index === data.forms.length - 1}
-              onClick={() => move(1)}
-            >
-              {tr("Later")}
-            </Button>
+          <div className="rows">
+            <div className="row">
+              <Button
+                id="earlier"
+                symbol="arrow-up"
+                disabled={!index}
+                onClick={() => move(-1)}
+              >
+                {tr("Earlier")}
+              </Button>
+              <Button
+                id="later"
+                symbol="arrow-down"
+                disabled={index === data.forms.length - 1}
+                onClick={() => move(1)}
+              >
+                {tr("Later")}
+              </Button>
+            </div>
+            <SplitField />
           </div>
-          <SplitField />
           <Button
             id="remove"
             symbol="trash-2"
-            className="danger"
+            className="rows danger"
             disabled={kept !== undefined}
             aria-describedby={kept && "removeInfo"}
             onClick={deleteFormation}
@@ -630,9 +653,9 @@ function EditFormation({ add }: { add: boolean }) {
             {tr("Delete formation")}
           </Button>
           {kept && (
-            <div className="hint" id="removeInfo">
+            <p className="hint" id="removeInfo">
               {kept}
-            </div>
+            </p>
           )}
         </>
       )}
@@ -644,7 +667,8 @@ function NewProject() {
   return (
     <Modal
       title={tr("New project")}
-      label={tr("Create project")}
+      label={tr("Create")}
+      fullLabel={tr("Create project")}
       submit={async (fields) => {
         const data = newRoutine({
           title: nameOf(fields),
@@ -654,7 +678,9 @@ function NewProject() {
         if (await addProject(() => ({ data }))) projectStarted();
       }}
     >
-      <Name label={tr("Project title")} value={tr("Untitled")} />
+      <div className="rows">
+        <Name label={tr("Project title")} value={tr("Untitled")} />
+      </div>
       <CrewPicker crew={crew} choose={choose} />
       <StagePicker initial={defaultStage} />
     </Modal>
@@ -670,7 +696,8 @@ function StageDimensions() {
       <Modal
         title={tr("Stage dimensions")}
         wide
-        label={tr("Save stage")}
+        label={tr("Save")}
+        fullLabel={tr("Save stage")}
         submit={(fields) =>
           edit((d) => {
             d.stage = stageFrom(fields);
@@ -678,13 +705,14 @@ function StageDimensions() {
         }
       >
         <StageFields draft={draft} write={write} />
-        <div className="hint">
+        <p className="hint">
           {tr(
             "Width runs along the audience edge. Depth runs from the audience to backstage. Changing the size scales all formations proportionally and recalculates warnings. Max speed and min gap set the limits for warnings and suggestions.",
           )}
-        </div>
+        </p>
         <BackgroundButton
           id="dimensionsBackground"
+          className="rows"
           onOpen={(from) => {
             opener.current = from;
             editBackground(true);
@@ -719,7 +747,7 @@ export function MusicFields({
     return (
       // The keys give each step new buttons, so the focus moves along.
       <Fragment key="ask">
-        <p id="trackWarning" style={{ overflowWrap: "anywhere" }}>
+        <p id="trackWarning" className="nothing">
           {asking === "replace" ? tr("Replace") : tr("Remove")} “{name}
           {tr("”? Undo can’t bring it back.")}
         </p>
@@ -768,17 +796,18 @@ export function MusicFields({
       </Button>
       <Button
         id="remove"
+        className="danger"
         symbol="trash-2"
         autoFocus={last === "remove"}
         onClick={() => ask("remove")}
       >
         {tr("Remove track")}
       </Button>
-      <small>
+      <p>
         {tr(
           "Music is saved locally with this project. Include it in an export to transfer it to another device.",
         )}
-      </small>
+      </p>
     </Fragment>
   );
 }
@@ -788,15 +817,18 @@ function Music() {
     [last, remember] = useState<TrackChange>();
   return (
     <Modal title={tr("Music")}>
-      <MusicFields
-        name={name}
-        asking={asking}
-        last={last}
-        ask={(change) => {
-          if (change) remember(change);
-          choose(change);
-        }}
-      />
+      {name && <h3>{name}</h3>}
+      <div className="rows music">
+        <MusicFields
+          name={name}
+          asking={asking}
+          last={last}
+          ask={(change) => {
+            if (change) remember(change);
+            choose(change);
+          }}
+        />
+      </div>
     </Modal>
   );
 }
@@ -836,7 +868,9 @@ export function Dialogs({ findings }: { findings: Report }) {
             })
           }
         >
-          <Name label={tr("Project title")} value={data.title} />
+          <div className="rows">
+            <Name label={tr("Project title")} value={data.title} />
+          </div>
         </Modal>
       );
     case "dimensions":
@@ -845,40 +879,43 @@ export function Dialogs({ findings }: { findings: Report }) {
       return <Music />;
     case "cast":
       return (
-        <Modal title={tr("Dancers")}>
-          <Button
-            id="newDancer"
-            symbol="plus"
-            onClick={() => open(data.dancers.length)}
-          >
-            {tr("Add dancer")}
-          </Button>
-          <Button
-            id="nameDancers"
-            symbol="pencil"
-            onClick={() => open("names")}
-          >
-            {tr("Enter names")}
-          </Button>
-          <Button
-            id="castVariation"
-            symbol="users-round"
-            onClick={() => open("castVariation")}
-          >
-            {tr("Create alternative cast")}
-          </Button>
-          <div className="roster">
+        <Modal title={quantity(data.dancers.length, "dancer")}>
+          <div className="roster rows people">
             {data.dancers.map((d, i) => (
               <Button
                 key={i}
                 id={"d" + i}
-                symbol="pencil"
+                className="more"
                 onClick={() => open(i)}
               >
-                <i style={{ backgroundColor: d.color }} />
+                <Avatar {...d} />
                 <span>{d.name}</span>
+                <Icon name="chevron-right" />
               </Button>
             ))}
+          </div>
+          <div className="rows">
+            <Button
+              id="newDancer"
+              symbol="plus"
+              onClick={() => open(data.dancers.length)}
+            >
+              {tr("Add dancer")}
+            </Button>
+            <Button
+              id="nameDancers"
+              symbol="pencil"
+              onClick={() => open("names")}
+            >
+              {tr("Enter names")}
+            </Button>
+            <Button
+              id="castVariation"
+              symbol="users-round"
+              onClick={() => open("castVariation")}
+            >
+              {tr("Create alternative cast")}
+            </Button>
           </div>
           <CrewManager />
         </Modal>
@@ -893,6 +930,7 @@ export function Dialogs({ findings }: { findings: Report }) {
       return (
         <Modal
           title={dancer ? tr("Edit dancer") : tr("Add dancer")}
+          label={dancer ? tr("Save") : tr("Add")}
           submit={(fields) =>
             edit((d) => {
               d.dancers[i] = {
@@ -911,21 +949,23 @@ export function Dialogs({ findings }: { findings: Report }) {
             })
           }
         >
-          <Name value={dancer?.name || ""} />
-          <label>
-            {tr("Marker color")}
-            <input
-              id="color"
-              name="color"
-              type="color"
-              defaultValue={dancer?.color || colors[i % colors.length]}
-            />
-          </label>
+          <div className="rows">
+            <Name value={dancer?.name || ""} />
+            <label className="field">
+              {tr("Marker color")}
+              <input
+                id="color"
+                name="color"
+                type="color"
+                defaultValue={dancer?.color || colors[i % colors.length]}
+              />
+            </label>
+          </div>
           {dancer && (
             <Button
               id="remove"
               symbol="trash-2"
-              className="danger"
+              className="rows danger"
               disabled={data.dancers.length === 1}
               onClick={() => edit((d) => removeDancer(d, i))}
             >

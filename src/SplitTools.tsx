@@ -50,7 +50,10 @@ export function ExplainedButton({
 export function SplitButton({
   id = "split",
   onSplit,
-}: { id?: string; onSplit?: () => void } = {}) {
+}: {
+  id?: string;
+  onSplit?: () => void;
+}) {
   return (
     <ExplainedButton
       id={id}
@@ -59,14 +62,12 @@ export function SplitButton({
       title={tr("Split this formation at the playhead")}
       aria-label={tr("Split formation at playhead")}
       onClick={() => {
-        onSplit?.();
         splitAtPlayhead();
+        onSplit?.();
       }}
     >
-      <span>
-        {tr("Split")}
-        <i>{" " + tr("at playhead")}</i>
-      </span>
+      <span className="brief">{tr("Split")}</span>
+      <span className="whole">{tr("Split at playhead")}</span>
     </ExplainedButton>
   );
 }
@@ -85,13 +86,13 @@ export function SplitField() {
       >
         {tr("Split at playhead")}
       </Button>
-      <div className="hint" id="splitInfo">
+      <p className="hint" id="splitInfo">
         {reason ??
           tr(
             "Splits the hold at {0}. Later formations keep their times.",
             time,
           )}
-      </div>
+      </p>
     </div>
   );
 }

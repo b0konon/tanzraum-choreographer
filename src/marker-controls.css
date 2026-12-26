@@ -1,201 +1,91 @@
-/* The list scrolls. The buttons around it stay in reach. */
-:is(#markerDialog, #cueDialog, #countDialog) {
-  box-sizing: border-box;
-  width: min(460px, 94vw);
-  max-height: 92dvh;
-  overflow-y: auto;
-}
-:is(#markerDialog, #cueDialog, #countDialog)[open] {
-  display: flex;
-  flex-direction: column;
-}
-:is(#markerDialog, #cueDialog, #countDialog) > * {
-  flex: none;
-}
-:is(#markerDialog, #cueDialog, #countDialog) button {
-  min-height: 44px;
-  min-width: 44px;
-}
-:is(#markerDialog, #cueDialog, #countDialog) .heading {
-  gap: 4px;
-}
-:is(#markerDialog, #cueDialog, #countDialog) b {
-  font-weight: 650;
-}
-:is(#markerDialog, #cueDialog, #countDialog) em {
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 450;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-:is(#markerDialog, #cueDialog, #countDialog) em.warn {
-  color: #aa530e;
-}
-[data-theme="dark"] :is(#markerDialog, #cueDialog, #countDialog) em.warn {
-  color: #ffb975;
-}
-:is(#markerDialog, #cueDialog, #countDialog) .hint {
-  margin: 0;
-}
-:is(#markerDialog, #cueDialog, #countDialog) > .hint {
-  margin: 16px 4px 4px;
-}
-.markerAdd {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 12px;
-}
-.markerAdd button {
-  justify-content: flex-start;
-  min-width: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--edge);
-  text-align: left;
-  white-space: normal;
-}
-.markerAdd svg {
-  color: var(--accent);
-}
-.markerAdd span,
-.markerJump span {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-:is(#markerDialog, #cueDialog, #countDialog) > .markerList {
-  flex: 0 1 auto;
-  min-height: 116px;
-  margin: 12px 0 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-}
+/* Sections, bookmarks, cues and counts, by time */
 .markerList li {
+  --indent: 60px;
   display: flex;
   align-items: center;
-  border-top: 1px solid var(--edge);
+  padding-right: 6px;
 }
 .markerList li > button {
   flex: none;
-  color: var(--control);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--accent);
 }
 .markerList li > .markerJump {
   flex: 1;
   min-width: 0;
+  min-height: 58px;
   justify-content: flex-start;
-  padding: 9px 8px;
-  text-align: left;
+  gap: 13px;
+  padding: 8px 6px 8px 14px;
+  text-align: start;
   white-space: normal;
   color: var(--ink);
 }
-.markerJump svg {
-  color: var(--accent);
-}
-.markerJump b {
-  overflow-wrap: anywhere;
-}
-.markerList [aria-disabled="true"] {
-  cursor: default;
-}
-.markerJump[aria-disabled="true"] :is(svg, b),
-.markerLoop[aria-disabled="true"] {
-  opacity: 0.45;
-}
-:is(#markerForm, #cueForm, #countForm) {
-  display: grid;
-  gap: 14px;
-  margin-top: 12px;
-  outline: none;
-}
-.markerKind {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--track);
-}
-.markerKind [aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--surface);
-  box-shadow: 0 1px 4px #24234026;
-}
-:is(#markerForm, #cueForm, #countForm) input {
-  box-sizing: border-box;
-}
-:is(#markerForm, #cueForm, #countForm) .stepper input {
-  font-variant-numeric: tabular-nums;
-}
-:is(#markerForm, #cueForm, #countForm) .stepper button {
-  min-width: 40px;
-}
-:is(#markerForm, #cueForm, #countForm) input[aria-invalid],
-:is(#markerForm, #cueForm, #countForm) .stepper:has([aria-invalid]) {
-  border-color: var(--danger);
-}
-.markerTimes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 12px;
-}
-.markerTimes > :only-child {
-  grid-column: 1 / -1;
-}
-:is(#markerForm, #cueForm, #countForm) .usePlayhead {
-  width: 100%;
-  font-size: 12px;
-  white-space: normal;
-  color: var(--accent);
-}
-.markerError {
-  margin: 5px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--danger);
-}
-.markerActions {
-  display: flex;
-  gap: 8px;
-}
-.markerActions .primary {
-  flex: 1;
-}
-.markerNotice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.markerNotice p {
-  margin: 0;
+.markerJump > span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.markerNotice p:not(:empty) {
-  padding: 12px 4px 0;
+.markerJump b {
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.25;
 }
-.markerNotice button {
+.markerJump em {
+  font-variant-numeric: tabular-nums;
+}
+/* The look it has on the timeline */
+.markerSign {
   flex: none;
-  margin-top: 8px;
-  color: var(--accent);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 17px;
+  font-style: normal;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  background: var(--fill);
 }
-@media (max-width: 540px) {
-  :is(#markerDialog, #cueDialog, #countDialog) {
-    padding: 14px;
-  }
-  .markerAdd button {
-    gap: 7px;
-    padding: 9px 8px;
-  }
+.markerSign svg {
+  width: 18px;
 }
-@media (max-width: 340px) {
-  .markerTimes {
-    grid-template-columns: 1fr;
-  }
+.markerSign.point {
+  color: var(--raised);
+  background: var(--muted);
+}
+.markerList [aria-disabled="true"] {
+  opacity: 1;
+}
+.markerJump[aria-disabled="true"] :is(.markerSign, b),
+.markerLoop[aria-disabled="true"] {
+  opacity: 0.45;
+}
+.cueList b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.songTime .ways {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.songTime .ways button {
+  flex: none;
+  max-width: 100%;
+}
+.songTime .ways:has(select) {
+  flex-wrap: wrap;
+}
+dialog .songTime .ways select {
+  flex: 0 1 auto;
+  min-width: 96px;
+  font-size: 16px;
 }

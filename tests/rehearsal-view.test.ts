@@ -142,3 +142,33 @@ test("following a dancer counts down to their departure and arrival", () => {
   form.wings = ["right"];
   expect(view.nextCue(data, 0, 10, 0)).toBe(`${next.name} in 3 s`);
 });
+
+test("options show what is chosen and switched on", () => {
+  type Wake = ComponentProps<typeof view.RehearsalOptions>["session"];
+  const render = (session: Partial<Wake>, focus: number | null, mirrored = false) =>
+    renderToStaticMarkup(
+      createElement(view.RehearsalOptions, {
+        session: { delay: 0, keepAwake: false, wakeStatus: "off", ...session } as Wake,
+        focus,
+        onFocus: nothing,
+        mirrored,
+        onMirror: nothing,
+      }),
+    );
+  const plain = render({}, null);
+  expect(plain).not.toMatch(/rehearsePick on|aria-pressed="true"/);
+  for (const word of ["Everyone", "Mirror", "Countdown", "Stay awake"])
+    expect(plain).toContain(`>${word}</span>`);
+  const html = render({ delay: 5, keepAwake: true, wakeStatus: "active" }, 1, true);
+  expect(html.match(/rehearsePick on/g)).toHaveLength(2);
+  expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
+  expect(html).toContain(`>${sample().dancers[1].name}</span>`);
+  expect(html).toContain(">5 s</span>");
+});
+
+test("the seek bar shows every move, except out of the last formation", () => {
+  const { forms } = sample(),
+    html = renderToStaticMarkup(createElement(view.SeekBar));
+  expect(html.match(/<i style/g)).toHaveLength(forms.length - 1);
+  expect(html).toContain(`<i style="width:${(100 * forms[0].travel) / forms[0].duration}%"`);
+});

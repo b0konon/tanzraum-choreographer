@@ -11,8 +11,7 @@ import {
   type Preset,
 } from "./presets";
 import { movable, onStage } from "./selection";
-import { Button, Mini } from "./shared";
-import "./preset-library.css";
+import { Button, Icon, Mini } from "./shared";
 
 type Mode = "preview" | "rename" | "delete";
 type Failure = { at: "new" | number; text: string };
@@ -114,7 +113,7 @@ export function applyPreset(preset: Preset): string | null {
 
 function Problem({ id, text }: { id?: string; text?: string | null }) {
   return text ? (
-    <p className="presetProblem" id={id} role="alert">
+    <p className="problem" id={id} role="alert">
       {text}
     </p>
   ) : null;
@@ -137,7 +136,7 @@ function NameField({
   onEnter: () => void;
 }) {
   return (
-    <div className="presetName">
+    <div className="field text">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -213,7 +212,7 @@ export function PresetEntry({
       held = heldBack(form);
     return (
       <>
-        <div className="presetPreview">
+        <div className="entryPreview">
           {blocked ? (
             <Spots data={data} preset={preset} />
           ) : (
@@ -227,10 +226,7 @@ export function PresetEntry({
             />
           )}
           <div>
-            <p
-              id={key + "-note"}
-              className={blocked ? "presetProblem" : "hint"}
-            >
+            <p id={key + "-note"} className={blocked ? "problem" : "hint"}>
               {blocked ??
                 (same
                   ? tr("“{0}” already uses these positions.", form.name)
@@ -241,7 +237,11 @@ export function PresetEntry({
                     ) + (held ? " " + tr("Leaves {0} in place.", held) : ""))}
             </p>
             {!blocked && !same && (
-              <Button symbol="play" onClick={() => replay(play + 1)}>
+              <Button
+                className="soft"
+                symbol="play"
+                onClick={() => replay(play + 1)}
+              >
                 {tr("Preview")}
               </Button>
             )}
@@ -258,7 +258,7 @@ export function PresetEntry({
         >
           {tr("Apply to current formation")}
         </Button>
-        <div className="presetActions">
+        <div className="actions">
           <Button
             id={key + "-rename"}
             symbol="pencil"
@@ -283,11 +283,10 @@ export function PresetEntry({
     );
   }
   return (
-    <li>
+    <li className="entry">
       <Button
         id={key}
         className="presetToggle"
-        symbol={mode ? "chevron-down" : "chevron-right"}
         aria-expanded={!!mode}
         aria-controls={mode ? key + "-details" : undefined}
         onClick={() => onMode(mode ? null : "preview")}
@@ -297,11 +296,12 @@ export function PresetEntry({
           <b>{preset.name}</b>
           <em>{count(preset.points.length, "position")}</em>
         </span>
+        <Icon name={mode ? "chevron-down" : "chevron-right"} />
       </Button>
       {mode && (
         <div
           id={key + "-details"}
-          className="presetDetails"
+          className="details"
           onKeyDown={(e) => {
             // Step back first. The next Escape closes the dialog.
             if (e.key !== "Escape" || mode === "preview") return;
@@ -325,7 +325,7 @@ export function PresetEntry({
                 }}
                 onEnter={rename}
               />
-              <div className="presetActions">
+              <div className="actions">
                 <Button onClick={cancel}>{tr("Cancel")}</Button>
                 <Button className="primary" onClick={rename}>
                   {tr("Save name")}
@@ -336,7 +336,7 @@ export function PresetEntry({
           {mode === "delete" && (
             <div
               role="group"
-              className="presetConfirm"
+              className="confirm"
               aria-labelledby={key + "-question"}
               aria-describedby={key + "-effect"}
             >
@@ -350,7 +350,7 @@ export function PresetEntry({
                 )}
               </p>
               <Problem text={failure} />
-              <div className="presetActions">
+              <div className="actions">
                 <Button id={key + "-cancel"} onClick={cancel}>
                   {tr("Cancel")}
                 </Button>
@@ -449,11 +449,11 @@ export function PresetLibrary() {
   }
   const failedPreset = presets?.find((preset) => preset.id === failure?.at);
   return (
-    <div className="presets" role="group" aria-labelledby="presetsHeading">
+    <div className="part" role="group" aria-labelledby="presetsHeading">
       <h3 id="presetsHeading" tabIndex={-1}>
         {tr("Saved presets")}
       </h3>
-      <div className="presetSave">
+      <div className="rows saveAs">
         <NameField
           id="presetName"
           label={tr("Save the current positions as")}
@@ -467,7 +467,7 @@ export function PresetLibrary() {
         />
         <Button
           id="savePreset"
-          symbol="plus"
+          className="soft"
           disabled={!savable}
           aria-describedby="presetScope"
           onClick={save}
@@ -494,7 +494,7 @@ export function PresetLibrary() {
               " " +
               tr("Names, times and paths aren’t included.")}
       </p>
-      <p className="presetNotice" role="status">
+      <p className="notice" role="status">
         {notice}
       </p>
       {/* The preset this was about is gone, so its own place is too. */}
@@ -502,11 +502,15 @@ export function PresetLibrary() {
         <Problem text={failure.text} />
       )}
       {unread && (
-        <div className="presetUnread">
+        <div className="offer">
           <Problem
             text={tr("Could not read the saved presets on this device.")}
           />
-          <Button symbol="rotate-ccw" onClick={() => void refresh()}>
+          <Button
+            className="soft"
+            symbol="rotate-ccw"
+            onClick={() => void refresh()}
+          >
             {tr("Try again")}
           </Button>
         </div>
@@ -514,7 +518,7 @@ export function PresetLibrary() {
       {!presets ? (
         !unread && <p className="hint">{tr("Loading saved presets…")}</p>
       ) : presets.length ? (
-        <ul className="presetList" aria-label={tr("Saved presets")}>
+        <ul className="rows" aria-label={tr("Saved presets")}>
           {presets.map((preset) => (
             <PresetEntry
               key={preset.id}
@@ -554,7 +558,7 @@ export function PresetLibrary() {
         </ul>
       ) : (
         !unread && (
-          <p className="presetEmpty">
+          <p className="nothing rows">
             {tr(
               "No presets saved yet. Name the current positions above to reuse them in any formation.",
             )}

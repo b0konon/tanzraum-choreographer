@@ -6,10 +6,14 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { get, historyStep, useEditor } from "./editor";
 import { deleteGroup, sameMembers, saveGroup } from "./groups";
 import type { DancerGroup, Formation } from "./model";
-import { Button } from "./shared";
+import { CastList } from "./CrewManager";
+import { Leave, MainAction, SheetBar } from "./Modal";
+import { Button, Icon } from "./shared";
+import "./marker-controls.css";
 import "./named-groups.css";
 
 export type GroupDraft = Omit<DancerGroup, "id"> & { id?: string };
@@ -57,20 +61,20 @@ export function GroupList({
     <>
       <Button
         id="newGroup"
-        className="groupNew"
+        className="rows"
         symbol="plus"
         disabled={!ids.length}
         onClick={onNew}
       >
         <span>
-          <b>{tr("Save selection as a group")}</b>
+          {tr("Save selection as a group")}
           <em>
             {ids.length ? names(ids) : tr("Select dancers on the stage first")}
           </em>
         </span>
       </Button>
       {groups.length ? (
-        <ul className="groupList" aria-label={tr("Saved groups")}>
+        <ul className="markerList rows" aria-label={tr("Saved groups")}>
           {groups.map((group) => {
             const { id, name, members } = group,
               limits = restrictions(form, members);
@@ -78,17 +82,19 @@ export function GroupList({
               <li key={id}>
                 <Button
                   id={"group-" + id}
-                  className="groupRecall"
-                  symbol="users-round"
+                  className="markerJump"
                   onClick={() => onRecall([...members])}
                 >
+                  <i className="markerSign" aria-hidden>
+                    <Icon name="users-round" />
+                  </i>
                   <span>
                     <b>{name}</b>
                     <em>
                       {count(members.length)}
                       {limits && ` · ${limits}`}
                     </em>
-                    <em className="groupPeek">{names(members)}</em>
+                    <em>{names(members)}</em>
                   </span>
                 </Button>
                 <Button
@@ -118,11 +124,13 @@ export function GroupForm({
   ids,
   onSaved,
   onDelete,
+  onCancel,
 }: {
   initial: GroupDraft;
   ids: number[];
   onSaved: (notice: Notice) => void;
   onDelete: () => void;
+  onCancel: () => void;
 }) {
   const dancers = useEditor((s) => s.data.dancers);
   const [name, rename] = useState(initial.name),
@@ -153,6 +161,7 @@ export function GroupForm({
   return (
     <form
       id="groupForm"
+      className="sheetForm"
       aria-labelledby="groupHeading"
       noValidate
       onSubmit={(e) => {
@@ -160,79 +169,91 @@ export function GroupForm({
         save();
       }}
     >
-      <div>
-        <label htmlFor="groupName">Name</label>
-        <input
-          id="groupName"
-          ref={field}
-          maxLength={80}
-          autoComplete="off"
-          enterKeyHint="done"
-          value={name}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? "groupProblem" : undefined}
-          onChange={(e) => {
-            rename(e.target.value);
-            refuse(null);
-          }}
-        />
-        {problem && (
-          <p id="groupProblem" className="groupProblem" role="alert">
-            {problem}
-          </p>
+      <SheetBar
+        id="groupHeading"
+        title={initial.id ? tr("Edit group") : tr("New group")}
+        out={
+          <Leave id="groupBack" onClick={onCancel}>
+            {tr("Cancel")}
+          </Leave>
+        }
+      >
+        <MainAction
+          id="saveGroup"
+          full={initial.id ? tr("Save changes") : tr("Save group")}
+        >
+          {tr("Save")}
+        </MainAction>
+      </SheetBar>
+      <div className="sheetBody">
+        <div className="rows field text">
+          <label htmlFor="groupName">Name</label>
+          <input
+            id="groupName"
+            ref={field}
+            maxLength={80}
+            autoComplete="off"
+            enterKeyHint="done"
+            value={name}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={problem ? "groupProblem" : undefined}
+            onChange={(e) => {
+              rename(e.target.value);
+              refuse(null);
+            }}
+          />
+          {problem && (
+            <p id="groupProblem" className="problem" role="alert">
+              {problem}
+            </p>
+          )}
+        </div>
+        <div className="part">
+          <h3 aria-live="polite">
+            {count(members.length)}
+            {tr(", in this order")}
+          </h3>
+          <div className="rows">
+            <CastList
+              dancers={members.map((i) => dancers[i])}
+              label={tr("Members")}
+            />
+          </div>
+        </div>
+        {initial.id && (
+          <div className="part">
+            <Button
+              id="updateGroup"
+              className="rows"
+              symbol="users-round"
+              disabled={!updatable}
+              aria-describedby="updateGroupHint"
+              onClick={() => replace(ids)}
+            >
+              {tr("Use current selection (")}
+              {ids.length})
+            </Button>
+            <p className="hint" id="updateGroupHint">
+              {!ids.length
+                ? tr(
+                    "To change the members, close this, select the dancers you want, then come back.",
+                  )
+                : updatable
+                  ? tr("Replaces the members and their order once you save.")
+                  : tr("The members match your current selection.")}
+            </p>
+          </div>
         )}
-      </div>
-      <div className="groupCast">
-        <span aria-live="polite">
-          {count(members.length)}
-          {tr(", in this order")}
-        </span>
-        <ol aria-label={tr("Members")}>
-          {members.map((i) => (
-            <li key={i}>
-              <i style={{ background: dancers[i].color }} aria-hidden />
-              <span>{dancers[i].name}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      {initial.id && (
-        <>
-          <Button
-            id="updateGroup"
-            symbol="users-round"
-            disabled={!updatable}
-            aria-describedby="updateGroupHint"
-            onClick={() => replace(ids)}
-          >
-            {tr("Use current selection (")}
-            {ids.length})
-          </Button>
-          <p className="hint" id="updateGroupHint">
-            {!ids.length
-              ? tr(
-                  "To change the members, close this, select the dancers you want, then come back.",
-                )
-              : updatable
-                ? tr("Replaces the members and their order once you save.")
-                : tr("The members match your current selection.")}
-          </p>
-        </>
-      )}
-      <div className="groupFormActions">
         {initial.id && (
           <Button
             id="deleteGroup"
-            className="danger"
+            className="rows danger"
             symbol="trash-2"
             onClick={onDelete}
           >
-            {tr("Delete")}
+            {tr("Delete group")}
           </Button>
         )}
-        <button id="saveGroup" className="primary">
-          {initial.id ? tr("Save changes") : tr("Save group")}
-        </button>
       </div>
     </form>
   );
@@ -302,32 +323,6 @@ function GroupDialog({
       }}
       onClose={onClose}
     >
-      <div className="heading">
-        {draft && (
-          <Button
-            id="groupBack"
-            title={tr("Back to the list")}
-            aria-label={tr("Back to the list")}
-            symbol="chevron-left"
-            onClick={cancel}
-          />
-        )}
-        <span id="groupHeading">
-          {!draft
-            ? tr("Groups")
-            : draft.id
-              ? tr("Edit group")
-              : tr("New group")}
-        </span>
-        <div className="space" />
-        <Button
-          id="closeGroups"
-          title={tr("Close")}
-          aria-label={tr("Close")}
-          symbol="x"
-          onClick={close}
-        />
-      </div>
       {draft ? (
         <GroupForm
           initial={draft}
@@ -342,22 +337,35 @@ function GroupDialog({
               undo: true,
             });
           }}
+          onCancel={cancel}
         />
       ) : (
-        <GroupList
-          form={form}
-          ids={ids}
-          onRecall={(members) => {
-            onRecall(members);
-            close();
-          }}
-          onNew={() =>
-            start({ name: defaultGroupName(get().data.groups), members: ids })
-          }
-          onEdit={start}
-        />
+        <>
+          <SheetBar id="groupHeading" title={tr("Groups")}>
+            <MainAction id="closeGroups" type="button" onClick={close}>
+              {tr("Done")}
+            </MainAction>
+          </SheetBar>
+          <div className="sheetBody">
+            <GroupList
+              form={form}
+              ids={ids}
+              onRecall={(members) => {
+                onRecall(members);
+                close();
+              }}
+              onNew={() =>
+                start({
+                  name: defaultGroupName(get().data.groups),
+                  members: ids,
+                })
+              }
+              onEdit={start}
+            />
+          </div>
+        </>
       )}
-      <div className="groupNotice">
+      <div className="sheetNote">
         <p role="status">{notice?.text}</p>
         {notice?.undo && (
           <Button
@@ -406,15 +414,18 @@ export function GroupPicker({
       >
         <span>{tr("Groups")}</span>
       </Button>
-      {open && (
-        <GroupDialog
-          form={form}
-          ids={ids}
-          opener={opener}
-          onRecall={onRecall}
-          onClose={() => show(false)}
-        />
-      )}
+      {/* Outside the toolbar, whose styles would reach its buttons. */}
+      {open &&
+        createPortal(
+          <GroupDialog
+            form={form}
+            ids={ids}
+            opener={opener}
+            onRecall={onRecall}
+            onClose={() => show(false)}
+          />,
+          document.body,
+        )}
     </>
   );
 }

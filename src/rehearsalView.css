@@ -1,162 +1,241 @@
-/* Leaves room for the project's name. */
-@media (max-width: 360px) {
-  header .brand {
-    display: none;
-  }
-}
-
+/* Where everything goes. This is a tablet held upright, the others follow
+   below: a wide screen, and phones upright and held sideways. */
 main.rehearse {
-  flex-direction: column;
-  gap: 8px;
+  --gutter: 14px;
+  /* The text of a cue, now and next, and the height it may take. */
+  --big: 32px;
+  --less: 20px;
+  --now: calc(68px + 2.3 * var(--big));
+  --next: calc(57px + 2.6 * var(--less));
+  display: grid;
+  grid-template:
+    "top top" auto
+    "problem problem" auto
+    "count steps" auto
+    "floor floor" minmax(0, 1fr)
+    "bottom bottom" auto / auto minmax(0, 1fr);
   min-width: 0;
+  padding: max(12px, env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    max(var(--gutter), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
   user-select: none;
   -webkit-user-select: none;
-  padding: max(10px, env(safe-area-inset-top))
-    max(16px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
+}
+main.rehearse:has(.roomy) {
+  --now: 180px;
+}
+main.rehearse > .rehearseCount {
+  --digit: 190px;
+  width: 210px;
+  margin: 14px 24px 0 12px;
+}
+main.rehearse > .rehearseSteps {
+  margin-top: 14px;
+}
+/* One without the other gets the whole row. */
+main.rehearse:not(:has(> .rehearseCount)) > .rehearseSteps {
+  grid-column: 1 / -1;
+}
+main.rehearse:not(:has(> .rehearseSteps)) > .rehearseCount {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  width: auto;
+}
+.rehearse .tally > div {
+  padding: 14px 0 0 4px;
+}
+.rehearse .countInfo {
+  padding: 12px 0 0 4px;
+}
+.rehearse .countInfo p {
+  height: 44px;
+}
+.rehearse .noted .countInfo {
+  min-height: 78px;
 }
 .rehearse button {
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 44px;
+  min-height: 44px;
 }
-.rehearse :is(button, select, [role="slider"]):focus-visible {
+.rehearse :is(button, [role="slider"]):focus-visible,
+.rehearsePick:has(:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-.rehearse
-  :is(.rehearseOptions, .rehearseControls)
-  button[aria-pressed="true"] {
-  color: white;
-  background: var(--primary);
-}
+
+/* The top: back, the formation and the options */
 .rehearseTop {
-  flex: none;
+  grid-area: top;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template: "exit cue options" auto "note note note" auto / auto minmax(
+      0,
+      1fr
+    ) auto;
   align-items: center;
-  gap: 8px 16px;
+  gap: 0 16px;
+  min-width: 0;
 }
-#rehearseExit {
-  background: var(--badge);
+.rehearse #rehearseExit {
+  grid-area: exit;
+  gap: 7px;
+  height: 56px;
+  padding: 0 18px 0 14px;
+  border-radius: 28px;
+  color: var(--accent);
+  background: var(--glass);
+  box-shadow: var(--float);
+  font-size: 16px;
+  font-weight: 600;
+}
+#rehearseExit svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
 }
 .rehearseCue {
+  grid-area: cue;
   min-width: 0;
 }
 .rehearseCue h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0;
-  font-size: clamp(20px, 2.6vw, 34px);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.6px;
-}
-.rehearseCue h1 span {
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
-}
-.rehearseCue small {
-  display: block;
-  flex: none;
-  font-weight: 550;
-  letter-spacing: 0;
+  white-space: nowrap;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -0.3px;
 }
 .rehearseCue p {
+  /* The place in the routine goes where it has no room. */
   display: flex;
   flex-wrap: wrap;
-  gap: 1px 14px;
-  margin: 3px 0 0;
-  font-size: clamp(14px, 1.5vw, 19px);
-  line-height: 1.35;
-}
-.rehearseCue p b {
-  color: var(--accent);
-  font-weight: 650;
+  gap: 0 14px;
+  height: 21px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 21px;
   font-variant-numeric: tabular-nums;
 }
+.rehearseCue b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+  font-weight: 650;
+}
+.rehearseCue span {
+  position: relative;
+  white-space: nowrap;
+}
+/* Cut off at the start of a line. */
+.rehearseCue span::before {
+  content: "·";
+  position: absolute;
+  right: calc(100% + 5px);
+}
 /* Long notes scroll, so the stage keeps its size. */
-.rehearseCue p span {
-  max-height: 2.7em;
+.rehearseNote {
+  grid-area: note;
+  height: 42px;
+  margin: 12px 12px 0;
   overflow-y: auto;
-  overflow-wrap: anywhere;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
   color: var(--note);
+  font-size: 16px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
 }
 .rehearseOptions {
+  grid-area: options;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
+  height: 56px;
+  padding: 0 5px;
+  border-radius: 28px;
+  background: var(--glass);
+  box-shadow: var(--float);
 }
-.rehearseOptions button {
-  color: var(--control);
-  background: var(--badge);
-  font-size: 14px;
+.rehearseOptions > :is(button, .rehearsePick) {
+  flex-direction: column;
+  gap: 3px;
+  min-width: 74px;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 23px;
+  font-size: 12px;
+  font-weight: 550;
 }
-.rehearse .rehearseOptions :is(.unavailable, .denied)[aria-pressed="true"] {
-  color: #aa530e;
-  background: var(--badge);
+.rehearseOptions > :is(button, .rehearsePick) > svg {
+  width: 21px;
+  height: 21px;
+}
+/* Berry means switched on, or something other than usual. */
+main.rehearse .rehearsePick.on,
+main.rehearse
+  :is(.rehearseOptions, .rehearseControls)
+  > button[aria-pressed="true"],
+main.rehearse .rehearseControls > div > button[aria-pressed="true"] {
+  color: white;
+  background: var(--primary);
+}
+main.rehearse .rehearseOptions > :is(.unavailable, .denied) {
+  color: var(--danger);
+  background: none;
   box-shadow: inset 0 0 0 2px currentColor;
-}
-[data-theme="dark"]
-  .rehearse
-  .rehearseOptions
-  :is(.unavailable, .denied)[aria-pressed="true"] {
-  color: #ffb975;
 }
 .rehearsePick {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 0;
-  border-radius: 10px;
-  color: var(--control);
-  background: var(--badge);
-}
-.rehearsePick svg {
-  position: absolute;
-  left: 11px;
-  pointer-events: none;
-}
-/* Safari zooms in on fields with smaller text. */
-.rehearsePick select {
-  width: 100%;
-  min-width: 0;
-  height: 48px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 10px;
-  color: inherit;
-  background: transparent;
-  font: 550 16px Inter, system-ui, sans-serif;
-  text-overflow: ellipsis;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
   cursor: pointer;
 }
-.rehearsePick svg + select {
-  padding-left: 37px;
+.rehearsePick span {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.rehearsePick option {
-  color: var(--ink);
-  background: var(--surface);
+/* It covers the button. Safari zooms in on fields with smaller text. */
+.rehearsePick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
 }
-.rehearsePick.dancer {
-  width: 170px;
+@media (hover: hover) {
+  .rehearsePick:not(.on):hover {
+    background: var(--hover);
+  }
 }
 .rehearseProblem {
-  flex: none;
-  margin: 0;
-  color: #aa530e;
+  grid-area: problem;
+  margin: 10px 12px 0;
+  color: var(--danger);
   font-size: 14px;
   text-align: right;
 }
-[data-theme="dark"] .rehearseProblem {
-  color: #ffb975;
-}
 .rehearseFloor {
+  grid-area: floor;
   position: relative;
-  flex: 1;
   min-width: 0;
   min-height: 0;
+  margin: 14px 0;
 }
 .rehearseCountdown {
   position: absolute;
@@ -165,19 +244,17 @@ main.rehearse {
   width: 100%;
   flex-direction: column;
   gap: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
   font-size: 18px;
 }
-.rehearse .rehearseCountdown:is(:hover, :active) {
+main.rehearse .rehearseCountdown:is(:hover, :active) {
   transform: none;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  background: color-mix(in srgb, var(--ground) 80%, transparent);
 }
 .rehearseCountdown b {
   color: var(--accent);
-  font-size: min(46vmin, 380px);
-  font-weight: 750;
-  line-height: 1;
+  font: 750 min(46vmin, 380px) / 1 var(--rounded);
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -190,73 +267,100 @@ main.rehearse {
     transform: scale(1.18);
   }
 }
+
+/* The panel at the bottom: loops, the song and playback */
 .rehearseBottom {
-  flex: none;
+  grid-area: bottom;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 20px 10px;
+  border-radius: 30px;
+  background: var(--glass);
+  box-shadow: var(--float);
 }
 .rehearseSeek {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   color: var(--muted);
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 .rehearseSeek > b {
-  min-width: 4.1em;
+  min-width: 56px;
   color: var(--clock);
+  font-size: 17px;
+  font-weight: 650;
 }
 #rehearseSeek {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 48px;
-  border-radius: 8px;
+  height: 46px;
+  border-radius: 12px;
   cursor: pointer;
   touch-action: none;
   -webkit-touch-callout: none;
 }
 #rehearseSeek .blocks {
   position: absolute;
-  inset: 8px 0;
+  inset: 6px 0;
   display: flex;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--track);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hold) 45%, transparent);
 }
-#rehearseSeek .blocks div {
-  position: relative;
+/* The space belongs to the width, so that the bar keeps its scale. */
+#rehearseSeek .blocks > div {
   flex: none;
+  padding-right: 3px;
+  container-type: inline-size;
+}
+#rehearseSeek .blocks > :last-child {
+  padding: 0;
+}
+#rehearseSeek .blocks > div > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
   overflow: hidden;
-  border-right: 2px solid var(--surface);
-  color: var(--control);
-  background: var(--badge);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 32px;
-  text-indent: 8px;
-  white-space: nowrap;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--hold);
+}
+#rehearseSeek .blocks span {
+  position: relative;
+  z-index: 1;
+  padding: 0 4px 0 10px;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
 }
-#rehearseSeek .blocks .current {
-  color: var(--accent);
-  background: var(--selected-preview);
+@container (max-width: 44px) {
+  #rehearseSeek .blocks span {
+    display: none;
+  }
 }
-/* Travel to the next formation. */
+/* The lighter part is the move to the next one. */
 #rehearseSeek .blocks i {
   position: absolute;
   inset: 0 0 0 auto;
-  background: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, currentColor 22%, transparent) 0 2px,
-    transparent 2px 7px
-  );
+  background: var(--move);
+}
+#rehearseSeek .blocks .current > div {
+  color: var(--accent);
+  background: var(--soft);
+}
+#rehearseSeek .blocks .current i {
+  background: color-mix(in srgb, var(--soft), var(--ink) 8%);
 }
 #rehearseSeek .range {
   position: absolute;
-  inset: 3px auto 3px;
+  inset: 2px auto;
   border: solid var(--loop);
   border-width: 4px 2px 0;
   background: color-mix(in srgb, var(--loop) 16%, transparent);
@@ -268,10 +372,9 @@ main.rehearse {
 #rehearseSeek .needle {
   position: absolute;
   inset: 0 auto;
-  width: 6px;
-  margin-left: -3px;
-  border: 1px solid var(--surface);
-  border-radius: 3px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
   background: var(--needle);
 }
 .rehearseControls {
@@ -284,57 +387,79 @@ main.rehearse {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.rehearseControls > :first-child {
+  margin-left: -8px;
 }
 .rehearseControls > :last-child {
   justify-content: flex-end;
 }
 .rehearseControls button {
-  color: var(--control);
-  font-size: 14px;
-}
-#rehearsePassages {
-  background: var(--badge);
+  gap: 7px;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-size: 16px;
 }
 #rehearsePassages[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 2px var(--rule);
+  background: var(--fill);
 }
 #rehearsePassages.looping {
   color: var(--loop);
   background: color-mix(in srgb, var(--loop) 14%, transparent);
 }
-.rehearse #rehearsePlay {
-  width: 64px;
-  height: 64px;
+.rehearseControls > :nth-child(2) {
+  gap: 14px;
+}
+.rehearse :is(#rehearsePrev, #rehearseNext) {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 28px;
+}
+:is(#rehearsePlay, #rehearsePrev, #rehearseNext) svg {
+  width: 25px;
+  height: 25px;
+  fill: currentColor;
+}
+main.rehearse #rehearsePlay {
+  width: 68px;
+  height: 68px;
+  padding: 0;
   border-radius: 50%;
   color: white;
   background: var(--primary);
 }
 #rehearsePlay svg {
-  width: 26px;
-  height: 26px;
-}
-#rehearsePrev svg,
-#rehearseNext svg {
-  width: 23px;
-  height: 23px;
-}
-:is(#rehearsePlay, #rehearsePrev, #rehearseNext) svg {
-  fill: currentColor;
+  width: 30px;
+  height: 30px;
 }
 #rehearseNext[aria-disabled="true"] {
   opacity: 0.35;
   cursor: default;
 }
+.rehearseControls .rehearsePick {
+  min-width: 56px;
+  padding: 0 12px;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Loops and sections, above the song */
 #rehearseTray {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
+  gap: 6px 18px;
+  padding-top: 6px;
 }
 #rehearseTray p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.3;
 }
 .rehearseMarks,
 #rehearseTray ol,
@@ -343,16 +468,22 @@ main.rehearse {
   align-items: center;
   gap: 6px;
 }
-.rehearseMarks button {
+.rehearseMarks p {
+  min-width: 0;
+}
+#rehearseTray button {
   flex: none;
-  background: var(--badge);
+  border-radius: 22px;
+  font-size: 15px;
+}
+.rehearseMarks button {
+  background: var(--fill);
   font-variant-numeric: tabular-nums;
 }
 .rehearseMarks b {
   color: var(--loop);
 }
-#rehearseTray #rehearseRange[aria-pressed="true"],
-#rehearseTray li button[aria-pressed="true"] {
+main.rehearse #rehearseTray button[aria-pressed="true"] {
   color: var(--on-loop);
   background: var(--loop);
 }
@@ -370,8 +501,8 @@ main.rehearse {
 #rehearseTray li {
   flex: none;
   gap: 0;
-  border-radius: 10px;
-  background: var(--badge);
+  border-radius: 22px;
+  background: var(--fill);
 }
 #rehearseTray li.looping {
   box-shadow: 0 0 0 2px var(--loop);
@@ -392,131 +523,630 @@ main.rehearse {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1180px) {
-  .rehearseOptions button span,
-  #rehearseLoop span {
-    display: none;
+/* The menu on phones */
+#rehearseMoreMenu .menuNote {
+  max-height: 88px;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink);
+}
+#rehearseMoreMenu > div {
+  border-top: 1px solid var(--edge);
+}
+#rehearseMoreMenu > div > p {
+  margin: 10px 16px 0;
+}
+
+/* Where there is one line for the note, it scrolls sideways and fades out. */
+@media (max-width: 640px), (max-aspect-ratio: 1333/1000) and (max-height: 950px) {
+  .rehearseNote {
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    white-space: nowrap;
+    mask-image: linear-gradient(to left, transparent, black 32px);
+  }
+  .rehearseNote::after {
+    content: "";
+    display: inline-block;
+    width: 32px;
   }
 }
-@media (max-width: 760px) {
+
+/* Wide: count and cues beside the floor */
+@media (min-aspect-ratio: 4/3) and (min-height: 511px) {
   main.rehearse {
-    padding-inline: max(10px, env(safe-area-inset-left))
-      max(10px, env(safe-area-inset-right));
+    --big: clamp(26px, 2.9vw, 42px);
+    --less: clamp(18px, 1.8vw, 26px);
+    grid-template:
+      "top top" auto
+      "problem problem" auto
+      "count floor" minmax(0, 1fr)
+      "steps floor" auto
+      "bottom bottom" auto / clamp(240px, 28vw, 420px) minmax(0, 1fr);
+    column-gap: clamp(20px, 2.4vw, 44px);
   }
-  #rehearsePassages span,
+  main.rehearse:has(.roomy) {
+    --now: clamp(150px, 26vh, 280px);
+    --next: clamp(90px, 14vh, 150px);
+  }
+  main.rehearse > .rehearseCount {
+    display: grid;
+    align-items: center;
+    width: auto;
+    margin: 0 0 0 18px;
+    container-type: size;
+  }
+  main.rehearse:not(:has(> .rehearseSteps)) > .rehearseCount {
+    grid-area: count / 1 / steps / 1;
+    display: grid;
+  }
+  main.rehearse:not(:has(> .rehearseCount)) > .rehearseSteps {
+    grid-area: count / 1 / steps / 1;
+    align-content: center;
+  }
+  main.rehearse > .rehearseSteps {
+    margin: 0 0 14px 12px;
+  }
+  main.rehearse:not(:has(> :is(.rehearseCount, .rehearseSteps)))
+    > .rehearseFloor {
+    grid-column: 1 / -1;
+  }
+  .rehearseFloor {
+    margin: 12px 8px 12px 0;
+  }
+  /* As large as the column allows, with room for the dots and words. */
+  .rehearseCount :is(.tally, .countInfo) {
+    --words: 60px;
+    --digit: min(62cqw, (100cqh - var(--words)) * 1.04);
+  }
+  .rehearseCount.noted :is(.tally, .countInfo) {
+    --words: 110px;
+  }
+  main.rehearse:not(:has(> .rehearseSteps)) .tally {
+    --digit: min(100cqw, (100cqh - var(--words)) * 1.04);
+  }
+  .rehearseCount {
+    align-content: center;
+  }
+  .rehearseTop {
+    grid-template: "exit cue note options" auto / auto minmax(
+        min-content,
+        auto
+      ) minmax(0, 1fr) auto;
+  }
+  .rehearseCue {
+    max-width: 34vw;
+  }
+  .rehearseNote {
+    height: auto;
+    max-height: 42px;
+    margin: 0 0 0 16px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  .rehearseControls > :first-child > button {
+    flex-direction: column;
+    gap: 3px;
+    height: 52px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+/* A tablet held upright that is low, such as in split view. */
+@media (max-aspect-ratio: 1333/1000) and (min-width: 641px) and (max-height: 950px) {
+  main.rehearse,
+  main.rehearse:has(.roomy) {
+    --big: 24px;
+    --less: 18px;
+    --now: 116px;
+  }
+  main.rehearse > .rehearseCount {
+    --digit: 84px;
+    --dot: 8px;
+    width: 124px;
+    margin-right: 12px;
+  }
+  .rehearse .tally > div {
+    padding-top: 6px;
+  }
+  .rehearse .countInfo {
+    padding-top: 4px;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  main.rehearse > .rehearseSteps {
+    grid-template: var(--now) / minmax(0, 6fr) minmax(0, 5fr);
+    gap: 10px;
+  }
+  .rehearseSteps > .now {
+    justify-content: flex-start;
+  }
+  .rehearseSteps .next span {
+    display: none;
+  }
+  .rehearseSteps [role="group"],
+  .rehearseSteps .now [role="group"] {
+    padding: 12px 16px 14px;
+    border-radius: 22px;
+  }
+  .rehearseNote {
+    height: 21px;
+    margin-top: 10px;
+  }
+  .rehearseFloor {
+    margin-block: 10px;
+  }
+}
+
+/* Phones: the count goes onto the card of the current cue. */
+@media (max-width: 640px), (max-height: 510px) {
+  main.rehearse {
+    --gutter: 12px;
+    --big: 25px;
+    --less: 18px;
+    --now: 112px;
+    --next: 67px;
+    --tally: 94px;
+    --split: 10px;
+    grid-template:
+      "top" auto
+      "problem" auto
+      "steps" auto
+      "floor" minmax(0, 1fr)
+      "bottom" auto / minmax(0, 1fr);
+  }
+  main.rehearse:has(.roomy) {
+    --now: 132px;
+    --next: 84px;
+  }
+  .rehearseTop {
+    /* The name and two lines. */
+    grid-template: "exit cue options" 56px "note note note" auto / auto minmax(
+        0,
+        1fr
+      ) auto;
+    gap: 0 12px;
+  }
+  .rehearse #rehearseExit {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  }
   #rehearseExit span {
     display: none;
   }
-}
-/* Upright phones: the options get their own row. */
-@media (max-width: 640px) and (min-height: 511px) {
-  .rehearseTop {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px 12px;
-  }
-  .rehearseOptions {
-    grid-column: 1 / -1;
-  }
-  .rehearsePick.dancer {
-    flex: 1;
-    width: auto;
-  }
-  .rehearseProblem {
-    text-align: left;
-  }
-  .rehearseMarks button {
-    padding-inline: 8px;
-    font-size: 13px;
-  }
-  .rehearseMarks p {
-    line-height: 1.2;
-  }
-  .rehearseSeek {
-    gap: 8px;
-    font-size: 13px;
-  }
-  .rehearseControls,
-  .rehearseControls > div {
-    gap: 2px;
-  }
-}
-@media (max-width: 640px) and (max-height: 700px) {
-  .rehearseCue p span {
-    max-height: 1.35em;
-  }
-}
-@media (max-width: 360px) {
-  .rehearsePick.dancer svg,
-  .rehearseMarks p {
-    display: none;
-  }
-  .rehearsePick.dancer select {
-    padding-left: 8px;
-  }
-  .rehearse .rehearseControls button {
-    min-width: 40px;
-    padding: 0;
-  }
-  .rehearse #rehearsePlay {
-    width: 56px;
-    height: 56px;
-  }
-}
-/* Phones held sideways: seeking and playback share a row. */
-@media (max-height: 510px) {
-  main.rehearse {
-    gap: 4px;
-    padding-block: max(6px, env(safe-area-inset-top))
-      max(6px, env(safe-area-inset-bottom));
-  }
-  .rehearse button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .rehearsePick select {
-    height: 44px;
-  }
-  .rehearsePick.dancer {
-    width: 140px;
+  .rehearseCue h1 {
+    font-size: 21px;
+    line-height: 24px;
   }
   .rehearseCue p {
-    flex-wrap: nowrap;
+    height: auto;
+    max-height: 32px;
+    font-size: 14px;
+    line-height: 16px;
   }
-  .rehearseCue p b {
-    flex: none;
+  .rehearseCue b {
+    white-space: normal;
   }
-  .rehearseCue p span {
-    max-height: 1.35em;
+  .rehearseOptions {
+    gap: 0;
+    height: 48px;
+    padding: 0 2px;
   }
-  .rehearseBottom {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 10px;
+  .rehearseOptions > :is(button, .rehearsePick) {
+    flex-direction: row;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
   }
-  #rehearseTray {
-    grid-column: 1 / -1;
-    flex-wrap: nowrap;
-  }
-  .rehearseMarks {
-    flex: none;
-  }
-  .rehearseMarks p {
+  .rehearseOptions > .rehearsePick span,
+  #rehearseMore span {
     display: none;
   }
-  #rehearseTray ol {
-    flex-basis: 0;
+  #rehearseMore {
+    gap: 6px;
+  }
+  .rehearse #rehearseMore:has(b) {
+    padding: 0 10px 0 12px;
+  }
+  #rehearseMore b {
+    display: flex;
+    order: -1;
+    gap: 5px;
+    color: var(--accent);
+  }
+  .rehearseNote {
+    margin: 6px 6px 0;
+    height: 19px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .rehearseProblem {
+    margin: 6px 6px 0;
+    font-size: 13px;
+    line-height: 16px;
+    text-align: left;
+  }
+  main.rehearse > .rehearseSteps {
+    gap: var(--split);
+    margin: 6px 0 0;
+  }
+  .rehearseSteps > .now {
+    justify-content: stretch;
+  }
+  .rehearseSteps [role="group"],
+  .rehearseSteps > div > p {
+    padding: 11px 18px 12px;
+  }
+  .rehearseSteps [role="group"] {
+    border-radius: 20px;
+  }
+  .rehearseSteps .now [role="group"] {
+    flex: 1;
+    display: grid;
+    align-content: safe center;
+    padding: 12px 18px;
+    border-radius: 26px;
+  }
+  .rehearseSteps .now > p {
+    margin-block: auto;
+  }
+  .rehearseSteps :is(h2, li b),
+  .rehearseSteps .now :is(h2, b) {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .rehearseSteps li p,
+  .rehearseSteps .now li p {
+    margin-top: 2px;
+  }
+  /* The count lies on top, and the line about it below both cards. */
+  main.rehearse > .rehearseCount {
+    --digit: 82px;
+    --dot: 5.5px;
+    grid-area: steps;
+    z-index: 1;
+    display: grid;
+    grid-template: var(--now) calc(var(--next) + var(--split)) auto / var(
+        --tally
+      ) minmax(0, 1fr);
+    width: auto;
+    margin: 6px 0 0;
+    pointer-events: none;
+  }
+  main.rehearse > .rehearseCount ~ .rehearseSteps {
+    padding-bottom: 24px;
+    .now > :is([role="group"], p) {
+      padding-left: calc(var(--tally) + 4px);
+    }
+  }
+  main.rehearse > .rehearseCount.noted ~ .rehearseSteps {
+    padding-bottom: 42px;
+  }
+  .tally {
+    align-self: center;
+    justify-self: center;
+  }
+  .tally b {
+    line-height: 0.86;
+    text-align: center;
+  }
+  .rehearse .tally > div {
+    gap: 3px;
+    /* The same width before the first count. */
+    min-width: calc(9.2 * var(--dot) + 21px);
+    padding: 5px 0 0;
+  }
+  main.rehearse:has(.now.on) .tally {
+    color: white;
+  }
+  main.rehearse:has(.now.on) .tally :is(i, .none) {
+    color: white;
+    background: rgb(255 255 255 / 0.35);
+  }
+  main.rehearse:has(.now.on) .tally .none {
+    background: none;
+  }
+  main.rehearse:has(.now.on) .tally :is(.past, .now) {
+    background: white;
+  }
+  .rehearse .countInfo {
+    grid-area: 3 / 1 / auto / -1;
+    padding: 5px 6px 0;
+    font-size: 12px;
+    line-height: 18px;
+  }
+  main.rehearse .noted .countInfo {
+    min-height: 0;
+  }
+  .rehearse .countInfo p {
+    height: 18px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 18px;
+    pointer-events: auto;
+  }
+  main.rehearse:not(:has(> .rehearseSteps)) > .rehearseCount {
+    display: grid;
+    gap: 0;
+    grid-template: 96px / var(--tally) minmax(0, 1fr);
+  }
+  main.rehearse:not(:has(> .rehearseSteps)) .countInfo {
+    grid-area: 1 / 2;
+    align-self: center;
+    font-size: 13px;
+    p {
+      height: 36px;
+    }
+  }
+  .rehearseFloor {
+    margin: 10px 0;
+  }
+
+  .rehearseBottom {
+    gap: 4px;
+    padding: 8px 14px 8px;
+    border-radius: 28px;
   }
   .rehearseSeek {
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
     font-size: 14px;
+    line-height: 18px;
   }
-  .rehearseControls {
-    grid-template-columns: auto auto auto;
+  .rehearseSeek > b {
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
   }
-  .rehearse #rehearsePlay {
+  #rehearseSeek {
+    order: -1;
+    flex: 0 0 100%;
+    height: 44px;
+  }
+  #rehearseSeek .blocks {
+    inset: 9px 0;
+  }
+  #rehearseSeek .blocks span {
+    display: none;
+  }
+  #rehearseSeek .needle {
+    inset-block: 3px;
+  }
+  #rehearseSeek .range {
+    inset-block: 4px;
+  }
+  .rehearseControls,
+  .rehearseControls > div,
+  .rehearseControls > :nth-child(2) {
+    gap: 0;
+  }
+  .rehearseControls > :first-child {
+    margin-left: -4px;
+  }
+  .rehearseControls button,
+  .rehearseControls .rehearsePick {
+    min-width: 44px;
+    padding: 0;
+  }
+  .rehearseControls button span {
+    display: none;
+  }
+  .rehearseControls .rehearsePick {
+    font-size: 17px;
+  }
+  .rehearseControls .rehearsePick:not(.on) {
+    background: none;
+  }
+  .rehearse :is(#rehearsePrev, #rehearseNext) {
     width: 48px;
     height: 48px;
   }
-  #rehearsePassages span {
+  main.rehearse #rehearsePlay {
+    width: 62px;
+    height: 62px;
+  }
+  .rehearseMarks {
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+  }
+  #rehearseTray .rehearseMarks button {
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .rehearseMarks p {
+    flex: 0 0 100%;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  #rehearseTray ol {
+    flex-basis: 100%;
+  }
+  /* The floor needs the height more than the next cue does. */
+  main.rehearse:has(#rehearseTray) {
+    --next: 0px;
+    --split: 0px;
+    .rehearseSteps .next,
+    .rehearseNote {
+      display: none;
+    }
+  }
+}
+/* Small phones */
+@media (max-width: 640px) and (min-height: 511px) and (max-height: 700px) {
+  main.rehearse,
+  main.rehearse:has(.roomy) {
+    --now: 84px;
+    --next: 58px;
+    --big: 20px;
+    --less: 16px;
+    --tally: 78px;
+    --split: 6px;
+    padding-block: max(6px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-bottom));
+  }
+  .rehearseNote {
     display: none;
+  }
+  main.rehearse > .rehearseSteps {
+    margin-top: 4px;
+  }
+  main.rehearse > .rehearseCount {
+    --digit: 60px;
+    --dot: 5px;
+    margin-top: 4px;
+  }
+  .rehearseSteps [role="group"],
+  .rehearseSteps > div > p,
+  .rehearseSteps .now [role="group"] {
+    padding: 7px 14px 8px;
+    border-radius: 18px;
+  }
+  .rehearseFloor {
+    margin: 4px 0 6px;
+  }
+  .rehearseBottom {
+    gap: 0;
+    padding-block: 2px 6px;
+  }
+  main.rehearse #rehearsePlay {
+    width: 54px;
+    height: 54px;
+  }
+  main.rehearse:has(#rehearseTray) > :is(.rehearseCount, .rehearseSteps) {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .rehearseTop {
+    gap: 0 8px;
+  }
+  .rehearse .rehearseControls button {
+    min-width: 40px;
+  }
+  .rehearse :is(#rehearsePrev, #rehearseNext) {
+    width: 44px;
+  }
+  .rehearseControls {
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+  }
+}
+/* A phone held sideways: the floor on the left, everything else beside it. */
+@media (max-height: 510px) {
+  main.rehearse,
+  main.rehearse:has(.roomy) {
+    --gutter: 8px;
+    --now: clamp(80px, 25vh, 112px);
+    --next: 58px;
+    --big: 20px;
+    --less: 16px;
+    --tally: 78px;
+    --split: 6px;
+    grid-template:
+      "floor top" auto
+      "floor problem" auto
+      "floor steps" minmax(0, 1fr)
+      "floor bottom" auto / minmax(0, 1fr) clamp(290px, 43vw, 370px);
+    column-gap: 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .rehearseNote {
+    display: none;
+  }
+  .rehearseFloor {
+    margin: 0;
+  }
+  main.rehearse:not(:has(> .rehearseCount)) > .rehearseSteps,
+  main.rehearse:not(:has(> .rehearseSteps)) > .rehearseCount {
+    grid-area: steps;
+  }
+  main.rehearse:has(.roomy) {
+    --now: 88px;
+    --next: 76px;
+  }
+  .noted .countInfo {
+    display: flex;
+    gap: 10px;
+    p {
+      flex: 1;
+    }
+  }
+  main.rehearse > .rehearseCount.noted ~ .rehearseSteps {
+    padding-bottom: 24px;
+  }
+  /* The warning takes its two lines from the cues. */
+  main.rehearse:has(> .rehearseProblem:not(:empty)) {
+    --now: 78px;
+    --next: 50px;
+    --split: 4px;
+    .rehearseProblem {
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 14px;
+    }
+    .rehearseSteps,
+    .rehearseCount {
+      margin-top: 4px;
+    }
+    .rehearseSteps .next [role="group"] {
+      padding-block: 4px;
+    }
+  }
+  main.rehearse > .rehearseSteps {
+    align-content: start;
+    margin-top: 6px;
+  }
+  main.rehearse > .rehearseCount {
+    --digit: 60px;
+    --dot: 5px;
+    margin-top: 6px;
+  }
+  .rehearseSteps [role="group"],
+  .rehearseSteps > div > p,
+  .rehearseSteps .now [role="group"] {
+    padding: 7px 14px 8px;
+    border-radius: 18px;
+  }
+  .rehearseBottom {
+    gap: 0;
+    padding: 2px 10px 6px;
+    border-radius: 26px;
+  }
+  /* The time goes to the sides of the bar. */
+  .rehearseSeek {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  #rehearseSeek {
+    order: 0;
+    flex: 1;
+  }
+  .rehearseSeek > b {
+    min-width: 48px;
+  }
+  main.rehearse #rehearsePlay {
+    width: 50px;
+    height: 50px;
+  }
+  .rehearse :is(#rehearsePrev, #rehearseNext) {
+    width: 44px;
+  }
+  .rehearseControls {
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+  }
+  /* Loops and sections need the room of the cues. */
+  main.rehearse:has(#rehearseTray) > :is(.rehearseCount, .rehearseSteps) {
+    visibility: hidden;
+  }
+  main.rehearse:has(#rehearseTray) > .rehearseBottom {
+    grid-area: steps / steps / bottom / steps;
+    align-self: end;
   }
 }

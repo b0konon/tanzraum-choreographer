@@ -1,4 +1,5 @@
-import { tr } from "./i18n";
+import { decimal, tr } from "./i18n";
+import { Icon } from "./shared";
 import { useEffect, useRef } from "react";
 import { BatchProgress, type BatchPhase } from "./BatchExport";
 import { clock } from "./editor";
@@ -31,11 +32,34 @@ export function videoStatus(
     ? tr("Includes your music. Share only if you have permission.")
     : tr("Silent. Music is excluded.");
   if (phase === "done")
-    return `${sound} · ${(size / 1024 / 1024).toFixed(1)} MB`;
+    return `${sound} · ${decimal(size / 1024 / 1024, 1)} MB`;
   return tr(
     "Takes about {0} to record. Keep this tab visible until it's done. {1}",
     clock(Math.ceil(total)),
     sound,
+  );
+}
+
+/** Says what happens when the song and the routine end at different times. */
+export function LengthNote({ song, total }: { song: number; total: number }) {
+  if (!song || Math.abs(song - total) < 0.5) return null;
+  const lengths = [song, total].map((time) => clock(Math.round(time)));
+  return (
+    <p className="lengthNote" role="status">
+      <Icon name="triangle-alert" />
+      <span>
+        {song > total
+          ? tr(
+              "Song {0}, routine {1}: the video ends with the last formation and leaves out the rest of the song.",
+              ...lengths,
+            )
+          : tr(
+              "Song {0}, routine {1}: the last {2} of the video are silent.",
+              ...lengths,
+              clock(Math.round(total - song)),
+            )}
+      </span>
+    </p>
   );
 }
 
@@ -63,24 +87,25 @@ export function MusicChoice({
     ref.current?.scrollIntoView({ block: "nearest" });
   }, []);
   return (
-    <label className="musicChoice" ref={ref}>
+    <label className="field musicChoice" ref={ref}>
+      <span className="name">
+        <b id={id + "Name"}>
+          {track ? `${name} · ${track.name}` : tr("No music imported")}
+        </b>
+        <em id={id + "About"}>
+          {track ? about : tr("The video will be silent.")}
+        </em>
+      </span>
       <input
         type="checkbox"
         id={id}
+        className="switch"
         checked={checked && !!track}
         disabled={!track}
         aria-labelledby={id + "Name"}
         aria-describedby={id + "About"}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <span>
-        <b id={id + "Name"}>
-          {track ? `${name} · ${track.name}` : tr("No music imported")}
-        </b>
-        <span id={id + "About"}>
-          {track ? about : tr("The video will be silent.")}
-        </span>
-      </span>
     </label>
   );
 }

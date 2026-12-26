@@ -10,9 +10,11 @@ import { edit, get, set, useEditor } from "./editor";
 import { stageSettings } from "./formations";
 import type { StageBackground } from "./model";
 import { ObstacleLayer } from "./ObstacleLayer";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button } from "./shared";
 import { BackdropImage, StageGrid } from "./StageBackdrop";
 import { importBackground } from "./stageBackground";
+import { Segments } from "./ToolMenu";
 import "./obstacle-editor.css";
 import "./background-editor.css";
 
@@ -69,15 +71,18 @@ export function backgroundFailure(error: unknown) {
 
 export function BackgroundButton({
   id,
+  className,
   onOpen,
 }: {
   id: string;
+  className?: string;
   onOpen: (from: HTMLButtonElement) => void;
 }) {
   const present = useEditor((s) => !!s.data.background);
   return (
     <Button
       id={id}
+      className={className}
       symbol="image"
       title={tr("Add or edit the stage background image")}
       aria-label={tr("Stage background") + (present ? tr(", image added") : "")}
@@ -159,6 +164,7 @@ export function BackgroundDialog({
       }}
     >
       <form
+        className="sheetForm"
         onSubmit={(e) => {
           e.preventDefault();
           if (reading) return;
@@ -166,17 +172,19 @@ export function BackgroundDialog({
           close();
         }}
       >
-        <div className="heading">
-          <span id="backgroundHeading">{tr("Stage background")}</span>
-          <div className="space" />
-          <Button
-            id="closeBackground"
-            title={tr("Close")}
-            aria-label={tr("Close")}
-            symbol="x"
-            onClick={close}
-          />
-        </div>
+        <SheetBar
+          id="backgroundHeading"
+          title={tr("Background")}
+          out={
+            <Leave id="cancelBackground" onClick={close}>
+              {tr("Cancel")}
+            </Leave>
+          }
+        >
+          <MainAction id="saveBackground" disabled={!changed || reading}>
+            {tr("Save")}
+          </MainAction>
+        </SheetBar>
         <div className="backgroundEditor">
           <div className="backgroundView">
             <div
@@ -211,8 +219,8 @@ export function BackgroundDialog({
               )}
             </div>
           </div>
-          <div className="backgroundPanel">
-            <div className="backgroundFile">
+          <div className="backgroundPanel part">
+            <div className="rows">
               <Button
                 id="chooseBackground"
                 ref={choose}
@@ -249,53 +257,47 @@ export function BackgroundDialog({
               />
             </div>
             {problem && (
-              <p id="backgroundProblem" role="alert">
+              <p id="backgroundProblem" className="problem" role="alert">
                 {problem}
               </p>
             )}
             {draft && (
               <>
-                <div>
+                <div className="rows field">
                   <label htmlFor="backgroundOpacity">{tr("Opacity")}</label>
-                  <div className="backgroundOpacity">
-                    <input
-                      id="backgroundOpacity"
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="1"
-                      value={Math.round(draft.opacity * 100)}
-                      aria-valuetext={Math.round(draft.opacity * 100) + "%"}
-                      onChange={(e) =>
-                        write({
-                          ...draft,
-                          opacity: e.target.valueAsNumber / 100,
-                        })
-                      }
-                    />
-                    <output htmlFor="backgroundOpacity">
-                      {Math.round(draft.opacity * 100)}%
-                    </output>
-                  </div>
+                  <output htmlFor="backgroundOpacity">
+                    {Math.round(draft.opacity * 100)}%
+                  </output>
+                  <input
+                    id="backgroundOpacity"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={Math.round(draft.opacity * 100)}
+                    aria-valuetext={Math.round(draft.opacity * 100) + "%"}
+                    onChange={(e) =>
+                      write({
+                        ...draft,
+                        opacity: e.target.valueAsNumber / 100,
+                      })
+                    }
+                  />
                 </div>
-                <div>
-                  <div
-                    className="backgroundFit"
-                    role="group"
-                    aria-label={tr("Image fit")}
-                    aria-describedby="backgroundFitHint"
-                  >
+                <div className="part">
+                  <Segments label={tr("Image fit")}>
                     {fits().map(([fit, text]) => (
                       <Button
                         key={fit}
                         data-fit={fit}
                         aria-pressed={draft.fit === fit}
+                        aria-describedby="backgroundFitHint"
                         onClick={() => write({ ...draft, fit })}
                       >
                         {text}
                       </Button>
                     ))}
-                  </div>
+                  </Segments>
                   <p id="backgroundFitHint" className="hint">
                     {fits().find(([fit]) => fit === draft.fit)?.[2]}
                   </p>
@@ -313,18 +315,8 @@ export function BackgroundDialog({
             </p>
           </div>
         </div>
-        <div className="backgroundFoot">
+        <div className="sheetNote">
           <p role="status">{notice}</p>
-          <Button id="cancelBackground" onClick={close}>
-            {tr("Cancel")}
-          </Button>
-          <button
-            id="saveBackground"
-            className="primary"
-            disabled={!changed || reading}
-          >
-            {tr("Save")}
-          </button>
         </div>
       </form>
     </dialog>

@@ -2,7 +2,8 @@ import { tr, quantity } from "./i18n";
 import { useState } from "react";
 import { stageSettings } from "./formations";
 import type { Formation, Routine } from "./model";
-import { Button, meters, Mini } from "./shared";
+import { inkOn } from "./contrast";
+import { Button, dotSize, initial, meters, Mini } from "./shared";
 import "./cast-preview.css";
 
 const dancerCount = (n: number) => quantity(n, "dancer");
@@ -33,7 +34,7 @@ function Initials({
   return (
     <svg
       viewBox={`-5 -5 ${w + 10} ${h + 10}`}
-      fontSize={1.35 * Math.min(4.4, 25 / Math.sqrt(form.points.length))}
+      fontSize={1.35 * dotSize(form.points.length)}
       aria-hidden
     >
       {ids.map((i) => (
@@ -41,8 +42,9 @@ function Initials({
           key={i}
           x={(form.points[i][0] * w) / 100}
           y={(form.points[i][1] * h) / 100}
+          fill={inkOn(data.dancers[i].color)}
         >
-          {[...data.dancers[i].name.trim()][0]}
+          {initial(data.dancers[i].name)}
         </text>
       ))}
     </svg>
@@ -150,7 +152,7 @@ export function CastPreview({
   );
   return (
     <div
-      className="castPreview"
+      className="castPreview rows"
       role="group"
       aria-label={tr("Lineup comparison")}
     >
@@ -168,7 +170,7 @@ export function CastPreview({
         <Lineup label={tr("Original")} data={original} index={index} />
         <Lineup label={tr("Alternate")} data={variation} index={index} />
       </div>
-      {notes?.[index] && <p className="castPreviewNote">{notes[index]}</p>}
+      {notes?.[index] && <p className="hint castPreviewNote">{notes[index]}</p>}
     </div>
   );
 }

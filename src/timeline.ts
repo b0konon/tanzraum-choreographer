@@ -23,6 +23,27 @@ export const place = (view: Viewport, time: number) =>
   view.span ? (time - view.start) / view.span : 0;
 export const percent = (x: number) => 100 * x + "%";
 
+/** "0:05" instead of "00:05". */
+export const brief = (time: string) => time.replace(/^0(?=\d:)/, "");
+
+/** Shows the whole song, also when its length changes. */
+export const whole: Viewport = { start: 0, span: Infinity };
+
+/**
+ * How a song starts out. A long one shows only its beginning, so that a typical
+ * formation still gets `least` pixels for its picture and name.
+ */
+export function openingView(
+  total: number,
+  typical: number, // Seconds.
+  width: number,
+  least = 136,
+): Viewport {
+  const span = (width / least) * typical;
+  // Hiding just a little would only be a nuisance.
+  return span > 0 && span < 0.8 * total ? { start: 0, span } : fitView(total);
+}
+
 export function zoomView(
   view: Viewport,
   total: number,
@@ -46,7 +67,7 @@ export function ticks(view: Viewport, width: number): number[] {
   const { start, span } = view;
   if (!(span > 0 && width > 0) || !Number.isFinite(start + span + width))
     return [];
-  const target = span / Math.max(1, width / 80);
+  const target = span / Math.max(1, width / 64);
   const unit = 10 ** Math.floor(Math.log10(target));
   const step = [1, 2, 5, 10].map((n) => n * unit).find((s) => s >= target);
   if (!step) return [];

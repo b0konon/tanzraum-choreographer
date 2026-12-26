@@ -26,13 +26,18 @@ The fix in `src/VideoFields.tsx` prevents React from treating the return value o
 - **Tablet** — GPT and Neon measured 32 px of overflow below the stage at 768×1024. Keep notes and warnings reachable and give path status a separate row when needed.
 - **Phone** — Neon saw the path dancer picker shrink to about 6 px at 360×740. Keep the chosen name visible while switching dancers and adjusting paths.
 - **Export** — All three flagged English music controls. Use the existing German strings so the checkbox matches the recovery banner. Verify both project and video choices with audio attached.
-- **Formatting** — Neon found mixed decimal separators and mismatched quotes. Use the selected locale for displayed measurements and durations while preserving file formats and input compatibility.
+- **Formatting** — Neon found mixed decimal separators and mismatched quotes. Use the selected locale for displayed measurements and durations while preserving file formats and input compatibility. German dialogs now show decimal commas in running text. Number fields keep the format the browser gives them.
 
 ## 4. Improve the first rehearsal
 
 All three reviewers saw 26 warnings in the editable sample and found counts and cues difficult to locate on smaller screens. The predicted confusion needs validation with a first-time choreographer.
 
-Item 1 is implemented locally as phase 3. A first visit starts with a welcome (new choreography, example or received file). The first own project gets a dismissible checklist, and the new example has no warnings. Phase 4 regrouped the toolbars: item 2 is done with the **Song marks**, **View** and **Stage** menus, and item 3 with the phone menus, apart from testing larger dancer hit areas. Items 4 and 5 are partly open. The end of the checklist has a single pointer to sections, cues and counts, and **Check routine** explains each kind of warning. Whether the path works for someone without a technical background still needs the test with the dance group below.
+Item 1 is implemented locally as phase 3. A first visit starts with a welcome (new choreography, example or received file). The first own project gets a dismissible checklist, and the new example has no warnings. Phase 4 regrouped the toolbars: item 2 is done with the **Song marks**, **View** and **Stage** menus, and item 3 with the phone menus, apart from testing larger dancer hit areas. Items 4 and 5 are implemented locally with the redesigned dialogs:
+
+- **Item 4** — **Dancers** lists the roster first, with each marker color, and the saved crews below it. Initials choose black or white by contrast, also in **Enter names** and the cast preview. The main action of a dialog sits in a bar that doesn't scroll. In simulated Chromium and WebKit it stayed in view at 1280×720 and eleven other sizes. The dialog texts measured there reach at least 4.5:1 in both themes. Names on the stage and in props weren't part of that measurement.
+- **Item 5** — With music switched on, **Export → Video** shows both lengths and says what will be missing. Checked in Chromium with a 30-second track and an 8-second routine: the video was 8.0 seconds long and had sound.
+
+The end of the checklist has a single pointer to sections, cues and counts, and **Check routine** explains each kind of warning. Whether the path works for someone without a technical background still needs the test with the dance group below.
 
 1. Label the sample, remove unexplained collisions and expose New project and Import. Offer a dismissible path through music, cast, opening positions, next formation and rehearsal.
 2. Put sections, cues and counts together under a visible timeline control. Distinguish grid snapping from playhead snapping. Make background settings and versions easier to find.

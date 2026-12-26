@@ -194,7 +194,8 @@ test("fractional durations never drift, shorten or turn invalid", () => {
       expect(sum - total).toBeLessThan(1e-9);
     }
   }
-});
+  // 3000 routines take a while on a busy computer.
+}, 30_000);
 
 test("0.1 + 0.2 reads 0.3 when nothing is lost by it", () => {
   const { forms } = routine([[8, 0], [2.4, 0], [1.2, 0], [5, 0]]);

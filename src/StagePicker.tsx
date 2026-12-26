@@ -11,7 +11,6 @@ import {
   type StageDraft,
 } from "./StageFields";
 import { listStages, type SavedStage } from "./stages";
-import "./stages.css";
 
 export type Stages = SavedStage[] | "loading" | "failed";
 
@@ -69,9 +68,9 @@ export function StagePickerFields({
 }) {
   const saved = Array.isArray(stages) ? stages : [];
   return (
-    <div className="stagePicker" role="group" aria-label={tr("Stage")}>
+    <div className="part" role="group" aria-label={tr("Stage")}>
       {saved.length > 0 && (
-        <label>
+        <label className="field rows">
           {tr("Stage")}
           <select
             id="savedStage"
@@ -97,7 +96,7 @@ export function StagePickerFields({
       )}
       <StageFields draft={draft} write={write} />
       {chosen && draftMatches(draft, chosen.stage) && (
-        <div className="stageChosen">
+        <div className="stageChosen hint">
           <Mini
             data={{ title: "", dancers: [], forms: [], stage: chosen.stage }}
             points={[]}
@@ -112,7 +111,7 @@ export function StagePickerFields({
         </div>
       )}
       {!saved.length && (
-        <div className="stageStatus" role="status">
+        <div className="hint offer" role="status">
           {stages === "failed" ? (
             <>
               <span>
@@ -120,7 +119,12 @@ export function StagePickerFields({
                   "Couldn't load your saved stages. You can still set the stage by hand.",
                 )}
               </span>
-              <Button id="retryStages" symbol="rotate-cw" onClick={retry}>
+              <Button
+                id="retryStages"
+                className="soft"
+                symbol="rotate-cw"
+                onClick={retry}
+              >
                 {tr("Try again")}
               </Button>
             </>

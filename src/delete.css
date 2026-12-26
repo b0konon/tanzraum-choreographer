@@ -1,87 +1,91 @@
 /* A line and a gap keep it apart from the harmless actions. */
-.split:has(.deleteFormation) {
-  grid-column: 1 / -1;
+.toolMenu > .split:has(.deleteFormation) {
+  order: 1;
   margin-top: 2px;
-  padding-top: 8px;
+  padding-top: 4px;
   border-top: 1px solid var(--edge);
 }
-.deleteFormation {
-  width: 100%;
-  min-height: 44px;
-  font-size: 13px;
-}
-.deleteFormation em {
-  display: none;
+.toolMenu .deleteFormation em {
   max-width: 200px;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 450;
-  color: var(--muted);
 }
-:is(#stageMenu, #formationMenu[popover]) .deleteFormation {
-  text-align: left;
-}
-:is(#stageMenu, #formationMenu[popover]) .deleteFormation em {
-  display: block;
-}
-/* Everything has to be in view on a phone held sideways. */
-@media (min-width: 480px) and (max-height: 510px) {
-  #stageMenu:popover-open {
-    grid-template-columns: auto auto;
-  }
-}
-main > section {
-  position: relative;
-}
-.deletedNotice {
-  position: absolute;
-  z-index: 4;
-}
+/* A dark pill, unlike anything else around the stage. */
 .deletedNotice.shown {
-  left: 50%;
-  bottom: 6px;
-  translate: -50%;
   display: flex;
   align-items: center;
-  gap: 2px;
-  width: max-content;
-  max-width: calc(100% - 16px);
-  min-height: 46px;
-  padding: 0 14px;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  font-size: 13px;
-  background: var(--surface);
-  box-shadow: 0 6px 24px #24234030;
+  max-width: calc(100% - 24px);
+  min-height: 48px;
+  padding: 0 4px 0 20px;
+  border-radius: 24px;
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  background: var(--pill);
+  box-shadow: var(--float);
 }
-.deletedNotice.shown:has(button) {
-  padding-right: 0;
+.deletedNotice.shown:not(:has(button)) {
+  padding-right: 20px;
 }
 .deletedNotice [role="status"] {
   min-width: 0;
+  padding-block: 6px;
   overflow-wrap: anywhere;
 }
 .deletedNotice button {
   flex: none;
   min-width: 44px;
   min-height: 44px;
+  border-radius: 22px;
+}
+.deletedNotice button:hover:enabled {
+  background: rgb(255 255 255 / 0.12);
 }
 #undoDelete {
   margin-left: 6px;
-  color: var(--accent);
+  color: var(--pill-action);
+  font-weight: 650;
 }
-/* Two sentences need the whole width, so the buttons go below. */
-@media (max-width: 479px) {
-  .deletedNotice.long {
+#dismissDeleted {
+  color: rgb(255 255 255 / 0.75);
+}
+@media (max-width: 640px), (max-height: 510px) {
+  .deletedNotice.shown {
+    padding-left: 18px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 510px) {
+  .deletedNotice.shown {
+    min-height: 38px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .deletedNotice [role="status"] {
+    padding-block: 4px;
+  }
+  .deletedNotice button {
+    min-height: 40px;
+    margin-block: -1px;
+  }
+}
+/* Beside the stage the column is narrow, so the buttons go below. */
+@media (min-width: 980px) and (min-height: 511px) and (min-aspect-ratio: 1/1) {
+  .deletedNotice.shown {
+    flex: none;
     flex-wrap: wrap;
     justify-content: flex-end;
-    row-gap: 0;
-    width: calc(100% - 16px);
+    max-width: 236px;
+    margin-left: -8px;
+    padding: 6px 6px 4px 16px;
+    border-radius: 22px;
+    font-size: 14px;
   }
-  .deletedNotice.long [role="status"] {
-    flex: 0 0 100%;
-    padding: 9px 14px 0 0;
+  .deletedNotice [role="status"] {
+    flex: 1 1 100%;
+    padding-right: 10px;
   }
 }

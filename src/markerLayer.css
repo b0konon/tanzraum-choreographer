@@ -1,25 +1,22 @@
 :root {
-  /* Apart from the purple playhead and the teal A–B loop. */
+  /* For the section in the rehearsal view. */
   --marker: #8a4b08;
-  --on-marker: #ffffff;
 }
 [data-theme="dark"] {
   --marker: #f3bd72;
-  --on-marker: #2a1b08;
 }
 /* Only there for songs with markers. The scrubber on top takes all pointers. */
 #markerLane {
-  --row: 17px;
+  --row: 22px;
   position: relative;
-  padding-bottom: 3px;
   pointer-events: none;
 }
 .markerRow {
   position: relative;
   height: var(--row);
   overflow: hidden;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   line-height: var(--row);
   white-space: nowrap;
 }
@@ -30,41 +27,35 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A section is a tinted bar as long as it lasts. */
+/* A section is a quiet bar as long as it lasts. */
 .songSection {
   position: absolute;
   height: 100%;
-  border: 1px solid color-mix(in srgb, var(--marker) 55%, var(--surface));
-  border-left: 3px solid var(--marker);
-  border-radius: 4px;
-  color: var(--marker);
-  background: color-mix(in srgb, var(--marker) 13%, var(--surface));
+  border-radius: 7px;
+  background: var(--fill);
+}
+/* Overlapping ones that share a row still show where each begins. */
+.songSection:not(:first-child) {
+  box-shadow: -1px 0 var(--surface);
 }
 .songSection span {
   position: absolute;
-  top: -1px;
-  margin-left: -3px; /* Measured from the outside of the border. */
-  padding: 0 4px 0 8px;
+  padding: 0 9px;
 }
-/* An open edge means the section continues out of view. */
+/* A straight edge means the section continues out of view. */
 .songSection.cutLeft {
-  border-left: none;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
-.songSection.cutLeft span {
-  margin-left: 0;
-}
 .songSection.cutRight {
-  border-right: none;
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
-/* A bookmark is a solid flag on a pole at its exact time. */
+/* A bookmark is a dark flag on a pole at its exact time. */
 .songPoint {
   position: absolute;
   height: 100%;
-  color: var(--on-marker);
+  color: var(--surface);
 }
 .songPoint i {
   position: absolute;
@@ -72,32 +63,22 @@
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: var(--marker);
+  background: var(--muted);
 }
 .songPoint span {
   position: absolute;
-  inset: 0 0 3px;
-  padding: 0 9px 0 5px;
-  line-height: calc(var(--row) - 3px);
-  background: var(--marker);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%);
+  inset: 0 0 4px;
+  padding: 0 7px 0 6px;
+  border-radius: 0 6px 6px 0;
+  line-height: calc(var(--row) - 4px);
+  background: var(--muted);
 }
 .songPoint.flipped span {
-  padding: 0 5px 0 9px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 5px 50%);
+  padding: 0 6px 0 7px;
+  border-radius: 6px 0 0 6px;
 }
-@media (max-width: 760px) {
-  #markerLane {
-    --row: 15px;
-    padding-bottom: 2px;
-  }
-  .markerRow {
-    font-size: 10px;
-  }
-}
-/* Small phones have no height to spare, so the waveform gives some back. */
 @media (max-width: 760px) and (max-height: 700px) {
-  #markerLane ~ #wave {
-    height: 24px;
+  #markerLane {
+    --row: 20px;
   }
 }

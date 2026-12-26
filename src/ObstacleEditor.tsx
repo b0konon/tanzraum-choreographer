@@ -37,8 +37,10 @@ import {
   replaces,
   type Press,
 } from "./pointers";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button, Icon, type SymbolName } from "./shared";
 import { BackdropImage } from "./StageBackdrop";
+import { Segments } from "./ToolMenu";
 import "./obstacle-editor.css";
 
 const metres = (value: number) => String(Number(value.toFixed(2)));
@@ -102,7 +104,7 @@ function MetreField({
     onChange(clamp(Number((value + by).toFixed(2)), min, max), typing);
   };
   return (
-    <div>
+    <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="stepper">
         <Button
@@ -151,7 +153,7 @@ function MetreField({
         </Button>
       </div>
       {wrong && (
-        <p id={id + "Problem"} className="obstacleProblem" role="alert">
+        <p id={id + "Problem"} className="problem" role="alert">
           {max - min < 0.01
             ? tr("Stays at {0} m, because it fills the stage.", metres(min))
             : tr("Enter {0} to {1} m.", metres(min), metres(max))}
@@ -173,7 +175,7 @@ function Choice<T extends string>({
   onPick: (value: T) => void;
 }) {
   return (
-    <div className="obstacleChoice" role="group" aria-label={label}>
+    <Segments label={label}>
       {options.map(([option, symbol, text]) => (
         <Button
           key={option}
@@ -185,7 +187,7 @@ function Choice<T extends string>({
           {text}
         </Button>
       ))}
-    </div>
+    </Segments>
   );
 }
 const kinds = () =>
@@ -224,11 +226,11 @@ function Details({
     blank = !name.trim();
   return (
     <div
-      className="obstacleDetails"
+      className="obstacleDetails part"
       role="group"
       aria-label={tr("Selected object")}
     >
-      <div>
+      <div className="rows field text">
         <label htmlFor="obstacleName">Name</label>
         <input
           id="obstacleName"
@@ -244,7 +246,7 @@ function Details({
           onBlur={onDone}
         />
         {blank && (
-          <p id="obstacleNameProblem" className="obstacleProblem" role="alert">
+          <p id="obstacleNameProblem" className="problem" role="alert">
             {tr("Enter a name between 1 and 80 characters.")}
           </p>
         )}
@@ -261,7 +263,7 @@ function Details({
         value={shape}
         onPick={(shape) => onChange({ ...obstacle, shape })}
       />
-      <div className="obstacleFields">
+      <div className="rows">
         {fields().map(([field, label]) => (
           <MetreField
             key={field}
@@ -284,7 +286,7 @@ function Details({
       </p>
       <Button
         id="removeObstacle"
-        className="danger"
+        className="rows danger"
         symbol="trash-2"
         onClick={onRemove}
       >
@@ -392,7 +394,7 @@ export function ObstacleDialog({
       next = left[Math.min(at, left.length - 1)];
     write(change(draft, left));
     choose(next?.id);
-    notify(tr("Removed “{0}”.", gone.name.trim() || "unnamed"));
+    notify(tr("Removed “{0}”.", gone.name.trim() || tr("Unnamed")));
     ask(false);
     focusing.current = next
       ? '.obstacleList [aria-pressed="true"]'
@@ -441,7 +443,15 @@ export function ObstacleDialog({
     capture(e.currentTarget, e.pointerId);
     choose(o.id);
     const { clientX: x, clientY: y } = e;
-    gesture({ pointer: pressOf(e), x, y, moved: false, corner, from: o, next: o });
+    gesture({
+      pointer: pressOf(e),
+      x,
+      y,
+      moved: false,
+      corner,
+      from: o,
+      next: o,
+    });
   }
   function track(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.pointer.id) return;
@@ -531,6 +541,7 @@ export function ObstacleDialog({
       }}
     >
       <form
+        className="sheetForm"
         ref={body}
         noValidate
         onSubmit={(e) => {
@@ -538,33 +549,19 @@ export function ObstacleDialog({
           save();
         }}
       >
-        <div className="heading">
-          <span id="obstacleHeading">{tr("Props & zones")}</span>
-          <div className="space" />
-          <Button
-            id="undoObstacle"
-            title={tr("Undo")}
-            aria-label={tr("Undo")}
-            symbol="undo-2"
-            disabled={!draft.past.length}
-            onClick={() => history()}
-          />
-          <Button
-            id="redoObstacle"
-            title={tr("Redo")}
-            aria-label={tr("Redo")}
-            symbol="redo-2"
-            disabled={!draft.future.length}
-            onClick={() => history(true)}
-          />
-          <Button
-            id="closeObstacles"
-            title={tr("Close")}
-            aria-label={tr("Close")}
-            symbol="x"
-            onClick={leave}
-          />
-        </div>
+        <SheetBar
+          id="obstacleHeading"
+          title={tr("Props & zones")}
+          out={
+            <Leave id="cancelObstacles" onClick={leave}>
+              {tr("Cancel")}
+            </Leave>
+          }
+        >
+          <MainAction id="saveObstacles" disabled={!changed}>
+            {tr("Save")}
+          </MainAction>
+        </SheetBar>
         <div className="obstacleEditor">
           <div className="obstacleView">
             <div className="obstacleStageArea">
@@ -647,49 +644,71 @@ export function ObstacleDialog({
                   ))}
               </div>
             </div>
-            <p className="obstacleReadout" id="obstacleKeys">
-              {place ? (
-                drag.corner ? (
-                  sizeOf(drag.next, stage)
+            <div className="obstacleReadout">
+              <Button
+                id="undoObstacle"
+                title={tr("Undo")}
+                aria-label={tr("Undo")}
+                symbol="undo-2"
+                disabled={!draft.past.length}
+                onClick={() => history()}
+              />
+              <p id="obstacleKeys">
+                {place ? (
+                  drag.corner ? (
+                    sizeOf(drag.next, stage)
+                  ) : (
+                    tr(
+                      "{0} m from left · {1} m from front",
+                      metres(place.left),
+                      metres(place.front),
+                    )
+                  )
+                ) : draft.now.length ? (
+                  <>
+                    {tr("Drag to move, drag a corner to resize.")}
+                    <span>
+                      {" " + tr("Arrow keys move the focused object.")}
+                    </span>
+                  </>
                 ) : (
                   tr(
-                    "{0} m from left · {1} m from front",
-                    metres(place.left),
-                    metres(place.front),
+                    "{0} × {1} m · Audience at the bottom",
+                    stage.width,
+                    stage.depth,
                   )
-                )
-              ) : draft.now.length ? (
-                <>
-                  {tr("Drag to move, drag a corner to resize.")}
-                  <span>{" " + tr("Arrow keys move the focused object.")}</span>
-                </>
-              ) : (
-                tr(
-                  "{0} × {1} m · Audience at the bottom",
-                  stage.width,
-                  stage.depth,
-                )
-              )}
-            </p>
+                )}
+              </p>
+              <Button
+                id="redoObstacle"
+                title={tr("Redo")}
+                aria-label={tr("Redo")}
+                symbol="redo-2"
+                disabled={!draft.future.length}
+                onClick={() => history(true)}
+              />
+            </div>
           </div>
-          <div className="obstaclePanel">
-            <div className="obstacleAdd">
-              <Button
-                data-add="prop"
-                symbol="plus"
-                disabled={full}
-                onClick={() => add("prop")}
-              >
-                {tr("Add prop")}
-              </Button>
-              <Button
-                data-add="zone"
-                symbol="plus"
-                disabled={full}
-                onClick={() => add("zone")}
-              >
-                {tr("Add zone")}
-              </Button>
+          <div className="obstaclePanel part">
+            <div className="rows">
+              <div className="row">
+                <Button
+                  data-add="prop"
+                  symbol="plus"
+                  disabled={full}
+                  onClick={() => add("prop")}
+                >
+                  {tr("Add prop")}
+                </Button>
+                <Button
+                  data-add="zone"
+                  symbol="plus"
+                  disabled={full}
+                  onClick={() => add("zone")}
+                >
+                  {tr("Add zone")}
+                </Button>
+              </div>
             </div>
             {full && (
               <p className="hint">
@@ -739,14 +758,13 @@ export function ObstacleDialog({
             </p>
           </div>
         </div>
-        <div className="obstacleFoot">
+        <div className="sheetNote">
           <p role="status">
             {asking ? tr("Discard your changes to props and zones?") : notice}
           </p>
-          {asking ? (
-            <>
+          {asking && (
+            <div className="actions">
               <Button
-                key="keep"
                 id="keepObstacles"
                 onClick={() => {
                   ask(false);
@@ -755,29 +773,10 @@ export function ObstacleDialog({
               >
                 {tr("Keep editing")}
               </Button>
-              <Button
-                key="discard"
-                id="discardObstacles"
-                className="danger"
-                onClick={close}
-              >
+              <Button id="discardObstacles" className="danger" onClick={close}>
                 {tr("Discard")}
               </Button>
-            </>
-          ) : (
-            <>
-              <Button key="cancel" id="cancelObstacles" onClick={close}>
-                {tr("Cancel")}
-              </Button>
-              <button
-                key="save"
-                id="saveObstacles"
-                className="primary"
-                disabled={!changed}
-              >
-                {tr("Save")}
-              </button>
-            </>
+            </div>
           )}
         </div>
       </form>

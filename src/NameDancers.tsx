@@ -3,7 +3,7 @@ import { edit, open, useEditor } from "./editor";
 import { nameless } from "./guide";
 import { tr } from "./i18n";
 import { Modal } from "./Modal";
-import "./guide.css";
+import { Avatar } from "./shared";
 
 /** All names in one form. New routines number their dancers. */
 export function NameDancers() {
@@ -17,7 +17,8 @@ export function NameDancers() {
   return (
     <Modal
       title={tr("Dancers’ names")}
-      label={tr("Save names")}
+      label={tr("Save")}
+      fullLabel={tr("Save names")}
       submit={(fields) => {
         const names = fields.getAll("name").map((name) => String(name).trim());
         if (names.every((name, i) => !name || name === dancers[i].name))
@@ -30,12 +31,10 @@ export function NameDancers() {
       }}
     >
       <p className="hint">{tr("Leave a field empty to keep the number.")}</p>
-      <ol className="nameList" ref={list}>
+      <ol className="nameList rows people" ref={list}>
         {dancers.map(({ name, color }, i) => (
           <li key={i}>
-            <i style={{ backgroundColor: color }} aria-hidden>
-              {name[0]}
-            </i>
+            <Avatar name={name} color={color} />
             <input
               name="name"
               aria-label={tr("Name of dancer {0}", i + 1)}

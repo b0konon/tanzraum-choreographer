@@ -163,7 +163,7 @@ test("My projects leads to the versions of the open project", () => {
   expect(html).toContain("Deleting the project or clearing site data removes");
   // Nothing here can submit or block the dialog's own form.
   expect(html.match(/<button(?![^>]*type="button")[^>]*>/g)).toEqual([
-    '<button id="submit" class="primary">',
+    '<button class="primary" id="submit">',
   ]);
   expect(html.match(/<input[^>]*>/)![0]).not.toMatch(/ (name|required|maxLength)=/i);
 });

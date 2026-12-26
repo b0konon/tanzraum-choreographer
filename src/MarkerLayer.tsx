@@ -10,6 +10,8 @@ const clusterReach = 10;
 // Pixels of a flag without its name, and the least that is worth a name.
 const bareFlag = 8,
   leastName = 26;
+// Pixels between one section and the next.
+const sectionGap = 3;
 
 const isSection = (m: SongMarker): m is SongMarker & { end: number } =>
   m.end !== undefined && m.end > m.start;
@@ -56,7 +58,7 @@ export function markerRows(markers: SongMarker[], total: number): MarkerRow[] {
 function nameWidth(name: string) {
   let width = 0;
   for (const c of name)
-    width += c > "\u2e80" ? 12 : c !== c.toLowerCase() ? 8 : 6.4;
+    width += c > "\u2e80" ? 13 : c !== c.toLowerCase() ? 8.7 : 7;
   return width;
 }
 
@@ -118,7 +120,7 @@ export function placeRow(
       x = poles[0],
       flipped = width - x < leastName,
       label = markers.length > 1 ? String(markers.length) : markers[0].name,
-      need = nameWidth(label) + 16,
+      need = nameWidth(label) + 14,
       least = Math.min(need, leastName) - 0.01,
       // The section under the flag, which can end right at the pole.
       side = flipped ? poles.at(-1)! - 1 : x + 1,
@@ -157,7 +159,7 @@ export function placeRow(
           ].filter((gap) => gap.to > gap.from),
         );
       // The first gap that fits the whole name, or else the widest one.
-      const need = nameWidth(bar.marker.name) + 12;
+      const need = nameWidth(bar.marker.name) + 18;
       const name =
         gaps.find((gap) => gap.to - gap.from >= need) ??
         gaps.reduce<Span | null>(
@@ -201,7 +203,12 @@ export function MarkerLayer({
                   (cutLeft ? " cutLeft" : "") +
                   (cutRight ? " cutRight" : "")
                 }
-                style={{ left: from, width: to - from }}
+                style={{
+                  left: from,
+                  width: cutRight
+                    ? to - from
+                    : Math.max(3, to - from - sectionGap),
+                }}
               >
                 {name && (
                   <span

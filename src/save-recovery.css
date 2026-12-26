@@ -1,45 +1,51 @@
+/* In the page's flow above everything else, so it never covers a control. */
 .saveRecovery {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 14px;
   max-height: 32dvh;
+  margin: max(12px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  padding: 6px 6px 6px 20px;
   overflow: auto;
-  padding: 5px 10px;
-  font-size: 13px;
+  border-radius: 28px;
+  font-size: 14px;
+  line-height: 1.35;
   background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-  border-bottom: 1px solid var(--danger);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
 }
 .saveRecovery [role="alert"] {
-  flex: 0 1 auto;
+  flex: 1 1 240px;
   overflow-wrap: anywhere;
 }
 .saveRecovery strong {
   color: var(--danger);
   margin-right: 4px;
 }
+.saveRecoveryActions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
 .saveRecovery button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
   background: var(--surface);
-  border: 1px solid var(--input-edge);
-  border-radius: 8px;
-  padding: 4px 12px;
 }
 .saveRecovery button:first-of-type {
   background: var(--primary);
   color: white;
-  border-color: transparent;
 }
 .saveRecovery button:first-of-type:hover:enabled {
-  background: #5331c5;
+  background: #6b1040;
 }
-@media (max-width: 700px) {
-  .saveRecovery [role="alert"] {
-    flex: 1 1 180px;
+/* Where there is little room, an update can wait until everything is saved. */
+@media (max-width: 640px), (max-height: 510px) {
+  body:has(.saveRecovery) .updateNotice {
+    display: none;
   }
-}
-.saveRecoveryActions {
-  display: flex;
-  gap: 8px;
 }

@@ -51,7 +51,7 @@ const list = () =>
     }),
   );
 const form = (initial: CountDraft) =>
-  renderToStaticMarkup(createElement(CountForm, { initial, onSaved: nothing }));
+  renderToStaticMarkup(createElement(CountForm, { initial, onSaved: nothing, onCancel: nothing }));
 const tapper = (taps: Tap[], part = {}) =>
   renderToStaticMarkup(
     createElement(CountTapper, {
@@ -61,6 +61,7 @@ const tapper = (taps: Tap[], part = {}) =>
       onTaps: nothing,
       onSaved: nothing,
       onDiscard: nothing,
+      onCancel: nothing,
       ...part,
     }),
   );

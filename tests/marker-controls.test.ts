@@ -33,7 +33,12 @@ const list = () =>
   );
 const form = (initial: Draft) =>
   renderToStaticMarkup(
-    createElement(MarkerForm, { initial, onSaved: nothing, onDelete: nothing }),
+    createElement(MarkerForm, {
+      initial,
+      onSaved: nothing,
+      onDelete: nothing,
+      onCancel: nothing,
+    }),
   );
 const rows = (html: string) => html.match(/<li>.*?<\/li>/gs)!;
 

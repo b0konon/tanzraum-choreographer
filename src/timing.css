@@ -19,7 +19,7 @@
   gap: 2px;
   min-width: 46px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .timingValue b {
   color: var(--ink);
@@ -133,7 +133,7 @@
   color: var(--accent);
   background: var(--soft);
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 510px) {
   .timingBar {
     gap: 6px;
   }

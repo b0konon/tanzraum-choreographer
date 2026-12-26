@@ -10,14 +10,14 @@
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: clamp(26px, min(7cqw, 11cqh), 54px);
+  width: var(--size);
   min-height: 0;
   aspect-ratio: 1;
   border: 2px solid var(--line);
   border-radius: 50%;
   background: color-mix(in srgb, var(--dancer) 14%, transparent);
   color: var(--name);
-  font-size: clamp(9px, 4cqw, 16px);
+  font-size: calc(var(--size) * 0.4);
   font-weight: 600;
 }
 .ghost.previous {
@@ -34,7 +34,9 @@
   height: 1.17em;
   border: 1px solid var(--ink);
   border-radius: 0.3em;
-  font: 700 12px/1 system-ui, sans-serif;
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
 }
 .ghost::after {
   position: absolute;
@@ -90,23 +92,15 @@
   white-space: nowrap;
 }
 @media (max-width: 760px) {
-  .ghost {
-    width: min(9cqw, 42px);
-  }
   .ghostSide {
     display: none;
   }
   .ghostLegend {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-height: 510px) {
   .ghostLegend {
     bottom: calc(100% + 1px);
-  }
-}
-@media (max-height: 510px) and (min-width: 761px) {
-  .ghost {
-    width: 27px;
   }
 }

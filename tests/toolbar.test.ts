@@ -62,7 +62,7 @@ test("a menu button opens its menu and reads out its state", () => {
   expect(tag(html, "x")).toMatch(/popoverTarget="xMenu"/i);
   expect(tag(html, "x")).toContain('aria-label="Stage, 10 × 7 m"');
   expect(html).toMatch(/<div id="xMenu"[^>]*popover="auto"[^>]*role="group"/);
-  expect(html).toContain('aria-pressed="true"');
+  expect(html).toContain('role="switch" aria-checked="true"');
   expect(tag(menu({ badge: 2, status: "two on" }), "x")).toContain(
     'aria-label="View, two on"',
   );
@@ -71,15 +71,15 @@ test("a menu button opens its menu and reads out its state", () => {
 
 test("the view menu shows what is on and marks anything unusual", () => {
   const usual = view();
-  expect(tag(usual, "grid")).toContain('aria-pressed="true"');
+  expect(tag(usual, "grid")).toContain('aria-checked="true"');
   for (const id of ["snap", "ghostPrevious", "ghostNext", "showPaths"])
-    expect(tag(usual, id)).toContain('aria-pressed="false"');
+    expect(tag(usual, id)).toContain('aria-checked="false"');
   expect(tag(usual, "view")).toContain('class="toolMenuButton"');
 
   const changed = view({ snap: true, ghosts: "next" });
-  expect(tag(changed, "snap")).toContain('aria-pressed="true"');
-  expect(tag(changed, "ghostPrevious")).toContain('aria-pressed="false"');
-  expect(tag(changed, "ghostNext")).toContain('aria-pressed="true"');
+  expect(tag(changed, "snap")).toContain('aria-checked="true"');
+  expect(tag(changed, "ghostPrevious")).toContain('aria-checked="false"');
+  expect(tag(changed, "ghostNext")).toContain('aria-checked="true"');
   expect(tag(changed, "view")).toContain('class="toolMenuButton active"');
   expect(tag(changed, "view")).toContain(
     "View, Snap dancers to grid, Ghosts of next formation",
@@ -89,12 +89,13 @@ test("the view menu shows what is on and marks anything unusual", () => {
 
 test("the main tools have a label in both languages", () => {
   for (const [language, labels] of [
-    ["en", ["Select", "Suggest", "8 Dancers", "Paths &amp; timing", "View"]],
-    ["de", ["Auswahl", "Vorschläge", "8 Tänzer", "Wege &amp; Zeiten", "Ansicht"]],
+    ["en", ["Select", "Suggest", "Dancers", "Paths", "Stage", "View"]],
+    ["de", ["Auswahl", "Vorschläge", "Tänzer", "Wege", "Bühne", "Ansicht"]],
   ] as const) {
     setLanguage(language);
-    const tools = part(render(), 'class="tools"', 'class="stageRow');
-    for (const label of labels) expect(tools).toContain(`<span>${label}</span>`);
+    const tools = part(render(), 'class="tools bar"', 'class="stageRow');
+    for (const label of labels)
+      expect(tools).toContain(`<span>${label}</span>`);
   }
 });
 
@@ -104,29 +105,31 @@ test("only what is switched on looks switched on", () => {
     expect(tag(html, id)).not.toMatch(/class="[^"]*\bactive\b/);
     expect(tag(html, id)).not.toContain("aria-pressed");
   }
-  expect(tag(html, "focusMode")).toContain('aria-pressed="false"');
+  // The button's words change instead.
+  expect(html).toMatch(/id="focusMode"[^>]*>.*?<span>Full screen<\/span>/s);
 });
 
-test("the stage menu below the stage holds size, objects and picture", () => {
+test("the stage menu holds size, objects and picture", () => {
   const html = render();
   expect(tag(html, "stageTools")).toContain('aria-label="Stage, 10 × 7 m"');
-  const menu = part(html, 'id="stageToolsMenu"', 'id="notes"');
+  const menu = part(html, 'id="stageToolsMenu"', 'id="viewMenu"');
   for (const id of ["dimensions", "obstacles", "stageBackground"])
     expect(tag(menu, id)).toBeDefined();
 });
 
-test("the expanded stage reaches the hidden tools exactly once", () => {
-  const html = render(),
-    menu = part(html, 'id="stageMenu"', 'class="stageRow');
-  for (const id of ["project", "plans", "add", "duplicate", "split", "range"])
-    expect(tag(menu, id + "Short")).toBeDefined();
-  for (const id of ["dimensions", "obstacles", "stageBackground", "quality"])
-    expect(tag(menu, id + "Short")).toBeDefined();
-  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
-  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+test("no id is used twice", () => {
+  for (const state of [
+    {},
+    { data: { ...sample(), forms: [sample().forms[0]] } },
+  ]) {
+    const ids = [...render(state).matchAll(/ id="([^"]+)"/g)].map(
+      ([, id]) => id,
+    );
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+  }
 });
 
-test("warnings are counted and marked below the stage", () => {
+test("warnings are counted and marked beside the stage", () => {
   const data = sample();
   data.forms[0].points = data.forms[0].points.map(() => [50, 50]);
   const html = render({ data });
@@ -137,10 +140,15 @@ test("warnings are counted and marked below the stage", () => {
 test("projects offer dark mode beside the language and versions first", () => {
   const html = render({ panel: "project" });
   expect(tag(part(html, "<header", "</header>"), "theme")).toBeUndefined();
-  const settings = part(html, 'class="appSettings"', 'id="newProject"');
-  expect(settings).toContain('id="language"');
-  expect(tag(settings, "theme")).toContain('aria-pressed="false"');
-  expect(html.indexOf('id="versions"')).toBeLessThan(
-    html.indexOf('class="projects"'),
+  const dialog = part(html, '<dialog id="modal"', "</dialog>");
+  for (const id of ["language-en", "themeDevice"])
+    expect(tag(dialog, id)).toContain('aria-pressed="true"');
+  for (const id of ["language-de", "themeLight", "themeDark"])
+    expect(tag(dialog, id)).toContain('aria-pressed="false"');
+  // What is chosen for the app and the open project comes before the others.
+  const places = ["language-en", "versions", "newProject"].map((id) =>
+    dialog.indexOf(`id="${id}"`),
   );
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  expect(places).not.toContain(-1);
 });

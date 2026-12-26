@@ -1,10 +1,5 @@
 import { tr } from "./i18n";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
   end,
@@ -17,7 +12,8 @@ import {
 } from "./editor";
 import { deleteMarker, jumpMarker, loopMarker, saveMarker } from "./markers";
 import type { SongMarker } from "./model";
-import { Button } from "./shared";
+import { Leave, MainAction, SheetBar } from "./Modal";
+import { Button, Icon } from "./shared";
 import {
   entry,
   showTime,
@@ -25,6 +21,7 @@ import {
   timeProblem,
   type TimeEntry,
 } from "./SongTime";
+import { Segments } from "./ToolMenu";
 import "./marker-controls.css";
 
 // The song marks menu opens this. Its entry is gone again by then.
@@ -127,14 +124,14 @@ export function MarkerList({
     looping = useEditor((s) => s.rangeLoop);
   return (
     <>
-      <div className="markerAdd">
+      <div className="rows">
         <Button
           id="addBookmark"
           symbol="bookmark"
           onClick={() => onNew("Bookmark")}
         >
           <span>
-            <b>{tr("Add bookmark")}</b>
+            {tr("Add bookmark")}
             <em>
               {tr("At playhead,") + " "}
               {fineClock(time)}
@@ -147,7 +144,7 @@ export function MarkerList({
           onClick={() => onNew("Section")}
         >
           <span>
-            <b>{tr("Add section")}</b>
+            {tr("Add section")}
             <em>
               {a !== null && b !== null
                 ? tr("From A–B, {0} – {1}", fineClock(a), fineClock(b))
@@ -158,12 +155,13 @@ export function MarkerList({
       </div>
       {markers.length ? (
         <ol
-          className="markerList"
+          className="markerList rows"
           aria-label={tr("Sections and bookmarks by time")}
         >
           {markers.map((marker) => {
             const { id, name, start, end: stop } = marker;
-            const lost = start > total,
+            const point = stop === undefined,
+              lost = start > total,
               cut = !lost && stop !== undefined && stop > total,
               times =
                 fineClock(start) +
@@ -178,7 +176,6 @@ export function MarkerList({
                 <Button
                   id={"marker-" + id}
                   className="markerJump"
-                  symbol={stop === undefined ? "bookmark" : "section"}
                   title={lost ? note! : tr("Go to {0}", name)}
                   aria-disabled={lost}
                   onClick={() => {
@@ -187,6 +184,12 @@ export function MarkerList({
                     onDone();
                   }}
                 >
+                  <i
+                    className={"markerSign" + (point ? " point" : "")}
+                    aria-hidden
+                  >
+                    <Icon name={point ? "bookmark" : "section"} />
+                  </i>
                   <span>
                     <b>{name}</b>
                     <em>
@@ -239,10 +242,12 @@ export function MarkerForm({
   initial,
   onSaved,
   onDelete,
+  onCancel,
 }: {
   initial: Draft;
   onSaved: (id: string) => void;
   onDelete: (marker: SongMarker) => void;
+  onCancel: () => void;
 }) {
   const markers = useEditor((s) => s.data.markers),
     total = useEditor(end);
@@ -297,6 +302,7 @@ export function MarkerForm({
   return (
     <form
       id="markerForm"
+      className="sheetForm"
       ref={form}
       tabIndex={-1}
       aria-labelledby="markerHeading"
@@ -306,81 +312,100 @@ export function MarkerForm({
         save();
       }}
     >
-      <div className="markerKind" role="group" aria-label={tr("Type")}>
-        {(["Bookmark", "Section"] as const).map((kind) => (
-          <Button
-            key={tr(kind)}
-            symbol={kind === "Section" ? "section" : "bookmark"}
-            aria-pressed={draft.kind === kind}
-            onClick={() => {
-              if (kind === draft.kind) return;
-              const part: Partial<Draft> = { kind };
-              if (draft.name === defaultName(draft.kind))
-                part.name = defaultName(kind);
-              // Suggest an end unless there is one that already fits.
-              if (kind === "Section" && !(length >= 0.1)) {
-                const from = draft.start.value,
-                  edge = defaultSpan()[1];
-                part.end = entry(edge - from >= 0.1 ? edge : total);
-              }
-              update(part);
-            }}
-          >
-            {tr(kind)}
-          </Button>
-        ))}
-      </div>
-      <div>
-        <label htmlFor="markerName">Name</label>
-        <input
-          id="markerName"
-          maxLength={80}
-          autoComplete="off"
-          enterKeyHint="done"
-          value={draft.name}
-          {...(nameProblem && {
-            "aria-invalid": true,
-            "aria-describedby": "nameProblem",
-          })}
-          onChange={(e) => update({ name: e.target.value })}
-        />
-        {nameProblem && (
-          <p className="markerError" id="nameProblem" role="alert">
-            {nameProblem}
+      <SheetBar
+        id="markerHeading"
+        title={
+          section
+            ? tr(draft.id ? "Edit section" : "New section")
+            : tr(draft.id ? "Edit bookmark" : "New bookmark")
+        }
+        out={
+          <Leave id="markerBack" onClick={onCancel}>
+            {tr("Cancel")}
+          </Leave>
+        }
+      >
+        <MainAction
+          id="saveMarker"
+          full={
+            previous
+              ? tr("Save changes")
+              : tr(section ? "Add section" : "Add bookmark")
+          }
+        >
+          {previous ? tr("Save") : tr("Add")}
+        </MainAction>
+      </SheetBar>
+      <div className="sheetBody">
+        <Segments label={tr("Type")}>
+          {(["Bookmark", "Section"] as const).map((kind) => (
+            <Button
+              key={tr(kind)}
+              symbol={kind === "Section" ? "section" : "bookmark"}
+              aria-pressed={draft.kind === kind}
+              onClick={() => {
+                if (kind === draft.kind) return;
+                const part: Partial<Draft> = { kind };
+                if (draft.name === defaultName(draft.kind))
+                  part.name = defaultName(kind);
+                // Suggest an end unless there is one that already fits.
+                if (kind === "Section" && !(length >= 0.1)) {
+                  const from = draft.start.value,
+                    edge = defaultSpan()[1];
+                  part.end = entry(edge - from >= 0.1 ? edge : total);
+                }
+                update(part);
+              }}
+            >
+              {tr(kind)}
+            </Button>
+          ))}
+        </Segments>
+        <div className="rows">
+          <div className="field text">
+            <label htmlFor="markerName">Name</label>
+            <input
+              id="markerName"
+              maxLength={80}
+              autoComplete="off"
+              enterKeyHint="done"
+              value={draft.name}
+              {...(nameProblem && {
+                "aria-invalid": true,
+                "aria-describedby": "nameProblem",
+              })}
+              onChange={(e) => update({ name: e.target.value })}
+            />
+            {nameProblem && (
+              <p className="problem" id="nameProblem" role="alert">
+                {nameProblem}
+              </p>
+            )}
+          </div>
+          {timeField("start", "markerStart", section ? "Start" : tr("Time"))}
+          {section && timeField("end", "markerEnd", tr("End"))}
+        </div>
+        <p className="hint">
+          {section && length >= 0.1 - 1e-9
+            ? tr("Lasts {0} s.", Number(length.toFixed(2))) + " "
+            : ""}
+          {tr("Type minutes and seconds like 1:23.4, or just seconds.")}
+        </p>
+        {refusal && (
+          <p className="problem" role="alert">
+            {refusal}
           </p>
         )}
-      </div>
-      <div className="markerTimes">
-        {timeField("start", "markerStart", section ? "Start" : tr("Time"))}
-        {section && timeField("end", "markerEnd", tr("End"))}
-      </div>
-      <p className="hint">
-        {section && length >= 0.1 - 1e-9
-          ? tr("Lasts {0} s.", Number(length.toFixed(2))) + " "
-          : ""}
-        {tr("Type minutes and seconds like 1:23.4, or just seconds.")}
-      </p>
-      {refusal && (
-        <p className="markerError" role="alert">
-          {refusal}
-        </p>
-      )}
-      <div className="markerActions">
         {previous && (
           <Button
             id="deleteMarker"
-            className="danger"
+            className="rows danger"
             symbol="trash-2"
             onClick={() => onDelete(previous)}
           >
-            {tr("Delete")}
+            {tr(section ? "Delete section" : "Delete bookmark")}
           </Button>
         )}
-        <button id="saveMarker" className="primary">
-          {previous
-            ? tr("Save changes")
-            : tr(section ? "Add section" : "Add bookmark")}
-        </button>
       </div>
     </form>
   );
@@ -445,32 +470,6 @@ function MarkerDialog() {
       }}
       onClose={() => showMarkers(false)}
     >
-      <div className="heading">
-        {draft && (
-          <Button
-            id="markerBack"
-            title={tr("Back to the list")}
-            aria-label={tr("Back to the list")}
-            symbol="chevron-left"
-            onClick={cancel}
-          />
-        )}
-        <span id="markerHeading">
-          {!draft
-            ? tr("Sections & bookmarks")
-            : draft.kind === "Section"
-              ? tr(draft.id ? "Edit section" : "New section")
-              : tr(draft.id ? "Edit bookmark" : "New bookmark")}
-        </span>
-        <div className="space" />
-        <Button
-          id="closeMarkers"
-          title={tr("Close")}
-          aria-label={tr("Close")}
-          symbol="x"
-          onClick={close}
-        />
-      </div>
       {draft ? (
         <MarkerForm
           initial={draft}
@@ -482,15 +481,25 @@ function MarkerDialog() {
               undo: true,
             });
           }}
+          onCancel={cancel}
         />
       ) : (
-        <MarkerList
-          onNew={(kind) => begin(newDraft(kind))}
-          onEdit={(marker) => begin(editDraft(marker))}
-          onDone={close}
-        />
+        <>
+          <SheetBar id="markerHeading" title={tr("Sections & bookmarks")}>
+            <MainAction id="closeMarkers" type="button" onClick={close}>
+              {tr("Done")}
+            </MainAction>
+          </SheetBar>
+          <div className="sheetBody">
+            <MarkerList
+              onNew={(kind) => begin(newDraft(kind))}
+              onEdit={(marker) => begin(editDraft(marker))}
+              onDone={close}
+            />
+          </div>
+        </>
       )}
-      <div className="markerNotice">
+      <div className="sheetNote">
         <p role="status">{notice?.text}</p>
         {notice?.undo && (
           <Button

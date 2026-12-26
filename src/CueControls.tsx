@@ -14,6 +14,7 @@ import {
   useEditor,
 } from "./editor";
 import type { Routine, StepCue } from "./model";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button } from "./shared";
 import {
   entry,
@@ -23,7 +24,6 @@ import {
   type TimeEntry,
 } from "./SongTime";
 import "./marker-controls.css";
-import "./cue-controls.css";
 
 // The song marks menu opens this. Its entry is gone again by then.
 const useCueDialog = create(() => ({ open: false }));
@@ -132,10 +132,10 @@ export function CueList({
     total = useEditor(end);
   return (
     <>
-      <div className="markerAdd">
+      <div className="rows">
         <Button id="addCue" symbol="plus" onClick={onNew}>
           <span>
-            <b>{tr("Add cue")}</b>
+            {tr("Add cue")}
             <em>
               {tr("At playhead,") + " "}
               {fineClock(time)}
@@ -144,7 +144,10 @@ export function CueList({
         </Button>
       </div>
       {data.cues?.length ? (
-        <ol className="markerList cueList" aria-label={tr("Step cues by time")}>
+        <ol
+          className="markerList cueList rows"
+          aria-label={tr("Step cues by time")}
+        >
           {data.cues.map((cue) => {
             const { id, text, start, end: stop } = cue;
             const lost = start > total,
@@ -283,10 +286,12 @@ export function CueForm({
   draft,
   onChange,
   onSaved,
+  onCancel,
 }: {
   draft: CueDraft;
   onChange: (draft: CueDraft) => void;
   onSaved: (id: string) => void;
+  onCancel: () => void;
 }) {
   const data = useEditor((s) => s.data),
     total = useEditor(end);
@@ -336,30 +341,30 @@ export function CueForm({
     };
   const guidance = (field: Field) =>
     textOf(field) && (
-      <p className="markerError" id={inputs[field] + "Problem"} role="alert">
+      <p className="problem" id={inputs[field] + "Problem"} role="alert">
         {textOf(field)}
       </p>
     );
   const timeField = (key: "start" | "end", label: string) => (
-    <div>
-      <SongTimeField
-        id={inputs[key]}
-        label={label}
-        value={draft[key]}
-        problem={textOf(key)}
-        onChange={(value) => update({ [key]: value })}
-      />
+    <SongTimeField
+      id={inputs[key]}
+      label={label}
+      value={draft[key]}
+      problem={textOf(key)}
+      onChange={(value) => update({ [key]: value })}
+    >
       <CountPicker
         id={inputs[key] + "Count"}
         label={label}
         value={draft[key].value}
         onChange={(value) => update({ [key]: value })}
       />
-    </div>
+    </SongTimeField>
   );
   return (
     <form
       id="cueForm"
+      className="sheetForm"
       ref={form}
       tabIndex={-1}
       aria-labelledby="cueHeading"
@@ -369,70 +374,87 @@ export function CueForm({
         save();
       }}
     >
-      <div>
-        <label htmlFor="cueText">{tr("Instruction")}</label>
-        <textarea
-          id="cueText"
-          rows={2}
-          maxLength={300}
-          value={draft.text}
-          {...wrong("text")}
-          onChange={(e) => update({ text: e.target.value })}
-        />
-        {guidance("text")}
-      </div>
-      <div>
-        <label htmlFor="cueTarget">{tr("For")}</label>
-        <select
-          id="cueTarget"
-          value={draft.target}
-          {...wrong("target")}
-          onChange={(e) => update({ target: e.target.value })}
+      <SheetBar
+        id="cueHeading"
+        title={draft.id ? tr("Edit cue") : tr("New cue")}
+        out={
+          <Leave id="cueBack" onClick={onCancel}>
+            {tr("Cancel")}
+          </Leave>
+        }
+      >
+        <MainAction
+          id="saveCue"
+          full={draft.id ? tr("Save changes") : tr("Add cue")}
         >
-          <option value="all">{tr("Everyone")}</option>
-          {!!data.groups?.length && (
-            <optgroup label={tr("Groups")}>
-              {data.groups.map(({ id, name }) => (
-                <option key={id} value={"group:" + id}>
-                  {name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          <optgroup label={tr("Dancers")}>
-            {data.dancers.map(({ name }, i) => (
-              <option key={i} value={"dancer:" + i}>
-                {name}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-        {guidance("target")}
-      </div>
-      <div className="markerTimes">
-        {timeField("start", "Start")}
-        {timeField("end", tr("End"))}
-      </div>
-      <p className="hint">
-        {length >= 0.1 - 1e-9
-          ? tr("Shows for {0} s.", Number(length.toFixed(2))) + " "
-          : ""}
-        {tr("Type minutes and seconds like 1:23.4, or just seconds.")}
-        {!!data.counts?.length &&
-          " " +
-            tr(
-              "Choosing a count copies its time. The cue stays there if the count moves.",
-            )}
-      </p>
-      {refusal && (
-        <p className="markerError" role="alert">
-          {refusal}
-        </p>
-      )}
-      <div className="markerActions">
-        <button id="saveCue" className="primary">
-          {draft.id ? tr("Save changes") : tr("Add cue")}
-        </button>
+          {draft.id ? tr("Save") : tr("Add")}
+        </MainAction>
+      </SheetBar>
+      <div className="sheetBody">
+        <div className="rows">
+          <div className="field text">
+            <label htmlFor="cueText">{tr("Instruction")}</label>
+            <textarea
+              id="cueText"
+              rows={2}
+              maxLength={300}
+              value={draft.text}
+              {...wrong("text")}
+              onChange={(e) => update({ text: e.target.value })}
+            />
+            {guidance("text")}
+          </div>
+          <div className="field">
+            <label htmlFor="cueTarget">{tr("For")}</label>
+            <select
+              id="cueTarget"
+              value={draft.target}
+              {...wrong("target")}
+              onChange={(e) => update({ target: e.target.value })}
+            >
+              <option value="all">{tr("Everyone")}</option>
+              {!!data.groups?.length && (
+                <optgroup label={tr("Groups")}>
+                  {data.groups.map(({ id, name }) => (
+                    <option key={id} value={"group:" + id}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label={tr("Dancers")}>
+                {data.dancers.map(({ name }, i) => (
+                  <option key={i} value={"dancer:" + i}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            {guidance("target")}
+          </div>
+        </div>
+        <div className="part">
+          <div className="rows">
+            {timeField("start", "Start")}
+            {timeField("end", tr("End"))}
+          </div>
+          <p className="hint">
+            {length >= 0.1 - 1e-9
+              ? tr("Shows for {0} s.", Number(length.toFixed(2))) + " "
+              : ""}
+            {tr("Type minutes and seconds like 1:23.4, or just seconds.")}
+            {!!data.counts?.length &&
+              " " +
+                tr(
+                  "Choosing a count copies its time. The cue stays there if the count moves.",
+                )}
+          </p>
+        </div>
+        {refusal && (
+          <p className="problem" role="alert">
+            {refusal}
+          </p>
+        )}
       </div>
     </form>
   );
@@ -515,46 +537,34 @@ function CueDialog() {
         document.getElementById("songMarks")?.focus();
       }}
     >
-      <div className="heading">
-        {draft && (
-          <Button
-            id="cueBack"
-            title={tr("Back to the list")}
-            aria-label={tr("Back to the list")}
-            symbol="chevron-left"
-            onClick={cancel}
-          />
-        )}
-        <span id="cueHeading">
-          {!draft ? tr("Step cues") : draft.id ? tr("Edit cue") : tr("New cue")}
-        </span>
-        <div className="space" />
-        <Button
-          id="closeCues"
-          title={tr("Close")}
-          aria-label={tr("Close")}
-          symbol="x"
-          onClick={close}
-        />
-      </div>
       {editing ? (
         <CueForm
           draft={editing.draft}
           onChange={(draft) => edit({ ...editing, draft })}
           onSaved={(id) => back("cue-" + id, { text: tr("Saved.") })}
+          onCancel={cancel}
         />
       ) : (
-        <CueList
-          onNew={() => begin(newCueDraft())}
-          onEdit={(cue) => begin(editDraft(cue))}
-          onDelete={(cue) => {
-            deleteCue(cue.id);
-            back("undoCue", { text: tr("Cue deleted."), undo: true });
-          }}
-          onDone={close}
-        />
+        <>
+          <SheetBar id="cueHeading" title={tr("Step cues")}>
+            <MainAction id="closeCues" type="button" onClick={close}>
+              {tr("Done")}
+            </MainAction>
+          </SheetBar>
+          <div className="sheetBody">
+            <CueList
+              onNew={() => begin(newCueDraft())}
+              onEdit={(cue) => begin(editDraft(cue))}
+              onDelete={(cue) => {
+                deleteCue(cue.id);
+                back("undoCue", { text: tr("Cue deleted."), undo: true });
+              }}
+              onDone={close}
+            />
+          </div>
+        </>
       )}
-      <div className="markerNotice">
+      <div className="sheetNote">
         <p role="status">{notice?.text}</p>
         {notice?.undo && (
           <Button

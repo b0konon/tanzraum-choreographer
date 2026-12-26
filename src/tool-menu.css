@@ -1,3 +1,12 @@
+:root {
+  /* What lies on top of the panels, and the chosen part of a segmented row. */
+  --raised: #ffffff;
+  --segment: #ffffff;
+}
+[data-theme="dark"] {
+  --raised: #2c2c2e;
+  --segment: #636366;
+}
 .toolMenuButton {
   position: relative;
 }
@@ -16,8 +25,8 @@
 .toolMenuButton.active::after {
   content: "";
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 6px;
+  right: 6px;
   width: 9px;
   height: 9px;
   border: 1.5px solid var(--surface);
@@ -31,75 +40,153 @@
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: 8px;
+  padding: 0;
   width: max-content;
-  min-width: 220px;
-  max-width: calc(100vw - 16px);
-  overflow-y: auto;
+  min-width: 250px;
+  max-width: min(330px, 100vw - 16px);
+  overflow: hidden auto;
   overscroll-behavior: contain;
   color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  box-shadow: 0 12px 40px #17183040;
+  background: var(--raised);
+  border: none;
+  border-radius: 24px;
+  box-shadow: var(--float);
 }
 .toolMenu:popover-open {
   display: grid;
-  gap: 2px;
 }
-.toolMenu > button {
+/* One row for each entry, with a hairline between two of them. */
+.toolMenu > button,
+.toolMenu > .row {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
-  min-height: 44px;
-  font-size: 14px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 20px;
   white-space: normal;
   text-align: start;
 }
+.toolMenu > * + :is(button, .row, .speeds, .handleSteps) {
+  border-top: 1px solid var(--edge);
+}
+.toolMenu > button:active {
+  transform: none;
+}
+.toolMenu > button > svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+.toolMenu > .danger > svg {
+  color: inherit;
+}
 .toolMenu > button:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: -4px;
+  border-radius: 24px;
+}
+.toolMenu > button > span {
+  min-width: 0;
 }
 .toolMenu > button > :is(b, small, i, em):last-child {
   margin-left: auto;
 }
+.toolMenu p {
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--muted);
+}
+.toolMenu > p {
+  margin: 0;
+  padding: 10px 16px;
+}
+.toolMenu > .row > span {
+  flex: 1;
+}
+.toolMenu > .row > button {
+  flex: none;
+  width: 48px;
+  min-height: 44px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.toolMenu > .row > [aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
 
 /* A switch, so that on and off differ in more than their color. */
-.toolToggle em {
+.toolToggle em,
+.toolMenu > button > span > em {
   display: block;
-  margin-top: 2px;
-  font-size: 12px;
+  padding: 0;
+  font-size: 13px;
   font-style: normal;
-  font-weight: 450;
+  font-weight: 400;
+  line-height: 17px;
   color: var(--muted);
 }
 .toolToggle > i {
   flex: none;
-  width: 38px;
-  height: 22px;
-  margin-left: 14px;
+  width: 51px;
+  height: 31px;
+  margin-left: auto;
   padding: 2px;
-  border: 1px solid var(--muted);
-  border-radius: 11px;
-  background: var(--surface);
+  border-radius: 16px;
+  background: var(--off);
 }
 .toolToggle > i::before {
   content: "";
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 27px;
+  height: 27px;
   border-radius: 50%;
-  background: var(--muted);
-  transition: translate 0.15s;
+  background: white;
+  box-shadow: 0 2px 5px #0003;
+  transition: translate 0.18s;
 }
-.toolToggle[aria-pressed="true"] > i {
-  border-color: var(--primary);
+.toolToggle[aria-checked="true"] > i {
   background: var(--primary);
 }
-.toolToggle[aria-pressed="true"] > i::before {
-  translate: 16px;
-  background: white;
+.toolToggle[aria-checked="true"] > i::before {
+  translate: 20px;
 }
 @media (prefers-reduced-motion: reduce) {
   .toolToggle > i::before {
     transition: none;
   }
+}
+
+/* One choice out of a few, side by side. */
+.choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  margin: 6px;
+  padding: 3px;
+  border-radius: 18px;
+  background: var(--fill);
+}
+.choices button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 15px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.choices [aria-pressed="true"] {
+  font-weight: 600;
+  background-color: var(--segment);
+  box-shadow: var(--lift);
+}
+.choices button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }

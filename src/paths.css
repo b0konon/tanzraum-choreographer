@@ -88,9 +88,9 @@
     system-ui,
     sans-serif;
   color: inherit;
-  background: var(--soft);
-  border: 1px solid var(--edge);
-  border-radius: 10px;
+  background: var(--fill);
+  border: none;
+  border-radius: 14px;
   min-height: 44px;
   min-width: 0;
   max-width: 150px;
@@ -148,12 +148,44 @@
     min-height: 22px;
     line-height: 1.5;
   }
-  .tools:has(.pathBar) {
-    min-height: 70px;
+}
+/* A wide toolbar has everything in one row. */
+@media (min-width: 1100px) and (min-height: 511px) and (min-aspect-ratio: 1/1) {
+  .toolMode .moveTools {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding-block: 0;
+  }
+  .toolMode .pathBar {
+    display: contents;
+  }
+  .pathStatus {
+    flex: 0 1 200px;
+    min-width: 140px;
+    padding-inline: 4px;
+  }
+  .toolMode .timingBar {
+    order: 1;
+    flex: 1;
+  }
+  .toolMode .pathBar > button {
+    order: 2;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1399px) {
+  .toolMode .pathBar > button:not(.primary) {
+    padding: 0;
+    svg {
+      display: block;
+    }
+    span {
+      display: none;
+    }
   }
 }
 
-@media (max-width: 510px) {
+@media (max-width: 510px), (max-height: 510px) {
   .pathBar button svg {
     display: block;
   }

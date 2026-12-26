@@ -1,4 +1,4 @@
-import { language, tr, quantity } from "./i18n";
+import { language, number, quantity, tr } from "./i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -20,10 +20,12 @@ import {
   type PasteMode,
   type Picked,
 } from "./rangeImpact";
+import { Leave, MainAction, SheetBar } from "./Modal";
 import { Button, Mini } from "./shared";
+import { Segments } from "./ToolMenu";
 import "./range.css";
 
-const secs = (n: number) => Number(n.toFixed(2)) + " s";
+const secs = (n: number) => number(Number(n.toFixed(2))) + " s";
 const at = (t: number) => fineClock(t, 2).replace(/0$/, "");
 const count = (n: number) => quantity(n, "formation");
 const quoted = (names: string[]) =>
@@ -51,17 +53,8 @@ export function RangeButton({
       aria-haspopup="dialog"
       onClick={(e) => onOpen(e.currentTarget)}
     >
-      <span>
-        {language === "de" ? (
-          <>
-            Bereich<i> kopieren</i>
-          </>
-        ) : (
-          <>
-            Copy<i> & paste</i> range
-          </>
-        )}
-      </span>
+      <span className="brief">{tr("Copy range")}</span>
+      <span className="whole">{tr("Copy and paste formations")}</span>
       {held && <small>{held}</small>}
     </Button>
   );
@@ -112,6 +105,12 @@ function ImpactNote({ impact }: { impact: Impact }) {
   );
 }
 
+const names = {
+  before: "Before",
+  after: "After",
+  replace: "Replace",
+} as const;
+
 type View = {
   tab: "copy" | "paste";
   source: Picked;
@@ -149,7 +148,7 @@ function RangeList({
     value: number,
     change: (i: number) => void,
   ) => (
-    <label htmlFor={id}>
+    <label htmlFor={id} className="field">
       {label}
       <select
         id={id}
@@ -168,7 +167,7 @@ function RangeList({
     onPick({ first: a, last: b, anchor: null });
   return (
     <>
-      <div className="rangeMenus">
+      <div className="rangeMenus rows">
         {single ? (
           menu(
             mode === "before" ? tr("Insert before") : tr("Insert after"),
@@ -195,7 +194,7 @@ function RangeList({
             : tr("Tap the first formation, then the last.")}
       </p>
       <ol
-        className="rangeList"
+        className="rangeList rows"
         ref={list}
         aria-label={tr("Formations")}
         aria-describedby="rangeHint"
@@ -240,7 +239,7 @@ function RangeList({
 function Clipboard({ clip }: { clip: Formation[] }) {
   const data = useEditor((s) => s.data);
   return (
-    <div className="rangeClip">
+    <div className="rangeClip rows">
       <p>
         <b>
           {count(clip.length)}
@@ -260,7 +259,13 @@ function Clipboard({ clip }: { clip: Formation[] }) {
   );
 }
 
-export function RangePanel({ initial }: { initial?: Partial<View> }) {
+export function RangePanel({
+  initial,
+  onClose,
+}: {
+  initial?: Partial<View>;
+  onClose: () => void;
+}) {
   const forms = useEditor((s) => s.data.forms),
     clip = useRangeClipboard();
   const [view, show] = useState<View>(() => {
@@ -378,7 +383,7 @@ export function RangePanel({ initial }: { initial?: Partial<View> }) {
 
   return (
     <div
-      className="rangePanel"
+      className="sheetForm"
       ref={panel}
       onKeyDown={(e) => {
         if (!confirming || e.key !== "Escape") return;
@@ -387,119 +392,159 @@ export function RangePanel({ initial }: { initial?: Partial<View> }) {
         keep();
       }}
     >
-      <div
-        className="rangeTabs rangeSegments"
-        role="group"
-        aria-label={tr("Step")}
+      <SheetBar
+        id="rangeHeading"
+        title={tr("Copy & paste formations")}
+        out={
+          <Leave id="closeRange" onClick={onClose}>
+            {tr("Close")}
+          </Leave>
+        }
       >
-        <Button
-          id="rangeCopyTab"
-          aria-pressed={tab === "copy"}
-          onClick={() => change({ tab: "copy" })}
-        >
-          {tr("Copy or cut")}
-        </Button>
-        <Button
-          id="rangePasteTab"
-          aria-pressed={tab === "paste"}
-          disabled={!clip}
-          title={clip ? undefined : tr("Copy or cut formations first")}
-          onClick={() => change({ tab: "paste" })}
-        >
-          {tr("Paste")}
-        </Button>
-      </div>
-      <div className="rangeChoose">
-        {tab === "paste" && block && (
-          <>
-            <Clipboard clip={block} />
-            <label className="include">
-              <input
-                id="rangeMirror"
-                type="checkbox"
-                checked={mirror}
-                onChange={(e) => {
-                  change({});
-                  flip(e.target.checked);
-                }}
-              />
-              <span>
-                {tr("Mirror left and right")}
-                <em>{tr("Flips positions, facing, wings and paths.")}</em>
-              </span>
-            </label>
-            <div
-              className="rangeSegments"
-              role="group"
-              aria-label={tr("Where to paste")}
-            >
-              {(["before", "after", "replace"] as const).map((value) => (
-                <Button
-                  key={value}
-                  data-mode={value}
-                  aria-pressed={mode === value}
-                  onClick={() => place(value)}
-                >
-                  {value[0].toUpperCase() + value.slice(1)}
-                </Button>
-              ))}
-            </div>
-          </>
-        )}
-        <RangeList
-          key={tab}
-          picked={tab === "copy" ? source : target}
-          single={tab === "paste" && mode !== "replace"}
-          mode={tab === "paste" ? mode : undefined}
-          onPick={(picked) =>
-            change(tab === "copy" ? { source: picked } : { target: picked })
-          }
-        />
-      </div>
-      <div className="rangeResult">
-        <div className="rangeNotice">
-          <p role="status">{notice?.text}</p>
-          {notice?.undo && (
-            <Button
-              id="rangeUndo"
-              symbol="undo-2"
+        {tab === "copy" ? (
+          <MainAction
+            type="button"
+            id="rangeCopy"
+            full={tr("Copy") + " " + count(size)}
+            onClick={() => copy(false)}
+          >
+            {tr("Copy")}
+          </MainAction>
+        ) : (
+          !confirming && (
+            <MainAction
+              type="button"
+              id="rangePaste"
+              full={
+                mode === "replace"
+                  ? tr("Replace {0}…", count(replaced))
+                  : tr("Paste {0}", count(clip!.length))
+              }
+              aria-describedby="rangeImpact"
               onClick={() => {
-                const back = notice.undo!;
-                historyStep();
-                change(back);
-                notify({ text: tr("Undone.") });
-                focusing.current =
-                  back.tab === "copy" ? "#rangeCut" : "#rangePaste";
+                if (mode !== "replace") return paste();
+                notify(null);
+                confirm(true);
+                focusing.current = "#rangeKeep";
               }}
             >
-              {tr("Undo")}
-            </Button>
+              {mode === "replace" ? tr("Replace") + "…" : tr("Paste")}
+            </MainAction>
+          )
+        )}
+      </SheetBar>
+      <div className="rangePanel">
+        <Segments label={tr("Step")}>
+          <Button
+            id="rangeCopyTab"
+            aria-pressed={tab === "copy"}
+            onClick={() => change({ tab: "copy" })}
+          >
+            {tr("Copy or cut")}
+          </Button>
+          <Button
+            id="rangePasteTab"
+            aria-pressed={tab === "paste"}
+            disabled={!clip}
+            title={clip ? undefined : tr("Copy or cut formations first")}
+            onClick={() => change({ tab: "paste" })}
+          >
+            {tr("Paste")}
+          </Button>
+        </Segments>
+        <div className="rangeChoose">
+          {tab === "paste" && block && (
+            <>
+              <Clipboard clip={block} />
+              <label className="field rows">
+                <span className="name">
+                  {tr("Mirror left and right")}
+                  <em>{tr("Flips positions, facing, wings and paths.")}</em>
+                </span>
+                <input
+                  id="rangeMirror"
+                  className="switch"
+                  type="checkbox"
+                  checked={mirror}
+                  onChange={(e) => {
+                    change({});
+                    flip(e.target.checked);
+                  }}
+                />
+              </label>
+              <Segments label={tr("Where to paste")}>
+                {(["before", "after", "replace"] as const).map((value) => (
+                  <Button
+                    key={value}
+                    data-mode={value}
+                    aria-pressed={mode === value}
+                    onClick={() => place(value)}
+                  >
+                    {tr(names[value])}
+                  </Button>
+                ))}
+              </Segments>
+            </>
           )}
+          <RangeList
+            key={tab}
+            picked={tab === "copy" ? source : target}
+            single={tab === "paste" && mode !== "replace"}
+            mode={tab === "paste" ? mode : undefined}
+            onPick={(picked) =>
+              change(tab === "copy" ? { source: picked } : { target: picked })
+            }
+          />
         </div>
-        {tab === "copy" ? (
-          <>
-            <div className="rangeImpact" id="rangeImpact" role="status">
-              <p>
-                <b>{count(size)}</b>, {secs(rangeSeconds(forms, source))}
-                {tr(". Copying changes nothing yet.")}
-              </p>
-              {cutting ? (
-                <details>
-                  <summary>{tr("What happens if you cut")}</summary>
-                  <ImpactNote impact={cutting} />
-                </details>
-              ) : (
-                <p id="rangeAll">
-                  {tr(
-                    "A routine needs at least one formation. Leave one out to cut the rest.",
-                  )}
+        <div className="rangeResult">
+          <div className="rangeNotice">
+            <p role="status">{notice?.text}</p>
+            {notice?.undo && (
+              <Button
+                id="rangeUndo"
+                className="soft"
+                symbol="undo-2"
+                onClick={() => {
+                  const back = notice.undo!;
+                  historyStep();
+                  change(back);
+                  notify({ text: tr("Undone.") });
+                  focusing.current =
+                    back.tab === "copy" ? "#rangeCut" : "#rangePaste";
+                }}
+              >
+                {tr("Undo")}
+              </Button>
+            )}
+          </div>
+          {tab === "copy" ? (
+            <>
+              <div className="rangeImpact" id="rangeImpact" role="status">
+                <p>
+                  <b>{count(size)}</b>, {secs(rangeSeconds(forms, source))}
+                  {tr(". Copying changes nothing yet.")}
+                </p>
+                {cutting ? (
+                  <details>
+                    <summary>{tr("What happens if you cut")}</summary>
+                    <ImpactNote impact={cutting} />
+                  </details>
+                ) : (
+                  <p id="rangeAll">
+                    {tr(
+                      "A routine needs at least one formation. Leave one out to cut the rest.",
+                    )}
+                  </p>
+                )}
+              </div>
+              {error && (
+                <p className="problem" role="alert">
+                  {error}
                 </p>
               )}
-            </div>
-            {error && <p role="alert">{error}</p>}
-            <div className="rangeActions">
               <Button
                 id="rangeCut"
+                className="soft"
                 symbol="scissors"
                 disabled={all}
                 aria-describedby="rangeImpact"
@@ -507,71 +552,54 @@ export function RangePanel({ initial }: { initial?: Partial<View> }) {
               >
                 {language === "de" ? "Ausschneiden" : "Cut"}
               </Button>
-              <Button
-                id="rangeCopy"
-                className="primary"
-                symbol="copy"
-                onClick={() => copy(false)}
-              >
-                {tr("Copy")}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="rangeImpact" id="rangeImpact" role="status">
-              {pasting && <ImpactNote impact={pasting} />}
-            </div>
-            {error && <p role="alert">{error}</p>}
-            {confirming ? (
-              <div
-                className="rangeConfirm"
-                role="group"
-                aria-labelledby="rangeQuestion"
-              >
-                <p id="rangeQuestion">
-                  {tr("Remove") + " "}
-                  {target.first + 1} · {forms[target.first].name}
-                  {replaced > 1 &&
-                    " " +
-                      tr(
-                        "to {0} · {1}",
-                        target.last + 1,
-                        forms[target.last].name,
-                      )}{" "}
-                  {tr("and paste") + " "}
-                  {count(clip!.length)}
-                  {" " + tr("instead?")}
-                </p>
-                <div className="rangeActions">
-                  <Button id="rangeKeep" onClick={keep}>
-                    {tr("Cancel")}
-                  </Button>
-                  <Button id="rangeReplace" className="primary" onClick={paste}>
-                    {tr("Replace")}
-                  </Button>
-                </div>
+            </>
+          ) : (
+            <>
+              <div className="rangeImpact" id="rangeImpact" role="status">
+                {pasting && <ImpactNote impact={pasting} />}
               </div>
-            ) : (
-              <Button
-                id="rangePaste"
-                className="primary"
-                symbol="clipboard-paste"
-                aria-describedby="rangeImpact"
-                onClick={() => {
-                  if (mode !== "replace") return paste();
-                  notify(null);
-                  confirm(true);
-                  focusing.current = "#rangeKeep";
-                }}
-              >
-                {mode === "replace"
-                  ? tr("Replace {0}…", count(replaced))
-                  : tr("Paste {0}", count(clip!.length))}
-              </Button>
-            )}
-          </>
-        )}
+              {error && (
+                <p className="problem" role="alert">
+                  {error}
+                </p>
+              )}
+              {confirming && (
+                <div
+                  className="rangeConfirm"
+                  role="group"
+                  aria-labelledby="rangeQuestion"
+                >
+                  <p id="rangeQuestion">
+                    {tr("Remove") + " "}
+                    {target.first + 1} · {forms[target.first].name}
+                    {replaced > 1 &&
+                      " " +
+                        tr(
+                          "to {0} · {1}",
+                          target.last + 1,
+                          forms[target.last].name,
+                        )}{" "}
+                    {tr("and paste") + " "}
+                    {count(clip!.length)}
+                    {" " + tr("instead?")}
+                  </p>
+                  <div className="actions">
+                    <Button id="rangeKeep" onClick={keep}>
+                      {tr("Cancel")}
+                    </Button>
+                    <Button
+                      id="rangeReplace"
+                      className="primary"
+                      onClick={paste}
+                    >
+                      {tr("Replace")}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -600,18 +628,7 @@ export function RangeDialog({
         opener.current?.focus();
       }}
     >
-      <div className="heading">
-        <span id="rangeHeading">{tr("Copy & paste formations")}</span>
-        <div className="space" />
-        <Button
-          id="closeRange"
-          title={tr("Close")}
-          aria-label={tr("Close")}
-          symbol="x"
-          onClick={() => dialog.current?.close()}
-        />
-      </div>
-      <RangePanel />
+      <RangePanel onClose={() => dialog.current?.close()} />
     </dialog>
   );
 }

@@ -53,7 +53,7 @@ beforeEach(() => void state());
 const render = (focus: number | null = null) =>
   renderToStaticMarkup(createElement(view.RehearsalCues, { focus }));
 const halves = (html: string) => {
-  const at = html.indexOf('class="next"');
+  const at = html.indexOf('class="next');
   return [html.slice(0, at), html.slice(at)];
 };
 const ids = (list: StepCue[]) => list.map(({ id }) => id).join("");
@@ -66,11 +66,33 @@ test("shows current and upcoming cues with targets and timing", () => {
   expect(now.indexOf("Step b")).toBeLessThan(now.indexOf("Step a"));
   expect(now).toContain("Everyone");
   expect(now).toContain("1 s left");
-  expect(now).toContain("00:02.0–00:06.0");
+  expect(now).toContain("0:02.0–0:06.0");
   expect(next).toContain("Front row");
   expect(next).toContain("Leo");
-  expect(next).toContain("in 5 s");
+  expect(next).toContain("Next in 5 s · 2 cues");
   expect(next).not.toContain("Step e");
+});
+
+test("a single cue says who it is for next to when it is", () => {
+  state({ time: 7 });
+  const [now] = halves(render());
+  expect(now).toContain("Now · Mia");
+  expect(now).not.toMatch(/\d cues/);
+  // Only a cue gets a card.
+  expect(now).toContain('class="now on"');
+  state({ time: 9 });
+  expect(halves(render())[0]).toContain('class="now"');
+});
+
+test("long texts and overlaps get more room for the whole routine", () => {
+  expect(view.needsRoom([cue("a", 0, 4), cue("b", 4, 8)])).toBe(false);
+  expect(view.needsRoom([cue("b", 3, 8), cue("a", 0, 4)])).toBe(true);
+  expect(view.needsRoom([cue("a", 0, 9), cue("b", 1, 2), cue("c", 3, 4)])).toBe(
+    true,
+  );
+  expect(view.needsRoom([{ ...cue("a", 0, 4), text: "x".repeat(60) }])).toBe(
+    true,
+  );
 });
 
 test("a seek changes the cues at their exact boundaries", () => {

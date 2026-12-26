@@ -200,6 +200,7 @@ test("the form offers the current selection only when it differs", () => {
         ids,
         onSaved: none,
         onDelete: none,
+        onCancel: none,
       }),
     );
   const update = (html: string) =>

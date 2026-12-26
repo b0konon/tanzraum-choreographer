@@ -1,463 +1,286 @@
 /* style.css loads later, so equal rules there would win over ones without
    the footer in front. */
-/* The rows between the stage and the timeline: playback in the middle, the
-   song and its tools around it. */
+/* The floating panel below the stage: playback in the middle, the song and its
+   tools around it, the timeline underneath. It follows its own width, because
+   it takes a column of its own on phones held sideways. */
 footer {
-  padding: 0 26px 22px;
-  border-top: 1px solid var(--edge);
+  --blocks: 86px;
+  container: footer / inline-size;
+  flex: none;
+  /* The page keeps clear of the sides. */
+  margin: 0 14px max(14px, env(safe-area-inset-bottom));
+  padding: 8px 18px 11px;
+  border-radius: 30px;
+  background: var(--glass);
+  box-shadow: var(--float);
 }
-footer .transport {
-  position: relative;
-  gap: 12px;
-  height: 78px;
+footer.narrow {
+  --blocks: 76px;
+  padding: 8px 14px 11px;
+  border-radius: 28px;
 }
 /* Two equal sides keep playback centered. */
-footer .songSide,
-footer .timeSide {
+footer .transport {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  height: 52px;
+}
+footer :is(.songSide, .controls, .songTools) {
   display: flex;
-  flex: 1 1 0;
   align-items: center;
-  gap: 6px;
   min-width: 0;
 }
-footer .timeSide {
-  justify-content: flex-end;
-}
-footer .songTools,
-#boundaryModes {
-  display: flex;
-  flex: none;
-  gap: 6px;
+footer .songSide {
+  gap: 14px;
 }
 footer .controls {
-  flex: none;
-  gap: 6px;
+  gap: 8px;
 }
-footer .controls > button {
-  min-width: 44px;
-  min-height: 44px;
-}
-#play {
-  border-radius: 50%;
-  padding: 0;
-  width: 48px;
-  height: 48px;
-  box-shadow: 0 3px 8px #6141d331;
-}
-#play svg,
-#prev svg,
-#next svg {
-  fill: currentColor;
-}
-#speed {
-  padding: 0 6px;
-  color: var(--control);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-#speed span {
-  overflow: visible;
-}
-#speed.active {
-  color: var(--accent);
-  box-shadow: none;
-}
-#speed.active::after {
-  display: none; /* The value itself says so. */
-}
-footer .time {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  word-spacing: 5px;
-  white-space: nowrap;
-}
-footer .time b {
-  color: var(--clock);
-}
-#zoom {
-  display: flex;
-  margin-left: 10px;
-}
-#zoom button {
-  min-height: 44px;
-  color: var(--muted);
-}
-#zoom svg {
-  width: 17px;
-  height: 17px;
-}
-#zoom button[aria-disabled="true"] {
-  opacity: 0.35;
-  cursor: default;
-}
-
-/* The song and its tools. Their frames are lower than the area to tap, so two
-   rows of them don't touch. */
-:is(#music, #songMarks, #abLoop, #timingOptions) {
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  gap: 7px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 11px;
-  font-size: 13px;
-  background: none;
-}
-:is(#music, #songMarks, #abLoop, #timingOptions)::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 4px 0;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-}
-@media (hover: hover) {
-  :is(#music, #songMarks, #abLoop, #timingOptions):hover::before {
-    background: var(--hover);
-  }
-}
-/* Open: a stronger frame. Running: filled. */
-#abLoop[aria-expanded="true"]::before,
-:is(#songMarks, #timingOptions):has(+ .toolMenu:popover-open)::before {
-  border: 2px solid var(--control);
-}
-#abLoop.running {
-  color: var(--on-loop);
-}
-#abLoop.running::before {
-  background: var(--loop);
-}
-#music {
-  flex: 0 1 auto;
-  max-width: 260px;
-}
-:is(#music, #songMarks) svg {
-  color: var(--accent);
-}
-#music :is(.short, .tiny) {
-  display: none;
-}
-#abLoop b {
-  font-variant-numeric: tabular-nums;
-}
-#timingOptions b {
-  display: flex;
-  gap: 5px;
-  font-weight: 500;
-}
-#timingOptions i {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-style: normal;
-  color: var(--accent);
-}
-#timingOptions i svg {
-  width: 17px;
-  height: 17px;
-}
-#timingOptions em {
-  display: none;
-  font-size: 12px;
-  font-style: normal;
-  color: var(--muted);
-}
-/* Crossed out, so off doesn't depend on seeing the color. */
-#timingOptions .off {
-  color: var(--muted);
-}
-#timingOptions .off::after {
-  content: "";
-  position: absolute;
-  left: -1px;
-  top: calc(50% - 1px);
-  width: 19px;
-  height: 2px;
-  rotate: 45deg;
-  background: currentColor;
-}
-
-/* In the menus */
-.toolMenu > p {
-  margin: 6px 10px 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-:is(#songMarksMenu, #timingOptionsMenu):popover-open {
-  gap: 6px;
-}
-#timingOptionsMenu {
-  width: 340px;
-}
-#timingOptionsMenu .toolToggle em {
-  padding: 0;
-}
-.speeds {
-  display: flex;
+footer .songTools {
+  justify-content: flex-end;
   gap: 4px;
 }
-.speeds button {
-  min-width: 48px;
+footer .transport > div > button {
+  flex: none;
+  min-width: 44px;
   min-height: 44px;
-  padding: 0 4px;
-  font-variant-numeric: tabular-nums;
+  padding: 0 9px;
+  gap: 7px;
+  border-radius: 22px;
+  font-size: 15px;
 }
-.speeds [aria-pressed="true"] {
-  color: white;
-  background-color: var(--primary);
+footer .controls svg {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
 }
-
-/* The timeline isn't there, so nor are its tools. */
-.expanded :is(#zoom, #boundaryModes) {
+footer #play {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+}
+footer #play svg {
+  width: 23px;
+  height: 23px;
+}
+footer #music {
+  flex: 0 1 auto;
+  max-width: 260px;
+  padding: 0 15px;
+  color: var(--accent);
+  background: var(--fill);
+}
+#music .short {
   display: none;
 }
-@media (max-height: 740px) {
+footer .time {
+  flex: none;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--muted);
+}
+footer .time b {
+  font-weight: 600;
+  color: var(--clock);
+}
+footer .time > span {
+  font-size: 15px;
+}
+footer #speed {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* Filled means switched on: a running loop, or another speed than usual. */
+footer :is(#abLoop.running, #speed.changed, #songMarks.changed) {
+  padding: 0 13px;
+  color: white;
+  background: var(--primary);
+}
+#songMarks span:empty {
+  display: none;
+}
+
+@container footer (900px < width <= 1000px) {
+  footer .songTools {
+    gap: 0;
+  }
+  footer #abLoop b {
+    display: none;
+  }
+}
+/* The menus' names need the room. The icons keep them for screen readers. */
+@container footer (max-width: 900px) {
+  #music.missing span {
+    display: none;
+  }
+  #music.missing .short {
+    display: inline;
+  }
+  footer .songTools {
+    gap: 0;
+  }
+  footer .songTools > :not(#speed, .changed) > span {
+    display: none;
+  }
+}
+@container footer (max-width: 720px) {
+  footer .transport,
+  footer .songSide {
+    gap: 10px;
+  }
+  footer .controls {
+    gap: 2px;
+  }
+}
+@container footer (max-width: 560px) {
   footer .transport {
-    height: 60px;
+    gap: 2px;
   }
-  footer {
-    padding-bottom: 12px;
+  footer .songSide {
+    gap: 5px;
   }
-}
-
-/* Everything shares one row from here on, with little to spare in German. */
-@media (min-width: 1241px) and (max-width: 1400px) {
-  :is(#music, #songMarks, #abLoop, #timingOptions) {
-    gap: 6px;
-    padding: 0 8px;
+  footer #music {
+    flex: none;
+    padding: 0;
   }
-}
-
-/* Tablets: playback and time first, with the tools in a row of their own. */
-@media (min-width: 761px) and (max-width: 1240px) and (min-height: 511px) {
-  body:not(.expanded) .transport {
+  #music span,
+  #music.missing .short {
+    display: none;
+  }
+  /* Outlined as long as there is no song. */
+  #music.missing {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  footer .time {
     display: grid;
-    grid-template: 44px 44px / minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 0 12px;
-    height: auto;
+    font-size: 15px;
+    line-height: 17px;
   }
-  body:not(.expanded) :is(.songSide, .timeSide) {
-    display: contents;
+  footer .time > span {
+    font-size: 12px;
+    line-height: 14px;
   }
-  body:not(.expanded) #music {
-    justify-self: start;
-    max-width: 100%;
+  /* These can sit side by side without a gap. */
+  footer :is(#abLoop.running, #speed.changed, #songMarks.changed) {
+    border: 1px solid transparent;
+    padding: 0 9px;
+    background-clip: padding-box;
   }
-  body:not(.expanded) .time {
-    justify-self: end;
+}
+/* Playback moves off the center before anything overlaps. */
+@container footer (max-width: 345px) {
+  footer .transport {
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    gap: 0;
   }
-  body:not(.expanded) .songTools {
-    grid-area: 2 / 1 / auto / -1;
-    justify-self: start;
+  footer .songSide {
+    gap: 2px;
   }
-  body:not(.expanded) #zoom {
-    grid-area: 2 / 1 / auto / -1;
-    justify-self: end;
+  footer .controls {
+    gap: 0;
   }
-  body:not(.expanded) #play {
+  footer .time {
+    font-size: 14px;
+  }
+  footer #abLoop b {
+    display: none;
+  }
+  footer :is(#abLoop.running, #speed.changed, #songMarks.changed) {
+    padding: 0 3px;
+    font-size: 14px;
+  }
+}
+@container footer (max-width: 310px) {
+  footer .transport > div > button {
+    min-width: 40px;
+    padding: 0;
+  }
+  footer :is(#speed.changed, #songMarks.changed),
+  footer .time {
+    font-size: 13px;
+    letter-spacing: -0.2px;
+  }
+  footer #play {
     width: 44px;
     height: 44px;
   }
-  .expanded footer .transport {
-    height: 60px;
-  }
-}
-@media (min-width: 800px) and (max-width: 1240px) and (min-height: 511px) {
-  #timingOptions b {
-    gap: 10px;
-  }
-  #timingOptions em {
-    display: inline;
-  }
-}
-@media (min-width: 761px) and (max-width: 950px) and (min-height: 511px) {
-  .expanded #music span,
-  .expanded #songMarks svg {
-    display: none;
-  }
 }
 
-/* Phones: everything in one row, with time and zoom below. */
+/* In the menus */
+.speeds > p {
+  margin: 10px 16px 0;
+}
+.speeds .choices {
+  font-variant-numeric: tabular-nums;
+}
+.toolMenu .handleSteps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+  padding: 10px 10px 8px;
+}
+.handleSteps p {
+  grid-column: 1 / -1;
+  margin: 0 4px 8px;
+}
+.handleSteps button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 14px;
+  font-size: 15px;
+  background: var(--fill);
+}
+#timingOptionsMenu {
+  width: 330px;
+}
+.narrow #songMarksMenu {
+  width: 370px;
+  max-width: calc(100vw - 16px);
+}
+
+/* Full screen has no timeline. */
+.expanded .tracks,
+.expanded #timingOptions,
+.expanded #formationStrip {
+  display: none;
+}
+
 @media (max-width: 760px) {
   footer {
-    padding: 0 14px 10px;
-  }
-  footer .transport {
-    display: grid;
-    grid-template: 44px 32px / repeat(8, auto);
-    justify-content: space-between;
-    gap: 0;
-    height: auto;
-  }
-  footer :is(.songSide, .timeSide, .songTools, .controls) {
-    display: contents;
-  }
-  :is(#music, #songMarks) {
-    order: -1;
-  }
-  :is(#abLoop, #boundaryModes) {
-    order: 1;
-  }
-  footer .controls > button {
-    min-width: 40px;
-    padding: 0;
-  }
-  #play {
-    width: 42px;
-    height: 42px;
-    min-height: 0;
-  }
-  footer .time {
-    grid-area: 2 / 1 / auto / span 4;
-    justify-self: start;
-    font-size: 12px;
-    word-spacing: 2px;
-  }
-  #zoom {
-    grid-area: 2 / 5 / auto / -1;
-    justify-self: end;
-    margin: 0;
-  }
-  #zoom button {
-    width: 44px;
-    min-height: 32px;
-    padding: 0;
-  }
-  #music {
-    max-width: 150px;
-  }
-  .expanded footer .transport {
-    grid-template-rows: 48px;
-  }
-  .expanded footer .time {
-    grid-area: auto;
-    order: 2;
+    margin: 0 12px max(12px, env(safe-area-inset-bottom));
   }
 }
-/* A label below each icon takes the least room. */
-@media (max-width: 640px), (max-width: 950px) and (max-height: 510px) {
-  :is(#music, #songMarks, #abLoop, #timingOptions) {
-    flex-direction: column;
-    gap: 3px;
-    padding: 0 3px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  :is(#music, #songMarks, #abLoop, #timingOptions)::before {
-    inset: 1px 0;
-    border-color: transparent;
-  }
-  :is(#music, #songMarks, #abLoop, #timingOptions) svg {
-    width: 18px;
-    height: 18px;
-  }
-  #music .full {
-    display: none;
-  }
-  #music .short {
-    display: inline;
-  }
-  /* The first step for someone new. */
-  #music.missing {
-    color: var(--accent);
-  }
-  /* Outlined, because a filled button is one that is switched on. */
-  #music.missing::before {
-    border: 1.5px solid var(--accent);
-  }
-  /* The color says loop, so the label can say which. */
-  #abLoop.running span {
-    display: none;
-  }
-  #timingOptions b {
-    order: -1;
-    gap: 3px;
-  }
-}
-@media (max-width: 400px) {
-  :is(#music, #songMarks, #abLoop, #timingOptions) {
-    min-width: 40px;
-    padding: 0 1px;
-    font-size: 10.5px;
-  }
-  footer .controls > button:not(#play) {
-    min-width: 36px;
-  }
-}
-@media (max-width: 384px) {
-  /* The English name takes two short lines. */
-  #songMarks {
-    width: min-content;
-    line-height: 1;
-    white-space: normal;
-  }
-  #songMarks svg {
-    height: 16px;
-  }
-  #music .short {
-    display: none;
-  }
-  #music .tiny {
-    display: inline;
+/* Small phones: the stage needs the height. */
+@media (max-width: 760px) and (min-height: 511px) and (max-height: 700px) {
+  footer.narrow {
+    --blocks: 60px;
+    padding: 4px 12px 10px;
   }
 }
 @media (max-width: 350px) {
-  :is(#music, #songMarks, #abLoop, #timingOptions) {
-    min-width: 32px;
-    gap: 2px;
-    padding: 0;
-    font-size: 10px;
-  }
-  #timingOptions i svg {
-    width: 15px;
-  }
-  footer .controls > button:not(#play) {
-    min-width: 34px;
+  footer.narrow {
+    margin-inline: 8px;
+    padding-inline: 8px;
   }
 }
-/* Small phones: the stage needs the height. The taps still get 44px. */
-@media (max-width: 760px) and (min-height: 511px) and (max-height: 700px) {
-  footer .transport {
-    align-items: center;
-    grid-template-rows: 40px 28px;
-  }
-  footer {
-    padding-bottom: 8px;
-  }
-  #zoom button {
-    min-height: 28px;
-  }
-}
-@media (max-width: 540px) and (min-height: 511px) {
-  .expanded footer .transport {
-    grid-template-rows: 44px 20px;
-  }
-  .expanded footer .time {
-    grid-area: 2 / 1 / auto / -1;
-    justify-self: center;
-  }
-}
-/* A phone held sideways has a single row and no timeline. */
+/* A phone held sideways: the formations in a row, with playback below. */
 @media (max-height: 510px) {
-  footer .transport {
-    height: 48px;
-  }
-  footer {
-    padding-bottom: 3px;
-  }
-  :is(#zoom, #boundaryModes) {
-    display: none;
+  footer.narrow {
+    padding: 10px 12px 6px;
+    border-radius: 26px;
   }
 }
-@media (max-width: 760px) and (max-height: 510px) {
-  footer .transport {
-    grid-template-rows: 48px;
-  }
-  footer .time {
-    grid-area: auto;
-    order: 2;
+@media (max-width: 740px) and (max-height: 510px) {
+  footer.narrow {
+    margin-inline: 8px;
+    padding-inline: 8px;
   }
 }

@@ -1,0 +1,834 @@
+/* Every dialog is a sheet: a bar that stays put and a body that scrolls. */
+dialog {
+  --edge-gap: 16px;
+  --top: max(var(--view-top, 0px), env(safe-area-inset-top));
+  inset: var(--top) 0 var(--view-bottom, 0px);
+  width: min(500px, 100vw - 2 * var(--edge-gap));
+  max-width: none;
+  max-height: calc(
+    100dvh - var(--top) - var(--view-bottom, 0px) - 2 * var(--edge-gap)
+  );
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 30px;
+  color: inherit;
+  background: var(--sheet);
+  box-shadow: var(--float);
+  font-size: 15px;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.36);
+}
+dialog.wide {
+  width: min(660px, 100vw - 2 * var(--edge-gap));
+}
+/* The form lies between the dialog and its two parts. */
+.sheetForm {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+}
+.sheetBar {
+  flex: none;
+  display: grid;
+  /* The title stays in the middle while both sides leave the room. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(
+      max-content,
+      1fr
+    );
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.sheetBar h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.sheetBar > :last-child {
+  justify-self: end;
+}
+.sheetBar button {
+  min-height: 44px;
+  font-size: 17px;
+}
+.sheetBar .leave {
+  gap: 2px;
+  min-width: 44px;
+  margin-left: -6px;
+  padding: 0 6px;
+  font-weight: 450;
+  color: var(--accent);
+}
+.sheetBar .leave svg {
+  margin-left: -6px;
+}
+.sheetBar .primary {
+  padding: 0 20px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.sheetBody {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 6px 16px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+
+/* What belongs together shares a card. A title goes above, a note below. */
+:is(.sheetBody, .part) > * {
+  margin-block: 0;
+}
+:is(.sheetBody, .part) > * + * {
+  margin-top: 22px;
+}
+dialog :is(h3, legend) {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+dialog :is(h3, legend) + *,
+:is(.sheetBody, .part) > h3 + * {
+  margin-top: 8px;
+}
+dialog .hint {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+:is(.sheetBody, .part) > :is(.rows, .choices, .hint) + .hint {
+  margin-top: 8px;
+}
+:is(.sheetBody, .part) > :empty {
+  margin-top: 0;
+}
+dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+dialog b {
+  font-weight: 620;
+}
+dialog em {
+  display: block;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.rows {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  list-style: none;
+  background: var(--raised);
+}
+.rows > * {
+  position: relative;
+  min-width: 0;
+}
+/* Hairlines start where the text does. */
+.rows:not(.field, button, .explained) > * + *::before,
+.rows .line::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto var(--indent, 16px);
+  border-top: 1px solid var(--edge);
+  pointer-events: none;
+}
+.rows > button,
+.row > button,
+button.rows {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 8px 16px;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.25;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+button.rows {
+  border-radius: 16px;
+  background: var(--raised);
+}
+dialog :is(.rows > button, .row > button, button.rows):active {
+  transform: none;
+  background-color: var(--hover);
+}
+.rows > button > svg {
+  width: 21px;
+  height: 21px;
+}
+.rows > button > span {
+  min-width: 0;
+}
+/* Leads somewhere or holds content, so its text isn't a command. */
+.rows > button.more {
+  color: var(--ink);
+}
+.rows > button.more > svg:first-child {
+  color: var(--accent);
+}
+.rows > button.more > svg:last-child {
+  width: 18px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.rows > button.danger,
+.row > button.danger,
+button.rows.danger {
+  color: var(--danger);
+}
+/* Two or three commands side by side. */
+.rows > .row {
+  gap: 0;
+}
+.rows > .row > button {
+  justify-content: center;
+}
+.rows > .row > button + button {
+  box-shadow: -1px 0 var(--edge);
+}
+
+/* Fields: words get the whole row below their label, the rest sits at its end. */
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding: 6px 12px 6px 16px;
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.field label,
+.field > .name {
+  flex: 1 1 0;
+  min-width: min-content;
+  margin-right: auto;
+  font-size: 17px;
+  font-weight: 450;
+}
+label.field > :first-child:is(input, select, .stepper) {
+  margin-left: auto;
+}
+.field.text {
+  display: block;
+  padding: 10px 16px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.field.text label {
+  /* Above the input, which moves up behind it. */
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+dialog .field :is(input, textarea, select) {
+  margin: 0;
+  border: none;
+  font-size: 17px;
+  outline: none;
+}
+dialog .field.text :is(input, textarea) {
+  min-height: 44px;
+  margin-top: -5px;
+  padding: 0;
+  border-radius: 0;
+  background-color: var(--raised);
+}
+dialog .field.text input:autofill {
+  box-shadow: inset 0 0 0 100px var(--raised);
+}
+dialog .field.text textarea {
+  margin-top: 4px;
+  padding-bottom: 12px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.field:has(> :is(input, textarea, select):focus-visible),
+.field:has(> label > :is(input, textarea, select):focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+dialog .field > input[type="number"],
+dialog .field > input[type="date"] {
+  flex: none;
+  width: 124px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--fill);
+}
+dialog .field > input[type="date"] {
+  width: auto;
+  min-width: 150px;
+  /* WebKit would leave the date at the top. */
+  line-height: 36px;
+}
+dialog input[type="number"] {
+  appearance: textfield;
+}
+dialog input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+dialog .field > input[type="color"] {
+  width: 72px;
+  max-width: none;
+  height: 44px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.stepper {
+  flex: none;
+  display: flex;
+  width: 212px;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.stepper button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--accent);
+}
+dialog .stepper input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: none;
+  border-radius: 8px;
+  outline-offset: -2px;
+  background: none;
+  text-align: center;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+dialog .stepper input:disabled {
+  background: var(--field-off);
+}
+dialog .stepper:has([aria-invalid]) {
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+dialog select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 34px 4px 14px;
+  border: none;
+  border-radius: 12px;
+  appearance: none;
+  /* Two halves of an arrow, since a picture can't take a theme's color. */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 18px
+      center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 12px
+      center / 6px 6px no-repeat,
+    var(--fill);
+  font: inherit;
+  font-size: 17px;
+  text-overflow: ellipsis;
+}
+dialog :is(input, textarea)[aria-invalid] {
+  text-decoration: underline wavy 1px var(--danger);
+  text-underline-offset: 4px;
+}
+.problem {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.4;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.field.text .problem {
+  margin: -4px 0 10px;
+}
+:is(.sheetBody, .part) > .problem {
+  padding: 0 16px;
+}
+.notice {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+/* A message with one thing to do about it. */
+.offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.offer > button {
+  flex: none;
+}
+
+/* Ticks, circles and switches */
+dialog input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--input-edge);
+  border-radius: 7px;
+  appearance: none;
+  background: var(--raised);
+  cursor: pointer;
+}
+dialog input[type="radio"] {
+  border-radius: 50%;
+}
+dialog input:is([type="checkbox"], [type="radio"]):checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+dialog input:is([type="checkbox"], [type="radio"]):checked::before {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid white;
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 45deg;
+}
+dialog input[type="radio"]:checked::before {
+  width: 9px;
+  height: 9px;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: white;
+}
+dialog input:is([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+dialog input[type="checkbox"].switch {
+  display: block;
+  width: 51px;
+  height: 31px;
+  padding: 2px;
+  border: none;
+  border-radius: 16px;
+  background: var(--off);
+}
+dialog input[type="checkbox"].switch::before {
+  content: "";
+  display: block;
+  width: 27px;
+  height: 27px;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  rotate: none;
+  background: white;
+  box-shadow: 0 2px 5px #0003;
+  transition: translate 0.18s;
+}
+dialog input[type="checkbox"].switch:checked {
+  background: var(--primary);
+}
+dialog input[type="checkbox"].switch:checked::before {
+  translate: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog input[type="checkbox"].switch::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  dialog input:is([type="checkbox"], [type="radio"]) {
+    appearance: auto;
+  }
+}
+dialog input[type="range"] {
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  accent-color: var(--accent);
+}
+/* A row to tick or choose. */
+label.pick {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 54px;
+  padding: 8px 16px;
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 1.25;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+label.pick > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+label.pick:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+label.pick > svg {
+  color: var(--accent);
+}
+label.pick:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+label.pick input {
+  outline: none;
+}
+
+/* Someone's color with their initial, as on the stage */
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--avatar, 34px);
+  height: var(--avatar, 34px);
+  border-radius: 50%;
+  font: 700 calc(var(--avatar, 34px) * 0.47) / 1 var(--rounded);
+}
+.people {
+  --indent: 63px;
+}
+/* A cast at a glance */
+.names {
+  --avatar: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+  gap: 9px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.rows > .names {
+  padding: 14px 16px;
+}
+.names li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.names span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+dialog .choices {
+  margin: 0;
+}
+dialog :is(h3, legend) + .choices {
+  margin-top: 8px;
+}
+dialog .choices button {
+  gap: 7px;
+  padding-block: 4px;
+  line-height: 1.15;
+  white-space: normal;
+}
+/* A smaller command inside a card */
+.soft,
+.actions > button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: normal;
+  color: var(--accent);
+  background: var(--fill);
+}
+:is(.soft, .actions > button).danger {
+  color: var(--danger);
+}
+.actions > .primary {
+  color: white;
+  background: var(--primary);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions > button {
+  flex: 1 1 auto;
+}
+dialog [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+dialog
+  :is(
+    button,
+    summary,
+    select,
+    input:not(.field *),
+    a,
+    [tabindex="0"]
+  ):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+dialog .rows :is(button, summary):focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
+/* Things kept on this device: crews, stages, presets and versions */
+.saveAs {
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+.saveAs > .field {
+  flex: 1;
+}
+.rows.saveAs > button {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 4px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.rows.saveAs > .primary {
+  color: white;
+}
+.rows.saveAs > ::before {
+  content: none;
+}
+.saveAs:has([aria-invalid]) {
+  flex-wrap: wrap;
+}
+.entry > .details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 6px 16px 16px;
+}
+.entry > button {
+  width: 100%;
+  min-height: 58px;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 8px 16px;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 450;
+  text-align: start;
+  white-space: normal;
+}
+.entry > button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry .peek {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry > button b {
+  font-weight: 450;
+}
+.entry > button > svg:last-child {
+  width: 18px;
+  color: var(--muted);
+}
+.entry > button:active {
+  transform: none;
+}
+.entry .hint {
+  padding: 0;
+}
+.entry .field.text {
+  padding: 10px 14px 0;
+  border-radius: 12px;
+  background: var(--sheet);
+}
+dialog .entry .field.text input {
+  background-color: var(--sheet);
+}
+.entry .field + .actions {
+  margin-top: 10px;
+}
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--sheet);
+}
+.confirm p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.confirm b {
+  overflow-wrap: anywhere;
+}
+.confirm .actions > button:not(.primary) {
+  background: var(--raised);
+}
+.nothing {
+  margin: 0;
+  padding: 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* A phone held upright: from the bottom, as wide as the screen */
+@media (max-width: 640px) and (min-height: 511px) {
+  dialog,
+  dialog.wide {
+    --edge-gap: 5px;
+    width: 100%;
+    margin-bottom: 0;
+    border-radius: 28px 28px 0 0;
+  }
+  .sheetBody {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 400px) {
+  .sheetBar {
+    padding-inline: 14px;
+    gap: 6px;
+  }
+  .sheetBar .primary {
+    padding: 0 16px;
+  }
+  .sheetBody {
+    padding-inline: 12px;
+  }
+}
+/* Between two buttons, a title would break inside its words. */
+@media (max-width: 374px) {
+  .sheetBar:has(.leave) {
+    grid-template-columns: 1fr auto;
+  }
+  .sheetBar:has(.leave) h2 {
+    grid-area: 2 / 1 / auto / span 2;
+    margin-bottom: 4px;
+  }
+}
+/* A phone held sideways */
+@media (max-height: 510px) {
+  dialog,
+  dialog.wide {
+    --edge-gap: 6px;
+    width: min(
+      660px,
+      100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
+    border-radius: 24px;
+  }
+  .sheetBar {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .sheetBody {
+    padding: 2px 16px 14px;
+  }
+}
+
+/* What just happened, below a list that may be long */
+.sheetNote {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.sheetNote .actions {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+.sheetNote:has(p:not(:empty)) {
+  padding: 8px 16px;
+  border-top: 1px solid var(--edge);
+}
+.sheetNote p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheetNote button {
+  flex: 0 1 auto;
+  min-height: 44px;
+  font-size: 16px;
+  color: var(--accent);
+}

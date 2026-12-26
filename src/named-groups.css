@@ -1,221 +1,25 @@
 #groups {
-  flex: none;
-  background: var(--soft);
   color: var(--accent);
 }
-@media (max-width: 1200px) {
+@media (max-width: 1250px) {
+  #groups {
+    padding: 0;
+  }
   #groups span {
     display: none;
   }
 }
-/* Keep the toolbar from growing by a row, which would shrink the stage. */
-@media (max-width: 411px) {
-  .selectionBar:has(#groups) {
-    column-gap: 2px;
-  }
-}
-@media (max-width: 374px) {
-  #groups {
-    order: 2;
-  }
-}
-@media (min-width: 541px) and (max-width: 720px) {
-  /* The count alone still reads as "3 selected" to screen readers. */
+/* Done stays in the first row. The count alone still reads as "3 selected" to
+   screen readers. */
+@media (max-width: 740px) and (max-height: 510px) {
   .selectionBar strong > span {
     position: absolute;
     clip-path: inset(50%);
   }
 }
-@media (max-width: 540px) {
-  /* The longer German labels would push Done onto a row of its own. */
+@media (max-width: 540px), (max-width: 1099px) and (min-aspect-ratio: 1/1) {
   :lang(de) .selectionBar strong > span {
     position: absolute;
     clip-path: inset(50%);
-  }
-}
-@media (min-width: 541px) and (max-width: 720px) and (max-height: 510px) {
-  .selectionBar:has(#cycle) :is(#groups, .groupActions > button:has(> svg)) {
-    min-width: 34px;
-    padding-inline: 2px;
-  }
-}
-/* The list scrolls. The buttons around it stay in reach. */
-#groupDialog {
-  box-sizing: border-box;
-  width: min(440px, 94vw);
-  max-height: 92dvh;
-  overflow-y: auto;
-  font-size: 14px;
-}
-#groupDialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-#groupDialog > * {
-  flex: none;
-}
-#groupDialog button {
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 10px;
-}
-#groupDialog .heading {
-  gap: 4px;
-}
-#groupDialog b {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-#groupDialog em {
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 450;
-  color: var(--muted);
-}
-#groupDialog .hint {
-  margin: 0;
-}
-#groupDialog > .hint {
-  margin: 16px 4px 4px;
-}
-#groupDialog :is(.groupNew, .groupRecall) {
-  justify-content: flex-start;
-  min-width: 0;
-  text-align: left;
-  white-space: normal;
-}
-:is(.groupNew, .groupRecall) span {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-:is(.groupNew, .groupRecall) svg {
-  color: var(--accent);
-}
-#groupDialog .groupNew {
-  margin-top: 12px;
-  padding-block: 9px;
-  border: 1px solid var(--edge);
-}
-.groupNew em,
-.groupPeek {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#groupDialog > .groupList {
-  flex: 0 1 auto;
-  min-height: 72px;
-  margin: 12px 0 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-}
-.groupList li {
-  display: flex;
-  align-items: center;
-  border-top: 1px solid var(--edge);
-}
-.groupList li > button {
-  flex: none;
-  color: var(--control);
-}
-.groupList li > .groupRecall {
-  flex: 1;
-  padding-block: 9px;
-  color: var(--ink);
-}
-#groupForm {
-  display: grid;
-  gap: 14px;
-  margin-top: 12px;
-}
-#groupForm > * {
-  min-width: 0;
-}
-#groupForm input {
-  box-sizing: border-box;
-}
-#groupForm input[aria-invalid] {
-  border-color: var(--danger);
-}
-.groupProblem {
-  margin: 5px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--danger);
-}
-.groupCast {
-  font-size: 13px;
-}
-.groupCast ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 150px;
-  margin: 8px 0 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.groupCast li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: 5px 9px;
-  border-radius: 14px;
-  background: var(--track);
-}
-.groupCast i {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-.groupCast li span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-#updateGroup {
-  color: var(--accent);
-  background: var(--soft);
-}
-#updateGroupHint {
-  margin-top: -6px;
-}
-.groupFormActions {
-  display: flex;
-  gap: 8px;
-}
-.groupFormActions .primary {
-  flex: 1;
-}
-.groupNotice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.groupNotice p {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.groupNotice p:not(:empty) {
-  padding: 12px 4px 0;
-}
-.groupNotice button {
-  flex: none;
-  margin-top: 8px;
-  color: var(--accent);
-}
-@media (max-width: 540px) {
-  #groupDialog {
-    padding: 14px;
   }
 }

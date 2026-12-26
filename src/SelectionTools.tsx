@@ -36,6 +36,7 @@ import {
 import type { Facing, Formation, Point, Stage, Wing } from "./model";
 import { setWing } from "./wings";
 import { GroupPicker } from "./GroupTools";
+import { Sheet } from "./Modal";
 import { RipplePicker } from "./RippleTools";
 import "./group-tools.css";
 
@@ -110,79 +111,73 @@ export const facingLabels = {
 
 const compass: Facing[] = [315, 0, 45, 270, null, 90, 225, 180, 135];
 
-function FacingPicker({
-  form,
-  ids,
-  disabled,
-}: {
-  form: Formation;
-  ids: number[];
-  disabled: boolean;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
+type Chosen = { form: Formation; ids: number[]; disabled: boolean };
+
+function FacingPicker({ form, ids, disabled }: Chosen) {
+  const [shown, show] = useState(false),
+    close = () => show(false);
   return (
     <>
-      <Button disabled={disabled} onClick={() => dialog.current?.showModal()}>
+      <Button
+        disabled={disabled}
+        aria-haspopup="dialog"
+        onClick={() => show(true)}
+      >
         {tr("Facing")}
       </Button>
-      <dialog
-        ref={dialog}
-        className="picker facingPicker"
-        aria-label={tr("Set facing direction")}
-        onKeyDown={(e) => e.stopPropagation()}
-      >
-        <strong>
-          {tr("Facing ·") + " "}
-          {ids.length}
-          {" " + tr("selected")}
-        </strong>
-        <div className="compass">
-          {compass.map((value) => {
-            const label =
-              value === null
-                ? tr("Clear facing")
-                : tr("Face") + " " + facingLabels[value];
-            const current = ids.every(
-              (i) => (form.facing?.[i] ?? null) === value,
-            );
-            return (
-              <Button
-                key={label}
-                title={label}
-                aria-label={label}
-                aria-pressed={current}
-                onClick={() => {
-                  dialog.current?.close();
-                  if (!current)
-                    edit((d, i) => setFacing(d.forms[i], ids, value));
-                }}
-              >
-                {value === null ? (
-                  tr("Clear")
-                ) : (
-                  <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 21V3M4 11l8-8 8 8"
-                      transform={`rotate(${value} 12 12)`}
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                )}
-              </Button>
-            );
-          })}
-        </div>
-        {tr("Audience")}
-        <Button onClick={() => dialog.current?.close()}>{tr("Cancel")}</Button>
-      </dialog>
+      {shown && (
+        <Sheet
+          id="facingDialog"
+          title={`${tr("Facing ·")} ${ids.length} ${tr("selected")}`}
+          onClose={close}
+        >
+          <div className="compass">
+            {compass.map((value) => {
+              const label =
+                value === null
+                  ? tr("Clear facing")
+                  : tr("Face") + " " + facingLabels[value];
+              const current = ids.every(
+                (i) => (form.facing?.[i] ?? null) === value,
+              );
+              return (
+                <Button
+                  key={label}
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={current}
+                  onClick={() => {
+                    close();
+                    if (!current)
+                      edit((d, i) => setFacing(d.forms[i], ids, value));
+                  }}
+                >
+                  {value === null ? (
+                    tr("Clear")
+                  ) : (
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 21V3M4 11l8-8 8 8"
+                        transform={`rotate(${value} 12 12)`}
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        fill="none"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+          <p className="hint">{tr("Audience")}</p>
+        </Sheet>
+      )}
     </>
   );
 }
@@ -193,72 +188,70 @@ const places = (): [Wing, SymbolName, string][] => [
   ["right", "arrow-right-to-line", tr("Right wing")],
 ];
 
-export function WingPicker({
+export function WingPlaces({
   form,
   ids,
-  disabled,
-}: {
-  form: Formation;
-  ids: number[];
-  disabled: boolean;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  onDone,
+}: Omit<Chosen, "disabled"> & { onDone: () => void }) {
   const free = unlocked(form, ids),
     pinned = ids.length - free.length;
+  return (
+    <>
+      <div className="places">
+        {places().map(([wing, symbol, label]) => {
+          const current = free.every((i) => (form.wings?.[i] ?? null) === wing);
+          return (
+            <Button
+              key={label}
+              data-wing={wing ?? "stage"}
+              symbol={symbol}
+              aria-pressed={current}
+              onClick={() => {
+                onDone();
+                if (!current) edit((d, i) => setWing(d.forms[i], free, wing));
+              }}
+            >
+              {label}
+            </Button>
+          );
+        })}
+      </div>
+      <p className="hint">
+        {tr(
+          "Left and right as seen from the audience. Dancers return to the spot they left.",
+        )}
+        {pinned > 0 && " " + tr("{0} locked and staying put.", pinned)}
+      </p>
+    </>
+  );
+}
+
+export function WingPicker({ form, ids, disabled }: Chosen) {
+  const [shown, show] = useState(false),
+    close = () => show(false),
+    free = unlocked(form, ids).length;
   return (
     <>
       <Button
         id="wings"
         title={
-          free.length
-            ? tr("Send to a wing or return")
-            : tr("Unlock to send to a wing")
+          free ? tr("Send to a wing or return") : tr("Unlock to send to a wing")
         }
-        disabled={disabled || !free.length}
-        onClick={() => dialog.current?.showModal()}
+        disabled={disabled || !free}
+        aria-haspopup="dialog"
+        onClick={() => show(true)}
       >
         {tr("Wings")}
       </Button>
-      <dialog
-        ref={dialog}
-        className="picker wingPicker"
-        aria-label={tr("Send dancers to a wing")}
-        onKeyDown={(e) => e.stopPropagation()}
-      >
-        <strong>
-          {tr("Wings ·") + " "}
-          {free.length}
-          {" " + tr("selected")}
-        </strong>
-        <div className="places">
-          {places().map(([wing, symbol, label]) => {
-            const current = free.every(
-              (i) => (form.wings?.[i] ?? null) === wing,
-            );
-            return (
-              <Button
-                key={label}
-                data-wing={wing ?? "stage"}
-                symbol={symbol}
-                aria-pressed={current}
-                onClick={() => {
-                  dialog.current?.close();
-                  if (!current) edit((d, i) => setWing(d.forms[i], free, wing));
-                }}
-              >
-                {label}
-              </Button>
-            );
-          })}
-        </div>
-        <p className="hint">
-          {tr(
-            "Left and right as seen from the audience. Dancers return to the spot they left.",
-          )}
-          {pinned > 0 && " " + tr("{0} locked and staying put.", pinned)}
-        </p>
-        <Button onClick={() => dialog.current?.close()}>{tr("Cancel")}</Button>
-      </dialog>
+      {shown && (
+        <Sheet
+          id="wingDialog"
+          title={`${tr("Wings ·")} ${free} ${tr("selected")}`}
+          onClose={close}
+        >
+          <WingPlaces form={form} ids={ids} onDone={close} />
+        </Sheet>
+      )}
     </>
   );
 }

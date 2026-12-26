@@ -6,7 +6,7 @@ import { GhostLayer } from "../src/GhostPositions";
 import { sample, type Formation } from "../src/model";
 import { PathBar, PathLayer } from "../src/PathTools";
 import { movable, onStage, setLocked, staysOff, unlocked } from "../src/selection";
-import { WingPicker } from "../src/SelectionTools";
+import { WingPicker, WingPlaces } from "../src/SelectionTools";
 import { Mini } from "../src/shared";
 import { WingDock } from "../src/WingDock";
 import { setWing, stagePoints } from "../src/wings";
@@ -131,11 +131,15 @@ test("the wing picker marks the current place and needs an unlocked dancer", () 
   const { from } = routine();
   const picker = (ids: number[]) =>
     renderToStaticMarkup(createElement(WingPicker, { form: from, ids, disabled: false }));
+  const places = (ids: number[]) =>
+    renderToStaticMarkup(
+      createElement(WingPlaces, { form: from, ids, onDone: () => {} }),
+    );
   const place = (html: string, wing: string) =>
     html.match(new RegExp(`<button[^>]*data-wing="${wing}"[^>]*>`))![0];
-  expect(place(picker([0]), "left")).toContain('aria-pressed="true"');
-  expect(place(picker([0, 1]), "left")).toContain('aria-pressed="false"');
+  expect(place(places([0]), "left")).toContain('aria-pressed="true"');
+  expect(place(places([0, 1]), "left")).toContain('aria-pressed="false"');
   setLocked(from, [0], true);
   expect(picker([0]).match(/<button[^>]*id="wings"[^>]*>/)![0]).toContain("disabled");
-  expect(picker([0, 1])).toContain("1 locked and staying put");
+  expect(places([0, 1])).toContain("1 locked and staying put");
 });
